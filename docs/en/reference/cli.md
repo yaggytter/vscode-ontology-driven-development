@@ -216,7 +216,7 @@ The options (`--root`, `--format`, `--strict`) and the way files are found are t
 | No line of the action type's `x-tests` names a requirement of the validation together with the action type. One warning per requirement. | warning |
 | A validation has no `requirements`. | warning |
 
-Action types without `x-tests`, and paths that do not exist, are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
+Action types without `x-tests`, and action types with any `x-tests` path that does not exist, are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
 
 ```text
 $ oont coverage ontology
@@ -326,7 +326,7 @@ A sample of the summary output is in [the ODD tutorial](../odd/tutorial-requirem
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
 | 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, or (for `review-context`) a range that is not `<base>..<head>`. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, or (for `review-context`) a range that is not `<base>..<head>`. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error:
 

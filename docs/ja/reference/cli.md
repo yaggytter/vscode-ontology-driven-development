@@ -218,7 +218,7 @@ oont coverage --strict ontology
 | アクション型の `x-tests` のどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
 | validation に `requirements` がない。 | 警告 |
 
-`x-tests` がないアクション型と、存在しないパスは対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
+`x-tests` がないアクション型と、`x-tests` のパスが1つでも存在しないアクション型は対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
 
 ```text
 $ oont coverage ontology
@@ -328,7 +328,7 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
 | 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。
 

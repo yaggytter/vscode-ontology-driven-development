@@ -86,4 +86,16 @@ describe("oont coverage", () => {
       expect((await run(args)).code, args.join(" ")).toBe(2);
     }
   });
+
+  it("REQ-051, REQ-054 checkCoverage: exits 2 for a file that cannot be read as an Object Ontology, and points to oont validate", async () => {
+    mkdirSync(join(dir, "broken"), { recursive: true });
+    writeFileSync(join(dir, "broken", "yaml.oont.yaml"), "objectOntology: 1\nname: [unclosed\n");
+    writeFileSync(join(dir, "broken", "json.oont.json"), '{"objectOntology": 1,');
+    for (const file of ["broken/yaml.oont.yaml", "broken/json.oont.json"]) {
+      const result = await run(["coverage", file]);
+      expect(result.code, file).toBe(2);
+      expect(result.err, file).toContain(`${file} cannot be read as an Object Ontology; run oont validate for details.`);
+    }
+    expect((await run(["coverage", "ontology"])).code).toBe(0);
+  });
 });

@@ -34,8 +34,9 @@ function runRootCheck(command: string, args: readonly string[], io: CliIo, check
   const root = resolveRoot(values.root as string | undefined, io);
   const checked = filesToCheck(command, positionals, io).map((absolute): CheckedFile => {
     const path = displayPath(absolute, io);
-    const { ontology } = parseObjectOntology(readOrThrow(absolute, path));
-    if (!ontology) {
+    const { ontology, document } = parseObjectOntology(readOrThrow(absolute, path));
+    // Ontology: actionTypes.checkTrace, actionTypes.checkCoverage (REQ-051): a file that is not valid YAML or JSON is refused, not checked in part.
+    if (!ontology || document.errors.length > 0) {
       throw new UsageError(`${path} cannot be read as an Object Ontology; run oont validate for details.`);
     }
     return { path, problems: check(ontology, root) };

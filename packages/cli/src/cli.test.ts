@@ -320,6 +320,19 @@ actionTypes:
       expect((await runAsync(args)).code, args.join(" ")).toBe(2);
     }
   });
+  it("REQ-051, REQ-052 checkTrace: exits 2 for a file that cannot be read as an Object Ontology, and points to oont validate", async () => {
+    mkdirSync(join(dir, "broken"), { recursive: true });
+    writeFileSync(join(dir, "broken", "yaml.oont.yaml"), "objectOntology: 1\nname: [unclosed\n");
+    writeFileSync(join(dir, "broken", "json.oont.json"), '{"objectOntology": 1,');
+    writeFileSync(join(dir, "broken", "list.oont.yaml"), "- objectOntology\n");
+    for (const file of ["broken/yaml.oont.yaml", "broken/json.oont.json", "broken/list.oont.yaml"]) {
+      const result = await runAsync(["trace", file]);
+      expect(result.code, file).toBe(2);
+      expect(result.out, file).toBe("");
+      expect(result.err, file).toContain(`${file} cannot be read as an Object Ontology; run oont validate for details.`);
+    }
+    expect((await runAsync(["trace", "clean.oont.yaml"])).code).toBe(0);
+  });
 });
 
 describe("oont --help and --version", () => {
