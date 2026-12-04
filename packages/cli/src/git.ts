@@ -10,12 +10,18 @@ import { UsageError } from "./args";
 /** Git output can be large for long histories; this is far above any commit list or ontology. */
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 
+/** Abbreviated commit names have this many digits at least, whatever `core.abbrev` says, so the output does not depend on it. */
+export const ABBREV_LENGTH = 7;
+
+/** Never fetch missing objects in a partial clone (NFR-001), and never prompt. */
+const GIT_ENV = { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" };
+
 export class Git {
   constructor(private readonly cwd: string) {}
 
   run(args: readonly string[]): string {
     try {
-      return execFileSync("git", [...args], { cwd: this.cwd, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER, stdio: ["ignore", "pipe", "pipe"] });
+      return execFileSync("git", [...args], { cwd: this.cwd, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER, env: GIT_ENV, stdio: ["ignore", "pipe", "pipe"] });
     } catch (error) {
       const stderr = (error as { stderr?: unknown }).stderr;
       const reason = typeof stderr === "string" && stderr.trim() !== "" ? stderr.trim().split("\n")[0] : String(error);
@@ -52,7 +58,7 @@ export function listCommits(git: Git, range: string, since: string | undefined):
       exclude.push(`^${since}^`);
     }
   }
-  const out = git.run(["rev-list", "--no-merges", "--topo-order", "--reverse", "--abbrev-commit", "--end-of-options", range, ...exclude]);
+  const out = git.run(["rev-list", "--no-merges", "--topo-order", "--reverse", "--abbrev-commit", `--abbrev=${ABBREV_LENGTH}`, "--end-of-options", range, ...exclude]);
   return out.split("\n").filter((line) => line !== "");
 }
 

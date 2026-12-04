@@ -2,7 +2,10 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildReviewContext } from "@yaggytter/object-ontology-core";
 import { EXIT_OK, parse, UsageError, type CliIo } from "./args";
-import { commitSubjectAndTrailers, fromRepoRoot, Git, listCommits } from "./git";
+import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits } from "./git";
+
+/** The same history gives the same text: no colors, external diff tools, text conversion or abbreviation length from the user's config. */
+const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", `--abbrev=${ABBREV_LENGTH}`];
 
 /**
  * `oont review-context`: the material for an ontology-grounded review of a
@@ -49,9 +52,9 @@ export function reviewContextCommand(args: readonly string[], io: CliIo): number
     ontologyPath,
     codePaths,
     commits: listCommits(git, range, values.since as string | undefined).map((sha) => ({ sha, ...commitSubjectAndTrailers(git, sha) })),
-    ontologyText: git.tryRun(["show", `${head}:${ontologyPath}`]),
-    ontologyDiff: git.run(["diff", base, head, "--", `:/${ontologyPath}`]),
-    codeDiff: git.run(["diff", base, head, "--", ...codeSpec]),
+    ontologyText: git.tryRun(["show", "--no-textconv", `${head}:${ontologyPath}`]),
+    ontologyDiff: git.run(["diff", ...PLAIN_DIFF, base, head, "--", `:/${ontologyPath}`]),
+    codeDiff: git.run(["diff", ...PLAIN_DIFF, base, head, "--", ...codeSpec]),
   });
 
   const output = values.output as string | undefined;

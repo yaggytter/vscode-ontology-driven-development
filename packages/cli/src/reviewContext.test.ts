@@ -99,6 +99,20 @@ describe("oont review-context", () => {
     expect(result.out).toContain(`\`${sha.tidy}\``);
   });
 
+  it("REQ-055 exportReviewContext: gives the same text whatever the user's git diff settings", async () => {
+    const args = ["review-context", `${sha.base}..${sha.tidy}`, "--ontology", "ontology/app.oont.yaml"];
+    const plain = await run(args);
+    git("config", "color.ui", "always");
+    git("config", "diff.external", "echo EXTERNAL");
+    git("config", "core.abbrev", "12");
+    try {
+      const configured = await run(args);
+      expect(configured.out).toBe(plain.out);
+    } finally {
+      for (const key of ["color.ui", "diff.external", "core.abbrev"]) git("config", "--unset", key);
+    }
+  });
+
   it("REQ-051, REQ-055 exportReviewContext: exits 2 unless the range is base..head in a Git repository", async () => {
     for (const [args, cwd] of [
       [["review-context", "main", "--ontology", "ontology/app.oont.yaml"], repo],
