@@ -32,6 +32,7 @@ requirements:
   REQ-050: { title: oont validate でファイルとディレクトリをまとめて検証する, source: requirements.md }
   REQ-051: { title: oont の終了コードを 0・1・2 に分ける, source: requirements.md }
   REQ-052: { title: oont trace で実装とテストへのトレースを検査する, source: requirements.md }
+  REQ-053: { title: oont commits でオントロジーが先にコミットされたかを検査する, source: requirements.md }
   REQ-060: { title: サンプルオントロジーから始められる, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
@@ -137,13 +138,13 @@ objectTypes:
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate か oont trace の1回の実行。
-    requirements: [REQ-050, REQ-051, REQ-052]
+    description: oont validate、oont trace、oont commits の1回の実行。
+    requirements: [REQ-050, REQ-051, REQ-052, REQ-053]
     x-implementedBy: [packages/cli/src/cli.ts]
     primaryKey: runId
     properties:
       runId: { type: string }
-      command: { type: string, enum: [validate, trace], description: validate は形式と要件の診断、trace は x-implementedBy と x-tests の検査。 }
+      command: { type: string, enum: [validate, trace, commits], description: validate は形式と要件の診断、trace は x-implementedBy と x-tests の検査、commits はコミットのトレーラーとオントロジー先行の検査。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -476,6 +477,34 @@ actionTypes:
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
     sideEffects:
       - 問題を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。
+
+  checkCommits:
+    displayName: CLI でオントロジー先行を検査する
+    description: oont commits。Git のコミット範囲の各コミット（マージを除く）について、Ontology と Requirements のトレーラーを検査する。--code のパスを変えるコミットにはトレーラーが必要で、書いた要素は1つ前のコミットの時点の --ontology にあること。コードを変えないコミットは、トレーラーがあれば、そのコミット自身の時点で確かめる。要素を書いたら Requirements も必要で、その ID は同じ時点の要件台帳にあること。ローカルの git だけを使い、ネットワークに接続しない。
+    requirements: [REQ-053, REQ-051, NFR-001]
+    x-cli: "oont commits <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]"
+    x-implementedBy: [packages/core/src/commits.ts, packages/cli/src/commits.ts, packages/cli/src/cli.ts]
+    x-tests: [packages/core/src/commits.test.ts, packages/cli/src/commits.test.ts]
+    parameters:
+      range: { type: string, required: true, description: git rev-list に渡すコミット範囲。 }
+      ontology: { type: string, required: true, description: リポジトリ内のオントロジーのファイル。 }
+      code: { type: "string[]", required: true, description: コードとみなすパス。 }
+      since: { type: string, description: これより前のコミットは検査しない。 }
+      runId: { type: string, required: true }
+      outputFormat: { type: string, enum: [text, json] }
+    rules:
+      - op: createObject
+        objectType: ValidationRun
+        set: { runId: $runId, command: commits, outputFormat: $outputFormat }
+    validations:
+      - description: カレントディレクトリが Git のリポジトリの中にあり、range と since が解決できること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-053]
+        expr: "isGitRepository(cwd) && resolves(range) && (since == null || resolves(since))"
+      - description: --ontology と1つ以上の --code が指定されていること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-053]
+        expr: "ontology != null && count(code) > 0"
+    sideEffects:
+      - 問題を標準出力に書き、1件でもあれば終了コード 1 で終わる。
 
   createSample:
     displayName: サンプルオントロジーを作成する

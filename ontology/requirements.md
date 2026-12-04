@@ -120,6 +120,18 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 - 検査の本体は `packages/core` に置く（拡張機能からも使えるように）。ファイルの存在を確かめるだけで、ネットワークには接続しない。
 出典：`docs/ja/reference/cli.md`（`oont trace`）。Q-003 から生まれた、ODD ガイドのゲート G2
 
+### REQ-053 `oont commits` でオントロジーが先にコミットされたかを検査する
+Git のコミット範囲（例：`origin/main..HEAD`）の各コミットについて、`Ontology:` と `Requirements:` のトレーラーを検査する。マージコミットは対象外。
+- `--code` で指定したパスを変えるコミットには、`Ontology:` トレーラーが必要。挙動を変えないコミットは `Ontology: none`（後ろに理由を書いてよい）と書く。
+- `Ontology:` には要素を `<section>.<apiName>`（section は objectTypes・interfaces・linkTypes・actionTypes）でカンマ区切りに書く。
+- コードを変えるコミットでは、書いた要素がそのコミットの1つ前の時点の `--ontology` のファイルにあること。同じコミットで足した要素はエラーにして、オントロジーを先にコミットするよう伝える。
+- コードを変えないコミットでも、トレーラーがあれば検査する。このときは、そのコミット自身の時点のオントロジーで確かめる。
+- `Ontology:` に要素を書いたコミットには `Requirements:` が必要。書いた ID は、同じ時点のオントロジーの要件台帳にあること。
+- `--since <commit>` を付けると、そのコミットより前のコミットは検査しない（トレーラーを付け始める前の履歴のため）。
+- 問題はすべてエラー。出力は text と json を選べる。終了コードは REQ-051 に従い、Git が使えない、リポジトリでない、範囲やコミットが解決できないときは 2。
+- 検査の本体は `packages/core` に置き、CLI はローカルの `git` を呼ぶだけでネットワークには接続しない。
+出典：`docs/ja/reference/cli.md`（`oont commits`）。Q-003 から生まれた、ODD ガイドのゲート G3
+
 ## サンプル
 
 ### REQ-060 サンプルオントロジーから始められる
@@ -146,4 +158,4 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 
 - **Q-001** SPARQL Update（INSERT/DELETE）を送ったときの挙動を仕様にするか。現状はパース済みのトリプルに対して実行するだけで、ソースは変わらない。拒否して明示的なエラーにすべきか。（関係：REQ-030、`runSparqlQuery`）
 - **Q-002** ノード配置の保存先として、`workspaceState` 以外（サイドカー JSON など）を用意するか。`layoutStore.ts` のコメントに予定として残っている。（関係：REQ-013、`DiagramLayout`）
-- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は REQ-052（`oont trace`）にした。残りは、コミットのトレーラーとオントロジー先行の順序の検査、バリデーションごとのテストの有無の検査。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）
+- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は REQ-052（`oont trace`）に、コミットのトレーラーとオントロジー先行の順序の検査は REQ-053（`oont commits`）にした。残りは、バリデーションごとのテストの有無の検査。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）
