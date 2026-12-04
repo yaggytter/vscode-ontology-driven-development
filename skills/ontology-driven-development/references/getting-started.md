@@ -27,12 +27,14 @@ cd vscode-ontology-driven-development && npm ci && npm run build
 
 Record the exact command in the project settings. In the meantime, the VS Code extension "Ontology-Driven Development" shows the same diagnostics in the Problems panel. The [CLI reference](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/reference/cli.md) has a GitHub Actions job that builds the CLI in CI.
 
-Add the check to CI, so that an unreferenced requirement or a broken reference fails the build:
+Add the checks to CI, so that an unreferenced requirement, a broken reference or a path to code or tests that does not exist fails the build:
 
 ```yaml
 - run: oont validate --strict ontology
+- run: oont trace --strict ontology   # from the repository root; paths in x-implementedBy and x-tests
 ```
 
+`oont trace` warns about action types without `x-implementedBy` or `x-tests`, and `--strict` turns those warnings into failures. While the first ontology is still being implemented, run it without `--strict`.
 ## 3. Write the first requirements
 
 **New project:** number the requirements the user gives you (`REQ-001`, …). Ask about anything that is vague, instead of filling the gaps yourself.
@@ -61,7 +63,7 @@ Work through the requirements in this order:
 | Notifications and other effects outside the data | `sideEffects` |
 | Concrete examples | `objects` |
 
-In an existing project, confirm each validation in the code before writing it. For each action type, set `x-implementedBy` and `x-tests` to the files that exist today. Put anything you could not confirm in the open questions.
+In an existing project, confirm each validation in the code before writing it. For each action type, set `x-implementedBy` and `x-tests` to the files that exist today, and check them with `oont trace`. Put anything you could not confirm in the open questions.
 
 Then run the check command until it reports 0 errors and 0 warnings. Export the summary (`oont export summary <file>`) and read it as the agent will; descriptions that read badly there should be rewritten.
 

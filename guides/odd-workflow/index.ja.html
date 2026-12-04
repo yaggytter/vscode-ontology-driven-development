@@ -363,12 +363,12 @@ Requirements: REQ-002</code></pre>
   </div>
   <figure class="figure panel">
     <div class="scroll">
-    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="プルリクエストからマージまでの7つのゲート。G1 オントロジーの検証、G2 トレーサビリティ、G3 オントロジーが先、G4 validation のテスト網羅、G5 生成物の同期、G6 テスト、G7 オントロジーに基づく AI レビュー。G1、G5、G6 は今のツールで動き、ほかは提案。">
+    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="プルリクエストからマージまでの7つのゲート。G1 オントロジーの検証、G2 トレーサビリティ、G3 オントロジーが先、G4 validation のテスト網羅、G5 生成物の同期、G6 テスト、G7 オントロジーに基づく AI レビュー。G1、G2、G5、G6 は今のツールで動き、ほかは提案。">
       <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker></defs>
       <rect class="box" x="10" y="95" width="80" height="70" rx="8"/><text class="tb" x="36" y="136">PR</text>
       <path class="arrow" d="M92 130 L108 130" marker-end="url(#m5)"/>
       <rect class="box-ok" x="110" y="40" width="108" height="180" rx="8"/><text class="num" x="122" y="64">G1</text><text class="tb" x="122" y="90">オントロジー</text><text class="tb" x="122" y="110">の検証</text><text class="ts" x="122" y="138">oont validate</text><text class="ts" x="122" y="156">--strict</text><text class="ta" x="122" y="204" style="fill:var(--ok)">今すぐ</text>
-      <rect class="box-hl" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">トレーサ</text><text class="tb" x="238" y="110">ビリティ</text><text class="ts" x="238" y="138">x- フィールドが</text><text class="ts" x="238" y="156">実在のファイル</text><text class="ta" x="238" y="204" style="fill:var(--hl)">提案</text>
+      <rect class="box-ok" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">トレーサ</text><text class="tb" x="238" y="110">ビリティ</text><text class="ts" x="238" y="138">oont trace</text><text class="ts" x="238" y="156">--strict</text><text class="ta" x="238" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-hl" x="342" y="40" width="108" height="180" rx="8"/><text class="num" x="354" y="64">G3</text><text class="tb" x="354" y="90">オントロジー</text><text class="tb" x="354" y="110">が先</text><text class="ts" x="354" y="138">トレーラーの</text><text class="ts" x="354" y="156">要素が定義済み</text><text class="ta" x="354" y="204" style="fill:var(--hl)">提案</text>
       <rect class="box-hl" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">validation</text><text class="tb" x="470" y="110">の網羅</text><text class="ts" x="470" y="138">要件ごとに</text><text class="ts" x="470" y="156">テストがある</text><text class="ta" x="470" y="204" style="fill:var(--hl)">提案</text>
       <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">生成物の</text><text class="tb" x="586" y="110">同期</text><text class="ts" x="586" y="138">oont export と</text><text class="ts" x="586" y="156">git diff</text><text class="ta" x="586" y="204" style="fill:var(--ok)">今すぐ</text>
@@ -385,7 +385,7 @@ Requirements: REQ-002</code></pre>
       <thead><tr><th>ゲート</th><th>確かめること</th><th>方法</th></tr></thead>
       <tbody>
         <tr><td><strong>G1</strong> <span class="tag now">今すぐ</span></td><td>オントロジーの形が正しく、参照がすべて解決し、どの要件もいずれかの要素が実現している。</td><td><code>oont validate --strict ontology</code></td></tr>
-        <tr><td><strong>G2</strong> <span class="tag prop">提案</span></td><td>どのアクション型にも実装とテストの場所が書かれ、そのファイルが実在する。</td><td><code>yq</code> で <code>x-implementedBy</code> と <code>x-tests</code> を読み、書かれていないかパスがなければ失敗にする。</td></tr>
+        <tr><td><strong>G2</strong> <span class="tag now">今すぐ</span></td><td>どのアクション型にも実装とテストの場所が書かれ、そのファイルが実在する。</td><td>リポジトリのルートで <code>oont trace --strict ontology</code>。PR の最新のコミットで実行する（オントロジーのコミットは、あとのコミットで足すファイルを指すことがあるため）。</td></tr>
         <tr><td><strong>G3</strong> <span class="tag prop">提案</span></td><td>オントロジーが先だった。コミットの <code>Ontology:</code> トレーラーで名指しした要素が、<em>そのコミットの時点で</em>オントロジーにある。</td><td>コードを変えたコミットごとにトレーラーを読み、<code>git show &lt;commit&gt;:ontology/app.oont.yaml</code> でその要素を探す。挙動を変えないコミットは <code>Ontology: none</code> と書く。</td></tr>
         <tr><td><strong>G4</strong> <span class="tag prop">提案</span></td><td>validation が実現する要件が、少なくとも1つのテスト名に現れる。</td><td><code>yq</code> で validation の要件 ID を集め、テストファイルを検索する。</td></tr>
         <tr><td><strong>G5</strong> <span class="tag now">今すぐ</span></td><td>リポジトリに置いたエージェント用のツール定義とコンテキスト要約が、オントロジーと一致している。</td><td><code>oont export tools</code> / <code>summary</code> のあと <code>git diff --exit-code</code>。</td></tr>
@@ -397,7 +397,7 @@ Requirements: REQ-002</code></pre>
 
   <div class="stack">
     <h3>GitHub Actions の例</h3>
-    <p class="prose small muted">G1 と G5 は <code>oont</code> CLI だけで動きます。G2〜G4 は <code>yq</code>（GitHub の Ubuntu ランナーに入っています）と <code>git</code> で書いた下書きで、<code>oont</code> には含まれていません。パスはプロジェクトに合わせてください。</p>
+    <p class="prose small muted">G1、G2、G5 は <code>oont</code> CLI だけで動きます。G3 と G4 は <code>yq</code>（GitHub の Ubuntu ランナーに入っています）と <code>git</code> で書いた下書きで、<code>oont</code> には含まれていません。パスはプロジェクトに合わせてください。</p>
 <pre><code>name: ontology-gates
 on: pull_request
 jobs:
@@ -413,14 +413,8 @@ jobs:
       - name: G1 ontology is valid
         run: oont validate --strict ontology
 
-      - name: G2 traceability (proposal)
-        run: |
-          missing=$(yq '.actionTypes | to_entries[]
-            | select(.value["x-tests"] == null or .value["x-implementedBy"] == null)
-            | .key' "$ONTOLOGY")
-          [ -z "$missing" ] || { echo "No x-tests or x-implementedBy: $missing"; exit 1; }
-          yq '.actionTypes[] | (.["x-implementedBy"] + .["x-tests"]) | .[]' "$ONTOLOGY" |
-            while read -r p; do [ -e "$p" ] || { echo "Missing path: $p"; exit 1; }; done
+      - name: G2 traceability
+        run: oont trace --strict ontology
 
       - name: G3 ontology first (proposal)
         run: |
@@ -537,7 +531,7 @@ jobs:
     <div class="panel stack">
       <h3>段階的に導入する</h3>
       <ol class="tight small">
-        <li><strong>シャドーモード。</strong>G2〜G4 と AI レビューを、コメントするだけで動かします。人のレビューと指摘を比べます。</li>
+        <li><strong>シャドーモード。</strong>G3、G4 と AI レビューを、コメントするだけで動かします。人のレビューと指摘を比べます。</li>
         <li><strong>決定論的なゲートで止める。</strong>第0層を必須にします。</li>
         <li><strong>いちばん安全な経路から自動マージ。</strong>まず <code>Ontology: none</code> の変更、次に承認済みのオントロジーの差分の実装を自動にします。</li>
         <li><strong>人はオントロジーに残す。</strong>オントロジーの差分の人による承認は、必須のままにします。</li>

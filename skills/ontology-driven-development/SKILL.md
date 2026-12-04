@@ -60,7 +60,7 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | --- | --- |
 | Ontology file | `ontology/<project>.oont.yaml` |
 | Requirements list (bodies, open questions) | `ontology/requirements.md` |
-| Check command | `oont validate --strict ontology` |
+| Check command | `oont validate --strict ontology && oont trace --strict ontology` |
 | Test command | the project's usual test command |
 
 If the project has no ontology yet, follow [references/getting-started.md](references/getting-started.md) first.
@@ -111,7 +111,7 @@ Before reporting the work as done, confirm all of these:
 - [ ] The check command reports 0 errors and 0 warnings.
 - [ ] The project's tests pass.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
-- [ ] The paths in `x-implementedBy` and `x-tests` of changed elements exist.
+- [ ] The paths in `x-implementedBy` and `x-tests` of changed elements exist (`oont trace` checks this).
 - [ ] Answered open questions are removed, and new ones are recorded.
 - [ ] Every piece of evidence is in place: commit order, `x-implementedBy` and `x-tests`, `// Ontology:` comments, test names, commit trailers.
 - [ ] The trace report is written.
@@ -153,5 +153,5 @@ The format in short is in [references/object-ontology-cheatsheet.md](references/
 
 ## Tools
 
-- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle.
+- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... [--root <dir>] [--strict]` checks that every action type has `x-implementedBy` and `x-tests` and that their paths exist, relative to the repository root. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle.
 - **VS Code extension "Ontology-Driven Development":** shows diagnostics while typing, a diagram for review with the business, an Inspector and an Actions panel showing each element's requirements, and local SPARQL. Example: a SPARQL query listing which actions modify a given type gives you the impact of a change.

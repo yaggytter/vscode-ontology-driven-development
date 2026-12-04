@@ -26,6 +26,7 @@ alias oont="node $PWD/packages/cli/bin/oont.js"
 
 ```text
 oont validate <path>... [--format text|json] [--strict]
+oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
@@ -36,6 +37,7 @@ oont --version
 | Command | What it does |
 | --- | --- |
 | `validate` | Checks one or more files or directories and prints the diagnostics. |
+| `trace` | Checks that the paths in `x-implementedBy` and `x-tests` exist. |
 | `export tools` | Writes the action types as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
@@ -151,6 +153,46 @@ $ oont validate room-booking.oont.yaml --format json
 
 The diagnostic codes are listed in the [format reference](object-ontology-format.md#requirement-diagnostics).
 
+## `oont trace`
+
+Checks that the ontology points to real code and tests: the `x-implementedBy` and `x-tests` fields that ontology-driven development uses for traceability.
+
+```sh
+oont trace --strict ontology                 # paths relative to the current directory
+oont trace --root .. --format json ontology  # paths relative to the parent directory
+```
+
+### Options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--root <dir>` | the current directory | The directory that paths in `x-implementedBy` and `x-tests` are relative to. Usually the repository root. |
+| `--format text` | yes | One line per problem, then a summary line. |
+| `--format json` | | A JSON report on standard output. |
+| `--strict` | off | Treat warnings as failures (exit code 1). |
+
+Files and directories are found as `oont validate` finds them.
+
+### What is checked
+
+| Problem | Severity |
+| --- | --- |
+| An action type has no `x-implementedBy`, or no `x-tests`. | warning |
+| A path in `x-implementedBy` or `x-tests` does not exist under `--root`. | error |
+| A path is absolute, or leaves `--root` (`../…`). | error |
+| The field is neither a path nor a list of paths. | error |
+
+Paths are checked on object types, interfaces, link types and action types, but only action types must have the fields. A path may name a file or a directory. Only existence is checked: `oont trace` does not read the files, and it does not tell whether the tests really exercise the action.
+
+```text
+$ oont trace ontology
+ontology/lending.oont.yaml: warning: actionTypes.returnItem has no x-tests.
+ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "src/lending/borrow.ts" does not exist.
+1 file checked: 1 error, 1 warning
+```
+
+The JSON report lists `files[].problems[]` with `severity`, `element`, `field`, `path` (when the problem is about one path) and `message`, followed by `summary` with `files`, `errors` and `warnings`.
+
 ## `oont export`
 
 ```sh
@@ -184,7 +226,7 @@ A sample of the summary output is in [the ODD tutorial](../odd/tutorial-requirem
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate`: there are errors (with `--strict`, errors or warnings). `export`: the file has errors, so nothing was written. |
+| 1 | `validate` and `trace`: there are errors (with `--strict`, errors or warnings). `export`: the file has errors, so nothing was written. |
 | 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, or no Object Ontology files found in the given paths. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error:
@@ -238,6 +280,12 @@ Replace `docs/ontology` with your own path. To keep exports in sync, regenerate 
 ```sh
 oont export tools docs/ontology/room-booking.oont.yaml -o agent/tools.json
 git diff --exit-code agent/tools.json
+```
+
+To check that every action type points to existing code and tests, add `oont trace --strict` with the repository root as the current directory (or `--root`):
+
+```sh
+oont trace --strict docs/ontology
 ```
 
 For tools that read the results, use `--format json` and read `summary.errors` and `summary.warnings`.

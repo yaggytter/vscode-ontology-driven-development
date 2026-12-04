@@ -71,6 +71,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | Command | What it does |
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | Checks files or whole directories. Exit code 0 means no errors, 1 means errors (or warnings with `--strict`), 2 means a usage or file problem. |
+| `oont trace <path>... [--root <dir>] [--strict]` | Checks that every action type has `x-implementedBy` and `x-tests`, and that the paths in them exist. Same exit codes. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
 
 The CLI runs locally, with no network access and no telemetry. It will be published to npm as `@yaggytter/object-ontology-cli`. Until then, run it from a clone of this repository:

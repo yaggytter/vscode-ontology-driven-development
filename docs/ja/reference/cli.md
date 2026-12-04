@@ -26,6 +26,7 @@ alias oont="node $PWD/packages/cli/bin/oont.js"
 
 ```text
 oont validate <path>... [--format text|json] [--strict]
+oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
@@ -36,6 +37,7 @@ oont --version
 | コマンド | すること |
 | --- | --- |
 | `validate` | ファイルやディレクトリを検証し、診断を表示します。 |
+| `trace` | `x-implementedBy` と `x-tests` のパスが存在するかを確かめます。 |
 | `export tools` | アクション型を AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
@@ -153,6 +155,46 @@ $ oont validate room-booking.oont.yaml --format json
 
 診断のコードの一覧は[形式リファレンス](object-ontology-format.md#要件の診断)にあります。
 
+## `oont trace`
+
+オントロジーが実在するコードとテストを指しているかを確かめます。対象は、オントロジー駆動開発でトレースに使う `x-implementedBy` と `x-tests` です。
+
+```sh
+oont trace --strict ontology                 # パスはカレントディレクトリからの相対パス
+oont trace --root .. --format json ontology  # パスは親ディレクトリからの相対パス
+```
+
+### オプション
+
+| オプション | 既定 | 意味 |
+| --- | --- | --- |
+| `--root <dir>` | カレントディレクトリ | `x-implementedBy` と `x-tests` のパスの基準になるディレクトリ。ふつうはリポジトリのルート。 |
+| `--format text` | ○ | 問題を1件1行で出し、最後に集計を1行出します。 |
+| `--format json` | | JSON のレポートを標準出力に書きます。 |
+| `--strict` | オフ | 警告も失敗（終了コード 1）として扱います。 |
+
+ファイルとディレクトリの探し方は `oont validate` と同じです。
+
+### 検査すること
+
+| 問題 | 重大度 |
+| --- | --- |
+| アクション型に `x-implementedBy` か `x-tests` がない。 | 警告 |
+| `x-implementedBy` か `x-tests` に書いたパスが、`--root` の下に存在しない。 | エラー |
+| パスが絶対パスか、`--root` の外（`../…`）を指している。 | エラー |
+| 値がパスでもパスのリストでもない。 | エラー |
+
+パスはオブジェクト型・インターフェイス・リンク型・アクション型のすべてで確かめますが、フィールドが必須なのはアクション型だけです。パスはファイルでもディレクトリでもかまいません。確かめるのは存在だけです。`oont trace` はファイルの中身を読まないので、テストが本当にそのアクションを検査しているかは分かりません。
+
+```text
+$ oont trace ontology
+ontology/lending.oont.yaml: warning: actionTypes.returnItem has no x-tests.
+ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "src/lending/borrow.ts" does not exist.
+1 file checked: 1 error, 1 warning
+```
+
+JSON のレポートには、`files[].problems[]` として `severity`、`element`、`field`、`path`（1つのパスについての問題のとき）、`message` が並び、最後の `summary` に `files`、`errors`、`warnings` が入ります。
+
 ## `oont export`
 
 ```sh
@@ -186,7 +228,7 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate`：エラーがある（`--strict` のときはエラーか警告がある）。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 1 | `validate` と `trace`：エラーがある（`--strict` のときはエラーか警告がある）。`export`：ファイルにエラーがあり、何も出力していない。 |
 | 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。
@@ -240,6 +282,12 @@ jobs:
 ```sh
 oont export tools docs/ontology/room-booking.oont.yaml -o agent/tools.json
 git diff --exit-code agent/tools.json
+```
+
+すべてのアクション型が実在するコードとテストを指しているかも確かめるには、リポジトリのルートをカレントディレクトリにして（または `--root` を付けて）`oont trace --strict` を足します。
+
+```sh
+oont trace --strict docs/ontology
 ```
 
 結果を別のツールで読むときは `--format json` を使い、`summary.errors` と `summary.warnings` を見てください。

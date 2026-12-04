@@ -363,12 +363,12 @@ Requirements: REQ-002</code></pre>
   </div>
   <figure class="figure panel">
     <div class="scroll">
-    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="Pipeline from a pull request to merge with seven gates: G1 ontology valid, G2 traceability, G3 ontology first, G4 validation coverage, G5 generated artifacts in sync, G6 tests, G7 AI review against the ontology. G1, G5 and G6 work with today's tools; the others are proposals.">
+    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="Pipeline from a pull request to merge with seven gates: G1 ontology valid, G2 traceability, G3 ontology first, G4 validation coverage, G5 generated artifacts in sync, G6 tests, G7 AI review against the ontology. G1, G2, G5 and G6 work with today's tools; the others are proposals.">
       <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker></defs>
       <rect class="box" x="10" y="95" width="80" height="70" rx="8"/><text class="tb" x="24" y="125">Pull</text><text class="tb" x="24" y="145">request</text>
       <path class="arrow" d="M92 130 L108 130" marker-end="url(#m5)"/>
       <rect class="box-ok" x="110" y="40" width="108" height="180" rx="8"/><text class="num" x="122" y="64">G1</text><text class="tb" x="122" y="90">Ontology</text><text class="tb" x="122" y="110">valid</text><text class="ts" x="122" y="138">oont validate</text><text class="ts" x="122" y="156">--strict</text><text class="ta" x="122" y="204" style="fill:var(--ok)">NOW</text>
-      <rect class="box-hl" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">Trace-</text><text class="tb" x="238" y="110">ability</text><text class="ts" x="238" y="138">x- fields point</text><text class="ts" x="238" y="156">to real files</text><text class="ta" x="238" y="204" style="fill:var(--hl)">PROPOSAL</text>
+      <rect class="box-ok" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">Trace-</text><text class="tb" x="238" y="110">ability</text><text class="ts" x="238" y="138">oont trace</text><text class="ts" x="238" y="156">--strict</text><text class="ta" x="238" y="204" style="fill:var(--ok)">NOW</text>
       <rect class="box-hl" x="342" y="40" width="108" height="180" rx="8"/><text class="num" x="354" y="64">G3</text><text class="tb" x="354" y="90">Ontology</text><text class="tb" x="354" y="110">first</text><text class="ts" x="354" y="138">named elements</text><text class="ts" x="354" y="156">already exist</text><text class="ta" x="354" y="204" style="fill:var(--hl)">PROPOSAL</text>
       <rect class="box-hl" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">Validation</text><text class="tb" x="470" y="110">coverage</text><text class="ts" x="470" y="138">each validated</text><text class="ts" x="470" y="156">REQ has a test</text><text class="ta" x="470" y="204" style="fill:var(--hl)">PROPOSAL</text>
       <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">Generated</text><text class="tb" x="586" y="110">in sync</text><text class="ts" x="586" y="138">oont export +</text><text class="ts" x="586" y="156">git diff</text><text class="ta" x="586" y="204" style="fill:var(--ok)">NOW</text>
@@ -385,7 +385,7 @@ Requirements: REQ-002</code></pre>
       <thead><tr><th>Gate</th><th>What it proves</th><th>How</th></tr></thead>
       <tbody>
         <tr><td><strong>G1</strong> <span class="tag now">NOW</span></td><td>The ontology is well-formed, every reference resolves, and every requirement is realized by some element.</td><td><code>oont validate --strict ontology</code></td></tr>
-        <tr><td><strong>G2</strong> <span class="tag prop">PROPOSAL</span></td><td>Every action type says where it is implemented and tested, and those files exist.</td><td>Read <code>x-implementedBy</code> and <code>x-tests</code> with <code>yq</code>; fail on missing fields or paths.</td></tr>
+        <tr><td><strong>G2</strong> <span class="tag now">NOW</span></td><td>Every action type says where it is implemented and tested, and those files exist.</td><td><code>oont trace --strict ontology</code> from the repository root. Run it on the head of the pull request: the ontology commit may name files that a later commit adds.</td></tr>
         <tr><td><strong>G3</strong> <span class="tag prop">PROPOSAL</span></td><td>The ontology came first: every element a commit names in its <code>Ontology:</code> trailer already exists in the ontology <em>as of that commit</em>.</td><td>For each commit that touches code, read its trailer and look the element up in <code>git show &lt;commit&gt;:ontology/app.oont.yaml</code>. A commit with no behavior change says <code>Ontology: none</code>.</td></tr>
         <tr><td><strong>G4</strong> <span class="tag prop">PROPOSAL</span></td><td>Each requirement that a validation realizes appears in at least one test name.</td><td>Collect requirement IDs from validations with <code>yq</code>, then search the test files for them.</td></tr>
         <tr><td><strong>G5</strong> <span class="tag now">NOW</span></td><td>Agent tool definitions and the context summary checked into the repository match the ontology.</td><td><code>oont export tools</code> / <code>summary</code>, then <code>git diff --exit-code</code>.</td></tr>
@@ -397,7 +397,7 @@ Requirements: REQ-002</code></pre>
 
   <div class="stack">
     <h3>A GitHub Actions example</h3>
-    <p class="prose small muted">G1 and G5 use only the <code>oont</code> CLI. G2–G4 are sketches with <code>yq</code> (preinstalled on GitHub's Ubuntu runners) and <code>git</code>; they are not shipped with <code>oont</code>. Adjust the paths to your project.</p>
+    <p class="prose small muted">G1, G2 and G5 use only the <code>oont</code> CLI. G3 and G4 are sketches with <code>yq</code> (preinstalled on GitHub's Ubuntu runners) and <code>git</code>; they are not shipped with <code>oont</code>. Adjust the paths to your project.</p>
 <pre><code>name: ontology-gates
 on: pull_request
 jobs:
@@ -413,14 +413,8 @@ jobs:
       - name: G1 ontology is valid
         run: oont validate --strict ontology
 
-      - name: G2 traceability (proposal)
-        run: |
-          missing=$(yq '.actionTypes | to_entries[]
-            | select(.value["x-tests"] == null or .value["x-implementedBy"] == null)
-            | .key' "$ONTOLOGY")
-          [ -z "$missing" ] || { echo "No x-tests or x-implementedBy: $missing"; exit 1; }
-          yq '.actionTypes[] | (.["x-implementedBy"] + .["x-tests"]) | .[]' "$ONTOLOGY" |
-            while read -r p; do [ -e "$p" ] || { echo "Missing path: $p"; exit 1; }; done
+      - name: G2 traceability
+        run: oont trace --strict ontology
 
       - name: G3 ontology first (proposal)
         run: |
@@ -537,7 +531,7 @@ jobs:
     <div class="panel stack">
       <h3>Roll it out step by step</h3>
       <ol class="tight small">
-        <li><strong>Shadow mode.</strong> Run G2–G4 and the AI review as comments only. Compare their findings with human reviews.</li>
+        <li><strong>Shadow mode.</strong> Run G3, G4 and the AI review as comments only. Compare their findings with human reviews.</li>
         <li><strong>Block on deterministic gates.</strong> Make Layer 0 required.</li>
         <li><strong>Auto-merge the safest route.</strong> Start with <code>Ontology: none</code> changes, then implementation of approved ontology diffs.</li>
         <li><strong>Keep people on the ontology.</strong> Human approval of ontology diffs stays required.</li>
