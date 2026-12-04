@@ -4,6 +4,7 @@ import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, report
 import { commitsCommand } from "./commits";
 import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
 import { coverageCommand, traceCommand } from "./rootChecks";
+import { reviewContextCommand } from "./reviewContext";
 import {
   agentToolsJson,
   buildContextSummary,
@@ -26,6 +27,8 @@ const USAGE = `Usage:
   oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
   oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
                 [--format text|json]
+  oont review-context <base>..<head> --ontology <file> [--code <path>...]
+                [--since <commit>] [-o <out>]
   oont export tools   <file> [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
@@ -50,6 +53,11 @@ commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           trailer: "none", or elements (actionTypes.x, ...) that were in
           --ontology before the commit, plus Requirements: with IDs from its
           registry. Exit code 1 for any problem, 2 for Git or usage problems.
+review-context
+          Writes Markdown for reviewing <base>..<head> against the ontology:
+          commits and trailers, the named elements as written at <head>,
+          their requirements, commits that claim Ontology: none, and the
+          ontology and code diffs. No LLM is called; an agent does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
           Nothing is written when the file has errors.
@@ -73,6 +81,8 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo): Prom
         return coverageCommand(rest, io);
       case "commits":
         return commitsCommand(rest, io);
+      case "review-context":
+        return reviewContextCommand(rest, io);
       case "export":
         return await exportCommand(rest, io);
       case "--help":

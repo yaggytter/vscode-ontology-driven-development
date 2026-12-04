@@ -37,6 +37,8 @@ jobs:
           node packages/cli/bin/oont.js validate --strict packages/vscode/samples examples packages/core/fixtures ontology skills
       - name: Ontology traceability (x-implementedBy and x-tests exist)
         run: node packages/cli/bin/oont.js trace --strict ontology
+      - name: Validation coverage (each validation is named in a test)
+        run: node packages/cli/bin/oont.js coverage --strict ontology
       # 3a91ff4 is the first commit with Ontology:/Requirements: trailers.
       - name: Ontology first (commit trailers)
         if: github.event_name == 'pull_request'
