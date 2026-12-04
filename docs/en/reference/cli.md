@@ -6,21 +6,16 @@
 
 ## Install
 
-The CLI will be published to npm as **`@yaggytter/object-ontology-cli`**, with the command `oont`. It has not been published yet. Until then, run it from a clone of this repository (Node.js 20 or later):
+The CLI is published to npm as **`@yaggytter/object-ontology-cli`**, with the command `oont`. It needs Node.js 20 or later.
 
 ```sh
-git clone https://github.com/yaggytter/vscode-ontology-driven-development.git
-cd vscode-ontology-driven-development
-npm ci
-npm run build
-node packages/cli/bin/oont.js --help
+npm install -g @yaggytter/object-ontology-cli
+oont --help
 ```
 
-In the examples below, `oont` stands for `node <path-to-clone>/packages/cli/bin/oont.js`. A shell alias makes them work as written:
+To pin it to a project instead, install it as a development dependency (`npm install -D @yaggytter/object-ontology-cli`) and run `npx oont`. To try it without installing: `npx -p @yaggytter/object-ontology-cli oont --help`.
 
-```sh
-alias oont="node $PWD/packages/cli/bin/oont.js"
-```
+The library behind it, with the parser, the checks and the exports, is [`@yaggytter/object-ontology-core`](https://www.npmjs.com/package/@yaggytter/object-ontology-core).
 
 ## Commands
 
@@ -353,7 +348,7 @@ oont: Unknown command "frobnicate".
 
 Run `oont validate` on the folders that hold your ontologies. A non-zero exit code fails the job. Add `--strict` when unreferenced requirements and other warnings should block a merge too.
 
-Until the npm package is published, a GitHub Actions job can build the CLI from this repository:
+A GitHub Actions job:
 
 ```yaml
 name: Ontology
@@ -366,12 +361,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Build oont
-        run: |
-          git clone --depth 1 https://github.com/yaggytter/vscode-ontology-driven-development.git "$RUNNER_TEMP/odd"
-          cd "$RUNNER_TEMP/odd" && npm ci && npm run build
+      - run: npm install -g @yaggytter/object-ontology-cli@0.7
       - name: Validate ontologies
-        run: node "$RUNNER_TEMP/odd/packages/cli/bin/oont.js" validate docs/ontology --strict
+        run: oont validate docs/ontology --strict
 ```
 
 Replace `docs/ontology` with your own path. To keep exports in sync, regenerate them in CI and fail when they differ:

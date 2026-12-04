@@ -6,21 +6,16 @@
 
 ## インストール
 
-CLI は npm に **`@yaggytter/object-ontology-cli`**（コマンド名 `oont`）として公開する予定で、まだ公開していません。それまでは、このリポジトリをクローンして実行してください（Node.js 20 以上）。
+CLI は npm に **`@yaggytter/object-ontology-cli`**（コマンド名 `oont`）として公開しています。Node.js 20 以上が必要です。
 
 ```sh
-git clone https://github.com/yaggytter/vscode-ontology-driven-development.git
-cd vscode-ontology-driven-development
-npm ci
-npm run build
-node packages/cli/bin/oont.js --help
+npm install -g @yaggytter/object-ontology-cli
+oont --help
 ```
 
-以下の例の `oont` は `node <クローンした場所>/packages/cli/bin/oont.js` のことです。シェルのエイリアスを作っておくと、例をそのまま実行できます。
+プロジェクトごとに版を固定するときは、開発用の依存として入れて（`npm install -D @yaggytter/object-ontology-cli`）、`npx oont` で実行します。インストールせずに試すときは `npx -p @yaggytter/object-ontology-cli oont --help` です。
 
-```sh
-alias oont="node $PWD/packages/cli/bin/oont.js"
-```
+パーサー、検査、エクスポートの本体は、ライブラリ [`@yaggytter/object-ontology-core`](https://www.npmjs.com/package/@yaggytter/object-ontology-core) にあります。
 
 ## コマンド
 
@@ -355,7 +350,7 @@ oont: Unknown command "frobnicate".
 
 オントロジーを置いたフォルダーに `oont validate` を実行します。終了コードが 0 以外ならジョブが失敗します。参照されていない要件などの警告でもマージを止めたいときは、`--strict` を付けます。
 
-npm に公開されるまでは、GitHub Actions のジョブでこのリポジトリから CLI をビルドできます。
+GitHub Actions のジョブの例です。
 
 ```yaml
 name: Ontology
@@ -368,12 +363,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Build oont
-        run: |
-          git clone --depth 1 https://github.com/yaggytter/vscode-ontology-driven-development.git "$RUNNER_TEMP/odd"
-          cd "$RUNNER_TEMP/odd" && npm ci && npm run build
+      - run: npm install -g @yaggytter/object-ontology-cli@0.7
       - name: Validate ontologies
-        run: node "$RUNNER_TEMP/odd/packages/cli/bin/oont.js" validate docs/ontology --strict
+        run: oont validate docs/ontology --strict
 ```
 
 `docs/ontology` は自分のパスに置き換えてください。エクスポートした結果をオントロジーと揃えておきたいときは、CI で作り直して差分があれば失敗させます。

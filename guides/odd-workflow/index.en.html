@@ -207,7 +207,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
   </figure>
   <ol class="steps">
     <li><span class="no">01</span><div class="body"><span class="t">Install the tools</span>
-      <p>Install the <strong>Ontology-Driven Development</strong> VS Code extension for diagnostics and the diagram. Build the <code>oont</code> CLI (it is not on npm yet; build it from a clone of the repository). Copy the <a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ontology-driven-development skill</a> into your project, for example to <code>skills/ontology-driven-development/</code>.</p></div></li>
+      <p>Install the <strong>Ontology-Driven Development</strong> VS Code extension for diagnostics and the diagram. Install the <code>oont</code> CLI with <code>npm install -D @yaggytter/object-ontology-cli</code>. Copy the <a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ontology-driven-development skill</a> into your project, for example to <code>skills/ontology-driven-development/</code>.</p></div></li>
     <li><span class="no">02</span><div class="body"><span class="t">Number the requirements</span>
       <p>Copy the requirements template to <code>ontology/requirements.md</code>. In a new project, number what the user asks for. In an existing project, derive the requirements from what it already promises: user documentation, feature lists, policies and test names. Aim for 15–30 to start.</p></div></li>
     <li><span class="no">03</span><div class="body"><span class="t">Write the first ontology</span>
@@ -408,7 +408,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # (install or build the oont CLI here)
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install -g @yaggytter/object-ontology-cli@0.7
 
       - name: G1 ontology is valid
         run: oont validate --strict ontology

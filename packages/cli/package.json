@@ -1,9 +1,27 @@
 {
   "name": "@yaggytter/object-ontology-cli",
   "version": "0.7.0",
-  "private": true,
   "description": "oont: validate Object Ontology files and export them for AI agents and RDF tools, outside VS Code.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
+  "author": "yaggytter",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaggytter/vscode-ontology-driven-development.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/yaggytter/vscode-ontology-driven-development/issues"
+  },
+  "keywords": [
+    "ontology",
+    "object-ontology",
+    "ontology-driven-development",
+    "cli",
+    "validation",
+    "traceability",
+    "ai-agents"
+  ],
   "bin": {
     "oont": "./bin/oont.js"
   },
@@ -19,7 +37,8 @@
   },
   "files": [
     "bin",
-    "dist"
+    "dist",
+    "README.ja.md"
   ],
   "engines": {
     "node": ">=20"
@@ -27,7 +46,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p ./",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "node ../../scripts/prepare-package.mjs && npm run build"
   },
   "dependencies": {
     "@yaggytter/object-ontology-core": "0.7.0"
@@ -36,5 +56,9 @@
     "@types/node": "^22.10.0",
     "typescript": "^5.7.2",
     "vitest": "^5.0.5"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

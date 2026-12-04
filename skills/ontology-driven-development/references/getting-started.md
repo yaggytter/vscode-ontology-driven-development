@@ -17,15 +17,13 @@ The check command validates the ontology. Use the `oont` CLI:
 oont validate --strict ontology
 ```
 
-The CLI will be published to npm as `@yaggytter/object-ontology-cli`, but it is not published yet. Until then, build it from a clone (Node.js 20 or later):
+Install the CLI from npm (Node.js 20 or later), globally or as a development dependency of the project:
 
 ```sh
-git clone https://github.com/yaggytter/vscode-ontology-driven-development.git
-cd vscode-ontology-driven-development && npm ci && npm run build
-# then run: node <clone>/packages/cli/bin/oont.js validate --strict ontology
+npm install -D @yaggytter/object-ontology-cli   # then: npx oont validate --strict ontology
 ```
 
-Record the exact command in the project settings. In the meantime, the VS Code extension "Ontology-Driven Development" shows the same diagnostics in the Problems panel. The [CLI reference](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/reference/cli.md) has a GitHub Actions job that builds the CLI in CI.
+Record the exact command in the project settings. The VS Code extension "Ontology-Driven Development" shows the same diagnostics in the Problems panel while you type. The [CLI reference](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/reference/cli.md) has a GitHub Actions job.
 
 Add the checks to CI, so that an unreferenced requirement, a broken reference or a path to code or tests that does not exist fails the build:
 

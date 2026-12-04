@@ -207,7 +207,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
   </figure>
   <ol class="steps">
     <li><span class="no">01</span><div class="body"><span class="t">ツールを入れる</span>
-      <p>診断と図のために、VS Code 拡張機能 <strong>Ontology-Driven Development</strong> を入れます。<code>oont</code> CLI はまだ npm に公開していないので、リポジトリをクローンしてビルドします。<a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ontology-driven-development スキル</a>を、たとえば <code>skills/ontology-driven-development/</code> にコピーします。</p></div></li>
+      <p>診断と図のために、VS Code 拡張機能 <strong>Ontology-Driven Development</strong> を入れます。<code>oont</code> CLI は <code>npm install -D @yaggytter/object-ontology-cli</code> で入れます。<a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ontology-driven-development スキル</a>を、たとえば <code>skills/ontology-driven-development/</code> にコピーします。</p></div></li>
     <li><span class="no">02</span><div class="body"><span class="t">要件に番号を振る</span>
       <p>要件一覧のテンプレートを <code>ontology/requirements.md</code> にコピーします。新しいプロジェクトなら、依頼された内容に番号を振ります。既存のプロジェクトなら、すでに約束していること（利用者向けの文書、機能一覧、ポリシー、テスト名）から要件を抜き出します。最初は15〜30件が目安です。</p></div></li>
     <li><span class="no">03</span><div class="body"><span class="t">最初のオントロジーを書く</span>
@@ -408,7 +408,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # (ここで oont CLI を入れるかビルドする)
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install -g @yaggytter/object-ontology-cli@0.7
 
       - name: G1 ontology is valid
         run: oont validate --strict ontology
