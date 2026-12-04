@@ -71,13 +71,17 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | コマンド | すること |
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | ファイルやディレクトリをまとめて検証します。終了コードは、エラーなしが 0、エラーあり（`--strict` なら警告も）が 1、使い方やファイルの問題が 2 です。 |
+| `oont trace <path>... [--root <dir>] [--strict]` | すべてのアクション型に `x-implementedBy` と `x-tests` があり、そのパスが実在するかを確かめます。終了コードは validate と同じです。 |
+| `oont coverage <path>... [--root <dir>] [--strict]` | 各 validation の要件が、そのアクション名と一緒に、アクションの `x-tests` のどこかの行に書かれているかを確かめます。 |
+| `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | コードを変えたコミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあり、`Requirements:` の ID が要件台帳にあるかを確かめます。 |
+| `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | エージェントや人がレビューするための材料（コミットとトレーラー、名指しされた要素の定義、その要件、差分）を Markdown で書き出します。LLM は呼びません。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |
 
-CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm には `@yaggytter/object-ontology-cli` として公開する予定です。それまでは、このリポジトリをクローンして実行してください。
+CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm からインストールします（Node.js 20 以上）。
 
 ```sh
-npm ci && npm run build
-node packages/cli/bin/oont.js validate path/to/ontologies
+npm install -g @yaggytter/object-ontology-cli
+oont validate path/to/ontologies
 ```
 
 オプション、出力形式、CI での使い方は [CLI リファレンス](docs/ja/reference/cli.md)にあります。
@@ -228,7 +232,7 @@ SPARQL による問い合わせは、この表のすべての形式で利用で�
 ## ドキュメントとサポート
 
 - [はじめに](docs/ja/getting-started.md)
-- オントロジー駆動開発：[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)・[チュートリアル：要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)
+- オントロジー駆動開発：[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)・[チュートリアル：要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)・[オントロジー駆動開発の進め方（図解ガイド）](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.ja.html)
 - リファレンス：[Object Ontology 形式](docs/ja/reference/object-ontology-format.md)・[CLI（`oont`）](docs/ja/reference/cli.md)
 - [最初のオントロジーを作る](docs/ja/learn/tutorial-1-first-ontology.md)
 - [図から編集する](docs/ja/learn/tutorial-2-editing-from-diagram.md)

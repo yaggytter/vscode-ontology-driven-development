@@ -71,13 +71,17 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | Command | What it does |
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | Checks files or whole directories. Exit code 0 means no errors, 1 means errors (or warnings with `--strict`), 2 means a usage or file problem. |
+| `oont trace <path>... [--root <dir>] [--strict]` | Checks that every action type has `x-implementedBy` and `x-tests`, and that the paths in them exist. Same exit codes. |
+| `oont coverage <path>... [--root <dir>] [--strict]` | Checks that each validation's requirement is named, together with its action, in a line of the action's `x-tests`. |
+| `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | Checks that each code commit's `Ontology:` trailer names elements that were in the ontology before the commit, with `Requirements:` IDs from its registry. |
+| `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, and the diffs. It calls no LLM. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
 
-The CLI runs locally, with no network access and no telemetry. It will be published to npm as `@yaggytter/object-ontology-cli`. Until then, run it from a clone of this repository:
+The CLI runs locally, with no network access and no telemetry. Install it from npm (Node.js 20 or later):
 
 ```sh
-npm ci && npm run build
-node packages/cli/bin/oont.js validate path/to/ontologies
+npm install -g @yaggytter/object-ontology-cli
+oont validate path/to/ontologies
 ```
 
 See the [CLI reference](docs/en/reference/cli.md) for options, output formats and CI use.
@@ -228,7 +232,7 @@ See [Format Support](docs/en/reference/format-support.md) for parser and editing
 ## Documentation and help
 
 - [Getting Started](docs/en/getting-started.md)
-- Ontology-driven development: [What Is ODD?](docs/en/odd/what-is-odd.md) · [Tutorial: From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md)
+- Ontology-driven development: [What Is ODD?](docs/en/odd/what-is-odd.md) · [Tutorial: From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md) · [ODD in Practice (illustrated guide)](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.en.html)
 - Reference: [Object Ontology Format](docs/en/reference/object-ontology-format.md) · [CLI (`oont`)](docs/en/reference/cli.md)
 - [Build Your First Ontology](docs/en/learn/tutorial-1-first-ontology.md)
 - [Edit From the Diagram](docs/en/learn/tutorial-2-editing-from-diagram.md)

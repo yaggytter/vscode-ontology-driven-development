@@ -49,13 +49,10 @@ Save the file and keep the new line for the next step.
 
 ## Step 4: Validate with the CLI
 
-The same checks run in a terminal, in CI, or from an AI agent, with the `oont` CLI. It will be published to npm as `@yaggytter/object-ontology-cli`. Until then, run it from a clone of this repository (Node.js 20 or later):
+The same checks run in a terminal, in CI, or from an AI agent, with the `oont` CLI. Install it from npm (Node.js 20 or later):
 
 ```sh
-git clone https://github.com/yaggytter/vscode-ontology-driven-development.git
-cd vscode-ontology-driven-development
-npm ci && npm run build
-alias oont="node $PWD/packages/cli/bin/oont.js"
+npm install -g @yaggytter/object-ontology-cli
 ```
 
 Then, in the folder where you saved the sample:

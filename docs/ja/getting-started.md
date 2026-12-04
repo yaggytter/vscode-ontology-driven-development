@@ -49,13 +49,10 @@ objectTypes:
 
 ## ステップ4：CLI で検証する
 
-同じ検査を、ターミナル、CI、AI エージェントから `oont` CLI で実行できます。npm には `@yaggytter/object-ontology-cli` として公開する予定です。それまでは、このリポジトリをクローンして実行してください（Node.js 20 以上）。
+同じ検査を、ターミナル、CI、AI エージェントから `oont` CLI で実行できます。npm からインストールします（Node.js 20 以上）。
 
 ```sh
-git clone https://github.com/yaggytter/vscode-ontology-driven-development.git
-cd vscode-ontology-driven-development
-npm ci && npm run build
-alias oont="node $PWD/packages/cli/bin/oont.js"
+npm install -g @yaggytter/object-ontology-cli
 ```
 
 サンプルを保存したフォルダーで、次のように実行します。

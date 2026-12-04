@@ -1,11 +1,13 @@
 name: Publish primer to GitHub Pages
 
-# Publishes only examples/claude-code/guide (the illustrated primer for tutorials 8 and 9).
+# Publishes examples/claude-code/guide (the illustrated primer for tutorials 8 and 9) at the site root
+# and guides/odd-workflow (the illustrated ODD workflow guide) under odd/.
 on:
   push:
     branches: [main]
     paths:
       - "examples/claude-code/guide/**"
+      - "guides/odd-workflow/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -30,6 +32,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -R examples/claude-code/guide/. _site/
+          mkdir -p _site/odd
+          cp -R guides/odd-workflow/. _site/odd/
           # The site root sends readers to the page in their browser's language.
           cat > _site/index.html <<'HTML'
           <!doctype html>

@@ -158,7 +158,7 @@ describe("Object Ontology diagram edits", () => {
     expect(planDeleteElement(text, `${NS}Vehicle`).ok).toBe(false);
   });
 
-  it("refuses to edit a document with syntax errors", () => {
+  it("REQ-020 editFromDiagram: refuses to edit a document with syntax errors", () => {
     expect(planAddObjectType("objectOntology: 1\nobjectTypes: {\n", "X", undefined).ok).toBe(false);
   });
 

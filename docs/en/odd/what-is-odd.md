@@ -104,6 +104,7 @@ The [hands-on tutorial](tutorial-requirements-to-ontology.md) goes through these
 
 ## Next steps
 
+- [ODD in Practice](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.en.html): an illustrated guide to getting started, the everyday development loop, ontology checks in CI/CD, and proposed practices for reducing human review
 - [Tutorial: From Requirements to an Ontology](tutorial-requirements-to-ontology.md)
 - [Object Ontology Format Reference](../reference/object-ontology-format.md)
 - [CLI Reference](../reference/cli.md)

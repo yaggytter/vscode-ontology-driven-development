@@ -1,9 +1,27 @@
 {
   "name": "@yaggytter/object-ontology-core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.7.0",
   "description": "Object Ontology reading, validation, export and JSON Schema (no VS Code dependency).",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
+  "author": "yaggytter",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaggytter/vscode-ontology-driven-development.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/yaggytter/vscode-ontology-driven-development/issues"
+  },
+  "keywords": [
+    "ontology",
+    "object-ontology",
+    "ontology-driven-development",
+    "rdf",
+    "owl",
+    "turtle",
+    "llm"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "sideEffects": false,
@@ -20,7 +38,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p ./",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepack": "node ../../scripts/prepare-package.mjs && npm run build"
   },
   "dependencies": {
     "n3": "^2.1.1",
@@ -35,6 +54,11 @@
   },
   "files": [
     "dist",
-    "schemas"
-  ]
+    "schemas",
+    "README.ja.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

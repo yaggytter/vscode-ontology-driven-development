@@ -43,3 +43,8 @@ docs/plans
 
 # Maintainer-only video recording tools for tutorials 8 and 9 (kept locally, not published)
 examples/claude-code/recordings/
+review-context.md
+
+# Copied from the workspace root by scripts/prepare-package.mjs when packing
+/packages/cli/LICENSE
+/packages/core/LICENSE

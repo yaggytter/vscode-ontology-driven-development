@@ -1,12 +1,14 @@
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { parseArgs, type ParseArgsConfig } from "node:util";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
+import { commitsCommand } from "./commits";
+import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
+import { coverageCommand, traceCommand } from "./rootChecks";
+import { reviewContextCommand } from "./reviewContext";
 import {
   agentToolsJson,
   buildContextSummary,
-  detectObjectOntology,
   objectOntologyToTurtle,
-  OBJECT_ONTOLOGY_FILE_PATTERN,
   parseObjectOntology,
   type ObjectOntology,
   type OoDiagnostic,
@@ -17,19 +19,16 @@ import {
  * (P1 spec 6). Works on local files only — no network access, no telemetry.
  */
 
-export interface CliIo {
-  /** Directory that relative paths are resolved against and reported from. */
-  cwd: string;
-  stdout(text: string): void;
-  stderr(text: string): void;
-}
-
-const EXIT_OK = 0;
-const EXIT_FAILED = 1;
-const EXIT_USAGE = 2;
+export type { CliIo } from "./args";
 
 const USAGE = `Usage:
   oont validate <path>... [--format text|json] [--strict]
+  oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+  oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
+  oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
+                [--format text|json]
+  oont review-context <base>..<head> --ontology <file> [--code <path>...]
+                [--since <commit>] [-o <out>]
   oont export tools   <file> [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
@@ -40,6 +39,25 @@ validate  Checks *.oont.yaml, *.oont.yml and *.oont.json files. A directory is
           searched recursively, skipping node_modules and dot directories.
           Exit code 0: no errors (with --strict: no warnings either),
           1: errors (with --strict: or warnings), 2: usage or file problems.
+trace     Checks that every path in x-implementedBy and x-tests exists under
+          --root (default: the current directory). A missing field on an
+          action type is a warning; a missing, absolute or outside path is an
+          error. Files and directories are found as validate finds them, and
+          the exit codes are the same.
+coverage  Checks that each validation's requirement IDs are named, with the
+          action type's API name, on a line of its x-tests files (for example
+          a test named "REQ-002 borrowItem: rejects ..."). A missing name is a
+          warning. Options and exit codes are as for trace.
+commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
+          skipped). A commit that changes a --code path needs an Ontology:
+          trailer: "none", or elements (actionTypes.x, ...) that were in
+          --ontology before the commit, plus Requirements: with IDs from its
+          registry. Exit code 1 for any problem, 2 for Git or usage problems.
+review-context
+          Writes Markdown for reviewing <base>..<head> against the ontology:
+          commits and trailers, the named elements as written at <head>,
+          their requirements, commits that claim Ontology: none, and the
+          ontology and code diffs. No LLM is called; an agent does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
           Nothing is written when the file has errors.
@@ -51,15 +69,20 @@ const defaultIo: CliIo = {
   stderr: (text) => process.stderr.write(text),
 };
 
-/** Raised for problems that end the run with exit code 2. */
-class UsageError extends Error {}
-
 export async function main(argv: readonly string[], io: CliIo = defaultIo): Promise<number> {
   try {
     const [command, ...rest] = argv;
     switch (command) {
       case "validate":
         return validateCommand(rest, io);
+      case "trace":
+        return traceCommand(rest, io);
+      case "coverage":
+        return coverageCommand(rest, io);
+      case "commits":
+        return commitsCommand(rest, io);
+      case "review-context":
+        return reviewContextCommand(rest, io);
       case "export":
         return await exportCommand(rest, io);
       case "--help":
@@ -90,14 +113,6 @@ function packageVersion(): string {
   return manifest.version;
 }
 
-function parse(args: readonly string[], options: NonNullable<ParseArgsConfig["options"]>) {
-  try {
-    return parseArgs({ args: [...args], options, allowPositionals: true, strict: true });
-  } catch (error) {
-    throw new UsageError(error instanceof Error ? error.message : String(error));
-  }
-}
-
 // ---------------------------------------------------------------- validate
 
 interface CheckedFile {
@@ -107,86 +122,17 @@ interface CheckedFile {
   diagnostics: OoDiagnostic[];
 }
 
+// Ontology: actionTypes.validateOntologies (REQ-050, REQ-051)
 function validateCommand(args: readonly string[], io: CliIo): number {
-  const { values, positionals } = parse(args, {
-    format: { type: "string", default: "text" },
-    strict: { type: "boolean", default: false },
-  });
-  const format = values.format as string;
-  if (format !== "text" && format !== "json") {
-    throw new UsageError(`Unknown format "${format}". Use text or json.`);
-  }
-  if (positionals.length === 0) {
-    throw new UsageError("validate needs at least one file or directory.");
-  }
-
-  const files = positionals.flatMap((path) => collectFiles(path, io));
-  if (files.length === 0) {
-    throw new UsageError(`No Object Ontology files (*.oont.yaml, *.oont.yml, *.oont.json) found in ${positionals.join(", ")}.`);
-  }
-  const checked = files.map((absolute) => checkFile(absolute, io));
+  const { values, positionals } = parse(args, REPORT_OPTIONS);
+  const format = reportFormat(values.format);
+  const checked = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
 
   const errors = count(checked, "error");
   const warnings = count(checked, "warning");
   io.stdout(format === "json" ? jsonReport(checked, errors, warnings) : textReport(checked, errors, warnings));
   const failed = errors > 0 || (values.strict === true && warnings > 0);
   return failed ? EXIT_FAILED : EXIT_OK;
-}
-
-/** Files named on the command line are checked as given; directories are searched. */
-function collectFiles(path: string, io: CliIo): string[] {
-  const absolute = resolve(io.cwd, path);
-  const stats = statOrThrow(absolute, path);
-  if (stats.isDirectory()) {
-    return walk(absolute);
-  }
-  requireObjectOntologyFile(absolute, path);
-  return [absolute];
-}
-
-/** Exit code 2 for a file that is neither named *.oont.* nor starts with objectOntology (P1 spec 6.4). */
-function requireObjectOntologyFile(absolute: string, shown: string): void {
-  const text = readOrThrow(absolute, shown);
-  if (detectObjectOntology(absolute, absolute.endsWith(".json") ? "json" : "yaml", text) === undefined) {
-    throw new UsageError(`${shown} is not an Object Ontology file (expected *.oont.yaml|yml|json or a first key objectOntology).`);
-  }
-}
-
-function walk(directory: string): string[] {
-  const out: string[] = [];
-  const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
-  for (const entry of entries) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== "node_modules" && !entry.name.startsWith(".")) {
-        out.push(...walk(path));
-      }
-    } else if (entry.isFile() && OBJECT_ONTOLOGY_FILE_PATTERN.test(entry.name)) {
-      out.push(path);
-    }
-  }
-  return out;
-}
-
-function statOrThrow(absolute: string, shown: string) {
-  try {
-    return statSync(absolute);
-  } catch {
-    throw new UsageError(`Cannot read ${shown}: no such file or directory.`);
-  }
-}
-
-function readOrThrow(absolute: string, shown: string): string {
-  try {
-    return readFileSync(absolute, "utf8");
-  } catch (error) {
-    throw new UsageError(`Cannot read ${shown}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
-function displayPath(absolute: string, io: CliIo): string {
-  const fromCwd = relative(io.cwd, absolute);
-  return fromCwd && !fromCwd.startsWith("..") && !isAbsolute(fromCwd) ? fromCwd : absolute;
 }
 
 function checkFile(absolute: string, io: CliIo): CheckedFile {
@@ -210,10 +156,6 @@ function position(text: string, offset: number): { line: number; column: number 
     }
   }
   return { line, column: offset - lineStart + 1 };
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {

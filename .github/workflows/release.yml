@@ -1,4 +1,4 @@
-name: Release VSIX
+name: Release
 
 on:
   push:
@@ -48,3 +48,45 @@ jobs:
             This is a draft release. Test the attached VSIX in clean English and Japanese VS Code profiles before publishing it to Visual Studio Marketplace.
 
             公開前に、添付したVSIXを英語・日本語の新しいVS Codeプロファイルでテストしてください。
+
+  # Publishes the CLI and its core library to npm, after the VSIX job has
+  # passed npm run verify. The VSIX itself stays a draft for manual testing.
+  npm:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Verify package versions match the tag
+        run: |
+          node -e "
+            const tag = process.env.GITHUB_REF_NAME.replace(/^v/, '');
+            const core = require('./packages/core/package.json');
+            const cli = require('./packages/cli/package.json');
+            const problems = [];
+            if (core.version !== tag) problems.push('core is ' + core.version);
+            if (cli.version !== tag) problems.push('cli is ' + cli.version);
+            if (cli.dependencies[core.name] !== tag) problems.push('cli depends on core ' + cli.dependencies[core.name]);
+            if (problems.length) throw new Error('Tag ' + tag + ': ' + problems.join(', '));
+          "
+      - name: Publish core, then the CLI (skips a version that is already on npm)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for workspace in packages/core packages/cli; do
+            name=$(node -p "require('./$workspace/package.json').name")
+            version=$(node -p "require('./$workspace/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published; skipping."
+            else
+              npm publish -w "$workspace"
+            fi
+          done
