@@ -228,7 +228,7 @@ See [Format Support](docs/en/reference/format-support.md) for parser and editing
 ## Documentation and help
 
 - [Getting Started](docs/en/getting-started.md)
-- Ontology-driven development: [What Is ODD?](docs/en/odd/what-is-odd.md) · [Tutorial: From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md)
+- Ontology-driven development: [What Is ODD?](docs/en/odd/what-is-odd.md) · [Tutorial: From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md) · [ODD in Practice (illustrated guide)](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.en.html)
 - Reference: [Object Ontology Format](docs/en/reference/object-ontology-format.md) · [CLI (`oont`)](docs/en/reference/cli.md)
 - [Build Your First Ontology](docs/en/learn/tutorial-1-first-ontology.md)
 - [Edit From the Diagram](docs/en/learn/tutorial-2-editing-from-diagram.md)

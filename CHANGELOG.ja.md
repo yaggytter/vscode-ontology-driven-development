@@ -16,6 +16,7 @@ Ontology Viewer は **Ontology-Driven Development（ODD、オントロジー駆�
 - **図での要件の表示** — Inspector のオブジェクト型とリンクに**要件**の欄を、アクションパネルの各アクションに要件を表示します（validation には自分の ID が付きます）。SPARQL のサンプル **9. 要件と、それを実現する要素** を追加しました。
 - **新しいサンプル** — **ODD: サンプルオントロジーを作成...** に、すべての要素が要件につながり、`x-` フィールドも使う **会議室予約（Object Ontology）** を追加しました。
 - **ODD のエージェントスキル** — どのプロジェクトでも使えるエージェントスキル [`skills/ontology-driven-development`](https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development) を追加しました（Claude Code など `SKILL.md` を読めるエージェント向け）。コードより先に要件とオントロジーを直し、プロンプトではなくオントロジーから実装するという手順と、その証拠をコミット・コード・テスト・PR に残す方法を定めます。形式の早見表、導入ガイド、テンプレートも含みます。このリポジトリ自身もこの方法で開発し、オントロジーを `ontology/` に置いています。
+- **図解ガイド** — [オントロジー駆動開発の進め方](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.ja.html)（`guides/odd-workflow`、日本語と英語）を追加しました。始め方、日々の開発の流れ、証拠の連鎖を図で示し、CI/CD でオントロジーと突き合わせるゲートと、人はオントロジーを、機械はコードをレビューする Software Factory に向けたプラクティス案を載せています。Claude Code の予習ノートと同じ GitHub Pages で公開します。
 - **ドキュメント** — [オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)、[チュートリアル：要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)、[Object Ontology 形式リファレンス](docs/ja/reference/object-ontology-format.md)、[CLI リファレンス](docs/ja/reference/cli.md)を追加しました。README と「はじめに」は、オントロジー駆動開発から始まる構成に書き直しました。
 
 ## [0.5.1] — Claude Code で動かす実践チュートリアル

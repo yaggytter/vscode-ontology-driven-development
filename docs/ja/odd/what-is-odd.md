@@ -104,6 +104,7 @@ DDD を置き換えるものではありません。オントロジーで概念�
 
 ## 次のステップ
 
+- [オントロジー駆動開発の進め方](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.ja.html)：始め方、日々の開発の流れ、CI/CD でのオントロジーとの突き合わせ、人のレビューを減らすためのプラクティス案を図で説明したガイド
 - [チュートリアル：要件からオントロジーを作る](tutorial-requirements-to-ontology.md)
 - [Object Ontology 形式リファレンス](../reference/object-ontology-format.md)
 - [CLI リファレンス](../reference/cli.md)

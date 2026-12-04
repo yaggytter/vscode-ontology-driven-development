@@ -228,7 +228,7 @@ SPARQL による問い合わせは、この表のすべての形式で利用で�
 ## ドキュメントとサポート
 
 - [はじめに](docs/ja/getting-started.md)
-- オントロジー駆動開発：[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)・[チュートリアル：要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)
+- オントロジー駆動開発：[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)・[チュートリアル：要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)・[オントロジー駆動開発の進め方（図解ガイド）](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.ja.html)
 - リファレンス：[Object Ontology 形式](docs/ja/reference/object-ontology-format.md)・[CLI（`oont`）](docs/ja/reference/cli.md)
 - [最初のオントロジーを作る](docs/ja/learn/tutorial-1-first-ontology.md)
 - [図から編集する](docs/ja/learn/tutorial-2-editing-from-diagram.md)

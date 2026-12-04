@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="How ontology-driven development works in practice: getting started, the everyday development loop, ontology checks in CI/CD, and proposed practices for a software factory that needs less human review.">
+<title>Ontology-Driven Development in Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #f4f5fa; --surface: #ffffff; --ink: #161a2e; --muted: #5a6079; --line: #cfd3e3;
+  --accent: #4f3bd1; --accent-bg: #ebe8fb; --accent-2: #1d4ed8; --accent-2-bg: #e3ebfd;
+  --ok: #2b7a38; --ok-bg: #e3f2e5; --stop: #b8400f; --stop-bg: #fbe9df; --hl: #d99a0b; --hl-bg: #fdf3d6;
+  --f-display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", "Yu Gothic", sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1120; --surface: #181b30; --ink: #e5e7f3; --muted: #9a9fbb; --line: #2f3352;
+    --accent: #a99bff; --accent-bg: #262150; --accent-2: #7ea6ff; --accent-2-bg: #1b2a52;
+    --ok: #6cc47a; --ok-bg: #16301b; --stop: #f08a5d; --stop-bg: #3a1f14; --hl: #f2c14e; --hl-bg: #3a3014;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.85;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 32px 80px; display: grid; gap: 64px; }
+.prose { max-width: 44em; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.4; margin: 0; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 5.4vw, 46px); }
+h2 { font-size: clamp(23px, 3.3vw, 29px); }
+h3 { font-size: 19px; }
+p { margin: 0; }
+a { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+code, pre, .mono { font-family: var(--f-mono); font-size: .88em; }
+code { background: var(--accent-bg); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; line-height: 1.6; font-size: 13.5px; }
+pre code { background: none; padding: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; line-height: 1.7; }
+.stack { display: grid; gap: 16px; align-content: start; }
+.stack-lg { display: grid; gap: 28px; align-content: start; }
+.topnav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.hero { display: grid; gap: 18px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--accent); }
+.lead { font-size: 18px; max-width: 40em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; font-size: 15px; }
+.chips span.c { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 14px; }
+.chips span.a { color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+.chapter { display: grid; gap: 28px; }
+.chapter-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; }
+.chapter-num { font-family: var(--f-display); font-size: 54px; line-height: 1; color: var(--accent); grid-row: span 2; }
+.chapter-head .sub { color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
+.figure { display: grid; gap: 10px; margin: 0; }
+.figure figcaption, .cap { font-size: 14px; color: var(--muted); }
+.scroll { overflow-x: auto; }
+.cols-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.cols-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.tag { justify-self: start; display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 1px 9px; border-radius: 4px; }
+.tag.now { background: var(--ok-bg); color: var(--ok); }
+.tag.prop { background: var(--hl-bg); color: var(--ink); }
+.tag.human { background: var(--stop-bg); color: var(--stop); }
+.tag.info { background: var(--accent-bg); color: var(--accent); }
+.note { border-left: 5px solid var(--hl); }
+.rule { border-left: 5px solid var(--accent); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.steps li { display: grid; grid-template-columns: 56px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+.steps .no { font-family: var(--f-mono); font-weight: 600; font-size: 14px; color: var(--accent); padding-top: 3px; }
+.steps .body { display: grid; gap: 6px; min-width: 0; }
+.steps .t { font-weight: 700; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 13px; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+ul.tight { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.tag, table code { white-space: nowrap; }
+/* diagrams */
+svg.dia { display: block; max-width: 100%; height: auto; font-family: var(--f-body); }
+.dia .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.dia .box-a { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+.dia .box-b { fill: var(--accent-2-bg); stroke: var(--accent-2); stroke-width: 1.5; }
+.dia .box-ok { fill: var(--ok-bg); stroke: var(--ok); stroke-width: 1.5; }
+.dia .box-hl { fill: var(--hl-bg); stroke: var(--hl); stroke-width: 1.5; }
+.dia .box-h { fill: var(--stop-bg); stroke: var(--stop); stroke-width: 1.5; }
+.dia .lane { fill: var(--bg); stroke: var(--line); }
+.dia .t { fill: var(--ink); font-size: 15px; }
+.dia .tb { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.dia .ts { fill: var(--muted); font-size: 12.5px; }
+.dia .tm { fill: var(--ink); font-family: var(--f-mono); font-size: 12.5px; }
+.dia .ta { fill: var(--accent); font-size: 13px; font-weight: 700; }
+.dia .num { fill: var(--accent); font-family: var(--f-mono); font-size: 13px; font-weight: 600; }
+.dia .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+.dia .arrow-a { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+.dia .arrow-back { stroke: var(--stop); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+.dia .head { fill: var(--muted); }
+.dia .head-a { fill: var(--accent); }
+.dia .head-back { fill: var(--stop); }
+footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; color: var(--muted); display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav" aria-label="Language">
+  <span class="muted">Ontology-Driven Development</span>
+  <span><strong>English</strong> · <a href="index.ja.html" hreflang="ja" lang="ja">日本語</a></span>
+</nav>
+
+<header class="hero">
+  <p class="eyebrow">GUIDE</p>
+  <h1>Ontology-Driven Development in Practice</h1>
+  <p class="lead">Start a project with an ontology, run every change through it, and let machines check the code against it. This guide shows the whole flow in diagrams, from the first file to a pipeline where people review the ontology and most code review is automated.</p>
+  <div class="chips" aria-label="The flow in short">
+    <span class="c">Requirements</span><span class="a">→</span><span class="c">Ontology</span><span class="a">→</span><span class="c">Agreement</span><span class="a">→</span><span class="c">Tests</span><span class="a">→</span><span class="c">Code</span><span class="a">→</span><span class="c">Checks</span><span class="a">→</span><span class="c">Merge</span>
+  </div>
+  <nav class="toc" aria-label="Contents">
+    <a href="#principle">1. Source of truth</a><a href="#start">2. Getting started</a><a href="#loop">3. Everyday development</a><a href="#ci">4. Checks in CI/CD</a><a href="#factory">5. Toward a software factory</a>
+  </nav>
+</header>
+
+<!-- 1 -->
+<section class="chapter" id="principle">
+  <div class="chapter-head">
+    <span class="chapter-num">1</span>
+    <h2>The ontology is the source of truth</h2>
+    <p class="sub">Requirements and prompts feed the ontology. Code is built from the ontology.</p>
+  </div>
+  <div class="prose stack">
+    <p>In ontology-driven development (ODD), a small machine-readable ontology is written after the requirements and before the design. It records <strong>what exists</strong> (object types, properties, links) and <strong>how it may change</strong> (action types with parameters, rules, rejection conditions and side effects). Each element names the requirement IDs it realizes.</p>
+    <p>The ontology is not documentation that follows the code. It comes first, and everything else is built from it or checked against it.</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 900 330" width="900" height="330" role="img" aria-label="Requirements, issues and prompts are inputs to the ontology. People review and agree on the ontology. Tests, code, agent tools and context, and CI checks are built from the ontology or checked against it.">
+      <defs>
+        <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker>
+        <marker id="m1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-a" d="M0 0 L10 5 L0 10z"/></marker>
+      </defs>
+      <text class="ts" x="20" y="30">INPUTS TO THE ONTOLOGY</text>
+      <rect class="box" x="20" y="48" width="200" height="56" rx="8"/><text class="tb" x="38" y="73">Requirements</text><text class="ts" x="38" y="93">REQ-001, NFR-001 …</text>
+      <rect class="box" x="20" y="124" width="200" height="56" rx="8"/><text class="tb" x="38" y="149">Issues, conversations</text><text class="ts" x="38" y="169">new or changed needs</text>
+      <rect class="box" x="20" y="200" width="200" height="56" rx="8"/><text class="tb" x="38" y="225">Prompts to an agent</text><text class="ts" x="38" y="245">never straight to code</text>
+      <path class="arrow" d="M222 76 C270 76 270 150 318 150" marker-end="url(#m1)"/>
+      <path class="arrow" d="M222 152 L318 152" marker-end="url(#m1)"/>
+      <path class="arrow" d="M222 228 C270 228 270 156 318 156" marker-end="url(#m1)"/>
+      <rect class="box-a" x="320" y="70" width="250" height="168" rx="14"/>
+      <text class="tb" x="345" y="104">Ontology</text>
+      <text class="tm" x="345" y="126">*.oont.yaml</text>
+      <text class="t" x="345" y="156">object types · links</text>
+      <text class="t" x="345" y="180">action types · validations</text>
+      <text class="t" x="345" y="204">requirement IDs</text>
+      <rect class="box-h" x="345" y="262" width="200" height="44" rx="8"/><text class="tb" x="362" y="289">People review here</text>
+      <path class="arrow" d="M445 260 L445 240" marker-end="url(#m1)"/>
+      <text class="ts" x="660" y="30">BUILT FROM IT / CHECKED AGAINST IT</text>
+      <rect class="box" x="660" y="48" width="220" height="46" rx="8"/><text class="tb" x="678" y="77">Tests</text>
+      <rect class="box" x="660" y="104" width="220" height="46" rx="8"/><text class="tb" x="678" y="133">Code</text>
+      <rect class="box" x="660" y="160" width="220" height="46" rx="8"/><text class="tb" x="678" y="189">Agent tools &amp; context</text>
+      <rect class="box-ok" x="660" y="216" width="220" height="46" rx="8"/><text class="tb" x="678" y="245">CI checks</text>
+      <path class="arrow-a" d="M572 140 C615 140 615 71 656 71" marker-end="url(#m1a)"/>
+      <path class="arrow-a" d="M572 146 C615 146 615 127 656 127" marker-end="url(#m1a)"/>
+      <path class="arrow-a" d="M572 160 C615 160 615 183 656 183" marker-end="url(#m1a)"/>
+      <path class="arrow-a" d="M572 168 C615 168 615 239 656 239" marker-end="url(#m1a)"/>
+    </svg>
+    </div>
+    <figcaption>Figure 1. Requirements and prompts go into the ontology. Code, tests, agent tools and checks come out of it.</figcaption>
+  </figure>
+  <div class="cols-3">
+    <div class="panel rule stack"><span class="tag info">RULE 1</span><p><strong>Change the ontology before the code.</strong> When behavior changes, the requirements and the ontology change first, in their own commit.</p></div>
+    <div class="panel rule stack"><span class="tag info">RULE 2</span><p><strong>Implement from the ontology, never from the prompt.</strong> A request that the ontology does not cover is turned into ontology changes first.</p></div>
+    <div class="panel rule stack"><span class="tag info">RULE 3</span><p><strong>Leave evidence.</strong> Commits, code, tests and the pull request show which element each change came from, so it can be checked without asking.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="start">
+  <div class="chapter-head">
+    <span class="chapter-num">2</span>
+    <h2>Getting started</h2>
+    <p class="sub">Five steps from an empty repository (or an existing one) to an ontology that CI and agents use.</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 900 190" width="900" height="190" role="img" aria-label="Five steps: 1 install the tools, 2 number the requirements, 3 write the first ontology, 4 review it on the diagram, 5 wire it into CI and the agent.">
+      <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-a" d="M0 0 L10 5 L0 10z"/></marker></defs>
+      <g>
+        <rect class="box" x="10" y="20" width="160" height="150" rx="10"/><text class="num" x="26" y="46">STEP 1</text><text class="tb" x="26" y="74">Install</text><text class="ts" x="26" y="100">VS Code extension</text><text class="ts" x="26" y="120">oont CLI</text><text class="ts" x="26" y="140">ODD agent skill</text>
+        <path class="arrow-a" d="M172 95 L190 95" marker-end="url(#m2)"/>
+        <rect class="box" x="192" y="20" width="160" height="150" rx="10"/><text class="num" x="208" y="46">STEP 2</text><text class="tb" x="208" y="74">Requirements</text><text class="ts" x="208" y="100">number them</text><text class="ts" x="208" y="120">REQ-001 …</text><text class="tm" x="208" y="142">requirements.md</text>
+        <path class="arrow-a" d="M354 95 L372 95" marker-end="url(#m2)"/>
+        <rect class="box-a" x="374" y="20" width="160" height="150" rx="10"/><text class="num" x="390" y="46">STEP 3</text><text class="tb" x="390" y="74">First ontology</text><text class="ts" x="390" y="100">types, links,</text><text class="ts" x="390" y="120">actions, validations</text><text class="ts" x="390" y="140">→ 0 errors, 0 warnings</text>
+        <path class="arrow-a" d="M536 95 L554 95" marker-end="url(#m2)"/>
+        <rect class="box-h" x="556" y="20" width="160" height="150" rx="10"/><text class="num" x="572" y="46">STEP 4</text><text class="tb" x="572" y="74">Review</text><text class="ts" x="572" y="100">on the diagram,</text><text class="ts" x="572" y="120">with the business;</text><text class="ts" x="572" y="140">record open questions</text>
+        <path class="arrow-a" d="M718 95 L736 95" marker-end="url(#m2)"/>
+        <rect class="box-ok" x="738" y="20" width="152" height="150" rx="10"/><text class="num" x="754" y="46">STEP 5</text><text class="tb" x="754" y="74">Wire it up</text><text class="ts" x="754" y="100">CI: oont validate</text><text class="ts" x="754" y="120">CLAUDE.md loads</text><text class="ts" x="754" y="140">skill + ontology</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Figure 2. Getting started. After step 5, every change follows the loop in section 3.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="no">01</span><div class="body"><span class="t">Install the tools</span>
+      <p>Install the <strong>Ontology-Driven Development</strong> VS Code extension for diagnostics and the diagram. Build the <code>oont</code> CLI (it is not on npm yet; build it from a clone of the repository). Copy the <a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ontology-driven-development skill</a> into your project, for example to <code>skills/ontology-driven-development/</code>.</p></div></li>
+    <li><span class="no">02</span><div class="body"><span class="t">Number the requirements</span>
+      <p>Copy the requirements template to <code>ontology/requirements.md</code>. In a new project, number what the user asks for. In an existing project, derive the requirements from what it already promises: user documentation, feature lists, policies and test names. Aim for 15–30 to start.</p></div></li>
+    <li><span class="no">03</span><div class="body"><span class="t">Write the first ontology</span>
+      <p>Nouns become object types, relations become link types, verbs become action types, business rules become validations. Put every requirement ID on the elements that realize it. In an existing project, write only behavior you confirmed in the code, and set <code>x-implementedBy</code> and <code>x-tests</code> to today's files.</p>
+<pre><code>oont validate --strict ontology
+# 1 file checked: 0 errors, 0 warnings</code></pre></div></li>
+    <li><span class="no">04</span><div class="body"><span class="t">Review it with people</span>
+      <p>Open the diagram (<code>Cmd+Alt+O</code> / <code>Ctrl+Alt+O</code>). Walk through object types, actions and their rejection conditions with the people who know the business. Questions without an answer go to the "Open questions" list instead of being guessed.</p></div></li>
+    <li><span class="no">05</span><div class="body"><span class="t">Wire it into CI and the agent</span>
+      <p>Add <code>oont validate --strict ontology</code> to CI. Paste the skill's CLAUDE.md snippet so the agent loads the workflow and the ontology in every session.</p>
+<pre><code>repository/
+├── CLAUDE.md                     # project settings; loads the skill and the ontology
+├── ontology/
+│   ├── app.oont.yaml             # the source of truth
+│   └── requirements.md           # requirement bodies and open questions
+├── skills/ontology-driven-development/
+└── src/ …                        # built from the ontology</code></pre></div></li>
+  </ol>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="loop">
+  <div class="chapter-head">
+    <span class="chapter-num">3</span>
+    <h2>Everyday development</h2>
+    <p class="sub">Every change in behavior goes through the ontology. People decide the "what"; the agent builds the "how".</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 960 430" width="960" height="430" role="img" aria-label="Swimlane. Person: makes a request, then agrees on the ontology diff, and at the end handles only escalations. AI agent: step 1 finds the impact in the ontology, step 2 changes the requirements and the ontology, step 3 writes tests from the validations, step 4 implements from the ontology, step 5 leaves evidence and a trace report. CI: validates the ontology after step 2, and runs all gates and the AI review after step 5. If implementation finds a missing concept, the work goes back to step 2.">
+      <defs>
+        <marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker>
+        <marker id="m3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-back" d="M0 0 L10 5 L0 10z"/></marker>
+      </defs>
+      <rect class="lane" x="0" y="10" width="960" height="120" rx="8"/><text class="ta" x="14" y="34">PERSON</text>
+      <rect class="lane" x="0" y="140" width="960" height="150" rx="8"/><text class="ta" x="14" y="164">AI AGENT</text>
+      <rect class="lane" x="0" y="300" width="960" height="120" rx="8"/><text class="ta" x="14" y="324">CI</text>
+
+      <rect class="box" x="100" y="45" width="120" height="60" rx="8"/><text class="tb" x="114" y="72">Request</text><text class="ts" x="114" y="92">issue or prompt</text>
+      <rect class="box-h" x="390" y="40" width="160" height="70" rx="8"/><text class="tb" x="404" y="66">Agree on the</text><text class="tb" x="404" y="86">ontology diff</text>
+      <rect class="box" x="790" y="45" width="160" height="60" rx="8"/><text class="tb" x="804" y="72">Escalations only</text><text class="ts" x="804" y="92">see section 5</text>
+
+      <rect class="box-a" x="100" y="172" width="120" height="76" rx="8"/><text class="num" x="114" y="200">1</text><text class="tb" x="114" y="222">Find the</text><text class="tb" x="114" y="242">impact</text>
+      <rect class="box-a" x="240" y="172" width="130" height="76" rx="8"/><text class="num" x="254" y="200">2</text><text class="tb" x="254" y="222">Change REQs</text><text class="tb" x="254" y="242">+ ontology</text>
+      <rect class="box-a" x="430" y="172" width="110" height="76" rx="8"/><text class="num" x="444" y="200">3</text><text class="tb" x="444" y="222">Tests from</text><text class="tb" x="444" y="242">validations</text>
+      <rect class="box-a" x="560" y="172" width="110" height="76" rx="8"/><text class="num" x="574" y="200">4</text><text class="tb" x="574" y="222">Implement</text><text class="tb" x="574" y="242">as written</text>
+      <rect class="box-a" x="690" y="172" width="110" height="76" rx="8"/><text class="num" x="704" y="200">5</text><text class="tb" x="704" y="222">Evidence +</text><text class="tb" x="704" y="242">trace report</text>
+
+      <rect class="box-ok" x="240" y="335" width="160" height="60" rx="8"/><text class="tb" x="254" y="360">oont validate</text><text class="tm" x="254" y="380">--strict</text>
+      <rect class="box-ok" x="690" y="335" width="190" height="60" rx="8"/><text class="tb" x="704" y="360">Gates G1–G7</text><text class="ts" x="704" y="380">+ ontology-based AI review</text>
+
+      <path class="arrow" d="M160 106 L160 168" marker-end="url(#m3)"/>
+      <path class="arrow" d="M222 220 L236 220" marker-end="url(#m3)"/>
+      <path class="arrow" d="M305 250 L305 331" marker-end="url(#m3)"/>
+      <path class="arrow" d="M372 200 C400 200 420 140 440 112" marker-end="url(#m3)"/>
+      <path class="arrow" d="M470 112 C480 140 485 155 485 168" marker-end="url(#m3)"/>
+      <path class="arrow" d="M542 220 L556 220" marker-end="url(#m3)"/>
+      <path class="arrow" d="M672 220 L686 220" marker-end="url(#m3)"/>
+      <path class="arrow" d="M760 250 L760 331" marker-end="url(#m3)"/>
+      <path class="arrow" d="M840 333 L860 110" marker-end="url(#m3)"/>
+      <path class="arrow-back" d="M615 250 C615 268 330 268 318 252" marker-end="url(#m3b)"/>
+      <text class="ts" x="372" y="284" style="fill:var(--stop)">missing concept → back to the ontology</text>
+    </svg>
+    </div>
+    <figcaption>Figure 3. The development loop. The only human decision in the normal path is agreeing on the ontology diff.</figcaption>
+  </figure>
+
+  <div class="cols-2">
+    <div class="panel stack">
+      <h3>1–2. Ontology first</h3>
+      <ul class="tight">
+        <li>Read the ontology and list the requirements and elements the request touches.</li>
+        <li>Behavior that fits no element means a missing concept. Add it.</li>
+        <li>Change <code>requirements.md</code>, the registry and the elements. Write each rejection condition as a validation with <code>description</code> and <code>expr</code>.</li>
+        <li>Run <code>oont validate --strict</code>, commit the ontology on its own, and agree on the diff.</li>
+      </ul>
+    </div>
+    <div class="panel stack">
+      <h3>3–5. Code from the ontology</h3>
+      <ul class="tight">
+        <li>For each validation, one test where it holds and one where it rejects.</li>
+        <li>Implement exactly the parameters, rules, validations and side effects as written. If something is missing, go back to step 2.</li>
+        <li>Leave the evidence below and write the trace report into the pull request.</li>
+      </ul>
+    </div>
+  </div>
+
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 960 200" width="960" height="200" role="img" aria-label="The evidence chain for requirement REQ-002: the validation in the ontology, the test named after it, the comment at the implementation entry point, the commit trailers, and the trace table in the pull request.">
+      <defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-a" d="M0 0 L10 5 L0 10z"/></marker></defs>
+      <rect class="box-hl" x="10" y="40" width="130" height="110" rx="8"/><text class="ts" x="24" y="64">REQUIREMENT</text><text class="tm" x="24" y="90">REQ-002</text><text class="ts" x="24" y="114">one item lent</text><text class="ts" x="24" y="132">at a time</text>
+      <path class="arrow-a" d="M142 95 L162 95" marker-end="url(#m4)"/>
+      <rect class="box-a" x="164" y="40" width="150" height="110" rx="8"/><text class="ts" x="178" y="64">ONTOLOGY</text><text class="tm" x="178" y="90">borrowItem</text><text class="ts" x="178" y="114">validation:</text><text class="ts" x="178" y="132">status == available</text>
+      <path class="arrow-a" d="M316 95 L336 95" marker-end="url(#m4)"/>
+      <rect class="box" x="338" y="40" width="150" height="110" rx="8"/><text class="ts" x="352" y="64">TEST NAME</text><text class="tm" x="352" y="90">REQ-002</text><text class="tm" x="352" y="110">borrowItem:</text><text class="ts" x="352" y="132">rejects a lent item</text>
+      <path class="arrow-a" d="M490 95 L510 95" marker-end="url(#m4)"/>
+      <rect class="box" x="512" y="40" width="140" height="110" rx="8"/><text class="ts" x="526" y="64">CODE</text><text class="tm" x="526" y="90">// Ontology:</text><text class="tm" x="526" y="110">actionTypes.</text><text class="tm" x="526" y="130">borrowItem</text>
+      <path class="arrow-a" d="M654 95 L674 95" marker-end="url(#m4)"/>
+      <rect class="box" x="676" y="40" width="136" height="110" rx="8"/><text class="ts" x="690" y="64">COMMIT</text><text class="tm" x="690" y="90">Ontology:</text><text class="tm" x="690" y="110">Requirements:</text><text class="ts" x="690" y="132">trailers</text>
+      <path class="arrow-a" d="M814 95 L834 95" marker-end="url(#m4)"/>
+      <rect class="box-ok" x="836" y="40" width="116" height="110" rx="8"/><text class="ts" x="850" y="64">PULL REQUEST</text><text class="tb" x="850" y="96">trace</text><text class="tb" x="850" y="118">table</text>
+      <text class="ts" x="10" y="182">Each link is plain text, so a script or a reviewer can follow it in either direction.</text>
+    </svg>
+    </div>
+    <figcaption>Figure 4. The evidence chain. Any step can be traced back to the requirement and forward to the code.</figcaption>
+  </figure>
+
+  <div class="stack">
+    <h3>Example: one change, end to end</h3>
+    <p class="prose">A request arrives: "an item can be lent to only one member at a time". The agent does not open the code. It changes the ontology first:</p>
+<pre><code># ontology/app.oont.yaml  (commit 1: docs(ontology): add REQ-002 to borrowItem)
+requirements:
+  REQ-002: { title: An item can be lent to one member at a time, source: requirements.md }
+actionTypes:
+  borrowItem:
+    requirements: [REQ-001, REQ-002]
+    x-implementedBy: [src/lending/borrowItem.ts]
+    x-tests: [src/lending/borrowItem.test.ts]
+    validations:
+      - description: Only an available item can be borrowed.
+        requirements: [REQ-002]
+        expr: "item.status == 'available'"</code></pre>
+    <p class="prose">After the ontology diff is agreed, the tests and the code follow, and both point back to the element:</p>
+<pre><code>// src/lending/borrowItem.test.ts
+it("REQ-002 borrowItem: rejects an item that is already lent", …)
+
+// src/lending/borrowItem.ts
+// Ontology: actionTypes.borrowItem (REQ-001, REQ-002)
+export function borrowItem(item: Item, member: Member): Item { … }
+
+# commit 2
+feat(lending): reject borrowing an item that is already lent
+
+Ontology: actionTypes.borrowItem
+Requirements: REQ-002</code></pre>
+    <div class="panel small scroll">
+      <table>
+        <thead><tr><th>Element</th><th>Requirements</th><th>Ontology commit</th><th>Implemented in</th><th>Tests</th></tr></thead>
+        <tbody><tr><td><code>actionTypes.borrowItem</code></td><td>REQ-001, REQ-002</td><td><code>a1b2c3d</code></td><td><code>src/lending/borrowItem.ts</code></td><td><code>borrowItem.test.ts</code> (2 tests)</td></tr></tbody>
+      </table>
+      <p class="muted" style="margin-top:8px">The trace report in the pull request. Below it: <code>oont validate --strict</code> 0/0 and the test result.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="ci">
+  <div class="chapter-head">
+    <span class="chapter-num">4</span>
+    <h2>Ontology checks in CI/CD</h2>
+    <p class="sub">Turn the rules into gates that fail the build. <span class="tag now">NOW</span> works with today's tools; <span class="tag prop">PROPOSAL</span> needs a small script you add.</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="Pipeline from a pull request to merge with seven gates: G1 ontology valid, G2 traceability, G3 ontology first, G4 validation coverage, G5 generated artifacts in sync, G6 tests, G7 AI review against the ontology. G1, G5 and G6 work with today's tools; the others are proposals.">
+      <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker></defs>
+      <rect class="box" x="10" y="95" width="80" height="70" rx="8"/><text class="tb" x="24" y="125">Pull</text><text class="tb" x="24" y="145">request</text>
+      <path class="arrow" d="M92 130 L108 130" marker-end="url(#m5)"/>
+      <rect class="box-ok" x="110" y="40" width="108" height="180" rx="8"/><text class="num" x="122" y="64">G1</text><text class="tb" x="122" y="90">Ontology</text><text class="tb" x="122" y="110">valid</text><text class="ts" x="122" y="138">oont validate</text><text class="ts" x="122" y="156">--strict</text><text class="ta" x="122" y="204" style="fill:var(--ok)">NOW</text>
+      <rect class="box-hl" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">Trace-</text><text class="tb" x="238" y="110">ability</text><text class="ts" x="238" y="138">x- fields point</text><text class="ts" x="238" y="156">to real files</text><text class="ta" x="238" y="204" style="fill:var(--hl)">PROPOSAL</text>
+      <rect class="box-hl" x="342" y="40" width="108" height="180" rx="8"/><text class="num" x="354" y="64">G3</text><text class="tb" x="354" y="90">Ontology</text><text class="tb" x="354" y="110">first</text><text class="ts" x="354" y="138">named elements</text><text class="ts" x="354" y="156">already exist</text><text class="ta" x="354" y="204" style="fill:var(--hl)">PROPOSAL</text>
+      <rect class="box-hl" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">Validation</text><text class="tb" x="470" y="110">coverage</text><text class="ts" x="470" y="138">each validated</text><text class="ts" x="470" y="156">REQ has a test</text><text class="ta" x="470" y="204" style="fill:var(--hl)">PROPOSAL</text>
+      <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">Generated</text><text class="tb" x="586" y="110">in sync</text><text class="ts" x="586" y="138">oont export +</text><text class="ts" x="586" y="156">git diff</text><text class="ta" x="586" y="204" style="fill:var(--ok)">NOW</text>
+      <rect class="box-ok" x="690" y="40" width="108" height="180" rx="8"/><text class="num" x="702" y="64">G6</text><text class="tb" x="702" y="90">Tests</text><text class="ts" x="702" y="138">your test</text><text class="ts" x="702" y="156">command</text><text class="ta" x="702" y="204" style="fill:var(--ok)">NOW</text>
+      <rect class="box-hl" x="806" y="40" width="124" height="180" rx="8"/><text class="num" x="818" y="64">G7</text><text class="tb" x="818" y="90">AI review</text><text class="ts" x="818" y="116">against the</text><text class="ts" x="818" y="134">ontology</text><text class="ts" x="818" y="158">(section 5)</text><text class="ta" x="818" y="204" style="fill:var(--hl)">PROPOSAL</text>
+      <path class="arrow" d="M218 130 L226 130"/><path class="arrow" d="M334 130 L342 130"/><path class="arrow" d="M450 130 L458 130"/><path class="arrow" d="M566 130 L574 130"/><path class="arrow" d="M682 130 L690 130"/><path class="arrow" d="M798 130 L806 130"/>
+    </svg>
+    </div>
+    <figcaption>Figure 5. Deterministic gates first, the AI review last. A failure at any gate stops the pipeline.</figcaption>
+  </figure>
+
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>Gate</th><th>What it proves</th><th>How</th></tr></thead>
+      <tbody>
+        <tr><td><strong>G1</strong> <span class="tag now">NOW</span></td><td>The ontology is well-formed, every reference resolves, and every requirement is realized by some element.</td><td><code>oont validate --strict ontology</code></td></tr>
+        <tr><td><strong>G2</strong> <span class="tag prop">PROPOSAL</span></td><td>Every action type says where it is implemented and tested, and those files exist.</td><td>Read <code>x-implementedBy</code> and <code>x-tests</code> with <code>yq</code>; fail on missing fields or paths.</td></tr>
+        <tr><td><strong>G3</strong> <span class="tag prop">PROPOSAL</span></td><td>The ontology came first: every element a commit names in its <code>Ontology:</code> trailer already exists in the ontology <em>as of that commit</em>.</td><td>For each commit that touches code, read its trailer and look the element up in <code>git show &lt;commit&gt;:ontology/app.oont.yaml</code>. A commit with no behavior change says <code>Ontology: none</code>.</td></tr>
+        <tr><td><strong>G4</strong> <span class="tag prop">PROPOSAL</span></td><td>Each requirement that a validation realizes appears in at least one test name.</td><td>Collect requirement IDs from validations with <code>yq</code>, then search the test files for them.</td></tr>
+        <tr><td><strong>G5</strong> <span class="tag now">NOW</span></td><td>Agent tool definitions and the context summary checked into the repository match the ontology.</td><td><code>oont export tools</code> / <code>summary</code>, then <code>git diff --exit-code</code>.</td></tr>
+        <tr><td><strong>G6</strong> <span class="tag now">NOW</span></td><td>The behavior described by the validations holds.</td><td>The project's test command (tests named after requirements and elements).</td></tr>
+        <tr><td><strong>G7</strong> <span class="tag prop">PROPOSAL</span></td><td>The diff does what the named elements say, and nothing they do not say.</td><td>An AI reviewer that reads the ontology and the diff. See section 5.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stack">
+    <h3>A GitHub Actions example</h3>
+    <p class="prose small muted">G1 and G5 use only the <code>oont</code> CLI. G2–G4 are sketches with <code>yq</code> (preinstalled on GitHub's Ubuntu runners) and <code>git</code>; they are not shipped with <code>oont</code>. Adjust the paths to your project.</p>
+<pre><code>name: ontology-gates
+on: pull_request
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    env:
+      ONTOLOGY: ontology/app.oont.yaml
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # (install or build the oont CLI here)
+
+      - name: G1 ontology is valid
+        run: oont validate --strict ontology
+
+      - name: G2 traceability (proposal)
+        run: |
+          missing=$(yq '.actionTypes | to_entries[]
+            | select(.value["x-tests"] == null or .value["x-implementedBy"] == null)
+            | .key' "$ONTOLOGY")
+          [ -z "$missing" ] || { echo "No x-tests or x-implementedBy: $missing"; exit 1; }
+          yq '.actionTypes[] | (.["x-implementedBy"] + .["x-tests"]) | .[]' "$ONTOLOGY" |
+            while read -r p; do [ -e "$p" ] || { echo "Missing path: $p"; exit 1; }; done
+
+      - name: G3 ontology first (proposal)
+        run: |
+          for c in $(git rev-list --no-merges "${{ github.event.pull_request.base.sha }}..HEAD"); do
+            git diff --quiet "$c^" "$c" -- src || {
+              line=$(git log -1 --format=%B "$c" | sed -n 's/^Ontology: //p')
+              [ -n "$line" ] || { echo "$c changes code without an Ontology: trailer"; exit 1; }
+              [ "$line" = none ] && continue
+              for el in $(echo "$line" | tr ',' ' '); do
+                git show "$c:$ONTOLOGY" | yq -e ".$el" >/dev/null ||
+                  { echo "$c names $el, which is not in the ontology at that commit"; exit 1; }
+              done
+            }
+          done
+
+      - name: G4 validation coverage (proposal)
+        run: |
+          for id in $(yq '[.actionTypes[].validations[]?.requirements[]?] | unique | .[]' "$ONTOLOGY"); do
+            grep -rqs "$id" --include='*.test.*' src || { echo "No test names $id"; exit 1; }
+          done
+
+      - name: G5 generated artifacts are in sync
+        run: |
+          oont export tools "$ONTOLOGY" -o generated/agent-tools.json
+          oont export summary "$ONTOLOGY" -o generated/ontology-summary.md
+          git diff --exit-code generated/
+
+      - name: G6 tests
+        run: npm test</code></pre>
+  </div>
+  <div class="panel note stack small">
+    <span class="tag prop">LIMITS</span>
+    <p>The tools do not evaluate validation <code>expr</code>; it documents the rule for people and agents. G4 checks that a requirement is tested, not that the test is right. G3 trusts the <code>Ontology: none</code> claim; G7 is where that claim is checked.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="factory">
+  <div class="chapter-head">
+    <span class="chapter-num">5</span>
+    <h2>Toward a software factory</h2>
+    <p class="sub">Proposed practices for making most human code review unnecessary. People review the ontology; machines review the code against it.</p>
+  </div>
+  <div class="prose stack">
+    <p>Code review is expensive because the reviewer has to rebuild the intent from the diff. In ODD, the intent is already written down and agreed: it is the ontology. That lets us split review in two. <strong>People review the "what"</strong>, the ontology diff, where business knowledge is needed. <strong>Machines review the "how"</strong>, whether the code matches the agreed ontology, which can be checked step by step.</p>
+    <p><span class="tag prop">PROPOSAL</span> Everything in this section is a set of practices to try, not a feature of the current tools.</p>
+  </div>
+
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 900 330" width="900" height="330" role="img" aria-label="Three review layers as a funnel. All changes enter layer 0, deterministic gates G1 to G6, which block automatically. What passes goes to layer 1, an AI review against the ontology, which returns findings that cite ontology elements. Only ontology diffs and escalations reach layer 2, human review.">
+      <polygon class="box-ok" points="40,20 860,20 800,110 100,110"/>
+      <text class="ta" x="70" y="48" style="fill:var(--ok)">LAYER 0 · DETERMINISTIC</text>
+      <text class="tb" x="300" y="72">Gates G1–G6: ontology, trace, coverage, sync, tests</text>
+      <text class="ts" x="300" y="94">Same input, same result. Blocks automatically. Every change.</text>
+      <polygon class="box-b" points="104,118 796,118 726,208 174,208"/>
+      <text class="ta" x="134" y="146" style="fill:var(--accent-2)">LAYER 1 · AI REVIEW (G7)</text>
+      <text class="tb" x="300" y="170">Does the diff match the named elements, and only them?</text>
+      <text class="ts" x="300" y="192">Findings must cite an element; independent of the author agent.</text>
+      <polygon class="box-h" points="178,216 722,216 652,306 248,306"/>
+      <text class="ta" x="280" y="244" style="fill:var(--stop)">LAYER 2 · PEOPLE</text>
+      <text class="tb" x="300" y="268">Ontology diffs and escalations only</text>
+      <text class="ts" x="300" y="290">Business decisions, not line-by-line code reading.</text>
+    </svg>
+    </div>
+    <figcaption>Figure 6. The review funnel. Each layer handles what the layer above cannot decide.</figcaption>
+  </figure>
+
+  <div class="stack">
+    <h3>Route each change by what it changes</h3>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th>Change</th><th>Required review</th><th>Merge</th></tr></thead>
+        <tbody>
+          <tr><td>Ontology diff: a new concept, action, validation or requirement</td><td><span class="tag human">PEOPLE</span> The domain owner approves the ontology. The AI review checks it for contradictions and open questions.</td><td>Human approval</td></tr>
+          <tr><td>Code that implements an already-approved ontology change</td><td>Layer 0 passes and the AI review has no blocking findings.</td><td>Automatic</td></tr>
+          <tr><td>No change in behavior (<code>Ontology: none</code>): refactoring, tests, dependencies</td><td>Layer 0 passes and the AI review confirms that behavior did not change.</td><td>Automatic</td></tr>
+          <tr><td>The AI review finds behavior that no element describes, or a conflict with the ontology</td><td><span class="tag human">PEOPLE</span> Decide: add it to the ontology, or remove it from the code.</td><td>Human decision</td></tr>
+          <tr><td>Touches a cross-cutting requirement (<code>NFR-</code>: security, privacy, accessibility)</td><td><span class="tag human">PEOPLE</span> A person reviews, even if everything passes.</td><td>Human approval</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cols-2">
+    <div class="panel stack">
+      <h3>Deterministic review from the ontology</h3>
+      <ul class="tight small">
+        <li><strong>Generate, then diff.</strong> Types, schemas, API contracts and agent tool definitions are generated from the ontology. A hand-made change to them fails G5.</li>
+        <li><strong>Test skeletons per validation.</strong> Generate a "holds" and a "rejects" test stub for every validation, so a missing test is a visible gap, not an oversight.</li>
+        <li><strong>Impact by query.</strong> Run SPARQL over the ontology, for example "which actions modify <code>Booking</code>?", to decide which tests and which owners a change involves.</li>
+        <li><strong>Owners by element.</strong> Map object types and actions to owners, like CODEOWNERS but for concepts, so the right person is asked only when an ontology diff touches their area.</li>
+      </ul>
+    </div>
+    <div class="panel stack">
+      <h3>AI review against the ontology</h3>
+      <ul class="tight small">
+        <li><strong>Grounded input.</strong> Give the reviewer the ontology summary (<code>oont export summary</code>), the diff, the trailers and the trace report. Nothing else defines "correct".</li>
+        <li><strong>Narrow questions.</strong> For each named element: do parameters, rules, validations and side effects match? Is there behavior no element describes? Is an <code>Ontology: none</code> claim true?</li>
+        <li><strong>Structured, citable findings.</strong> Each finding names an element path and the lines involved. Findings that cite no element are dropped; this removes most noise.</li>
+        <li><strong>Independent and verified.</strong> Run the reviewer separately from the agent that wrote the code, and have a second pass try to disprove each blocking finding before it blocks.</li>
+      </ul>
+    </div>
+  </div>
+
+<pre><code>{ "element": "actionTypes.borrowItem",
+  "verdict": "mismatch",
+  "kind": "undeclared-behavior",
+  "evidence": "src/lending/borrowItem.ts:42 sends an email; sideEffects lists only the return date notice",
+  "action": "add the side effect to the ontology, or remove it from the code" }</code></pre>
+  <p class="cap">An example finding. Because it names an element and a line, both a person and a script can check it.</p>
+
+  <div class="cols-2">
+    <div class="panel stack">
+      <h3>Roll it out step by step</h3>
+      <ol class="tight small">
+        <li><strong>Shadow mode.</strong> Run G2–G4 and the AI review as comments only. Compare their findings with human reviews.</li>
+        <li><strong>Block on deterministic gates.</strong> Make Layer 0 required.</li>
+        <li><strong>Auto-merge the safest route.</strong> Start with <code>Ontology: none</code> changes, then implementation of approved ontology diffs.</li>
+        <li><strong>Keep people on the ontology.</strong> Human approval of ontology diffs stays required.</li>
+      </ol>
+    </div>
+    <div class="panel stack">
+      <h3>Measure and adjust</h3>
+      <ul class="tight small">
+        <li>Share of pull requests merged without human code review.</li>
+        <li>Defects found after merge, and for each: was the ontology wrong, was a gate missing, or did the review miss it?</li>
+        <li>False positives of the AI review, by finding kind.</li>
+        <li>Time from an agreed ontology diff to merge.</li>
+      </ul>
+      <p class="small">A defect traced to the ontology is fixed in the ontology. A defect that slipped past the gates becomes a new gate.</p>
+    </div>
+  </div>
+
+  <div class="panel note stack small">
+    <span class="tag prop">CAVEATS</span>
+    <ul class="tight">
+      <li>An ontology can be wrong. That is why people own it, and why it gets the human review that code no longer does.</li>
+      <li>AI review is probabilistic. Never let it be the only gate for security, privacy or data loss.</li>
+      <li>Start where the ontology is mature. A thin ontology gives the reviewers little to check against.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>Read more: <a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/odd/what-is-odd.md">What Is Ontology-Driven Development?</a> · <a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/reference/object-ontology-format.md">Object Ontology format</a> · <a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/reference/cli.md">oont CLI</a> · <a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ODD agent skill</a></p>
+  <p>Part of <a href="https://github.com/yaggytter/vscode-ontology-driven-development">Ontology-Driven Development for VS Code</a>. MIT License.</p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="オントロジー駆動開発の進め方。始め方、日々の開発の流れ、CI/CD でのオントロジーとの突き合わせ、人のレビューを減らす Software Factory のためのプラクティス案を図で説明します。">
+<title>オントロジー駆動開発の進め方</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #f4f5fa; --surface: #ffffff; --ink: #161a2e; --muted: #5a6079; --line: #cfd3e3;
+  --accent: #4f3bd1; --accent-bg: #ebe8fb; --accent-2: #1d4ed8; --accent-2-bg: #e3ebfd;
+  --ok: #2b7a38; --ok-bg: #e3f2e5; --stop: #b8400f; --stop-bg: #fbe9df; --hl: #d99a0b; --hl-bg: #fdf3d6;
+  --f-display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", "Yu Gothic", sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1120; --surface: #181b30; --ink: #e5e7f3; --muted: #9a9fbb; --line: #2f3352;
+    --accent: #a99bff; --accent-bg: #262150; --accent-2: #7ea6ff; --accent-2-bg: #1b2a52;
+    --ok: #6cc47a; --ok-bg: #16301b; --stop: #f08a5d; --stop-bg: #3a1f14; --hl: #f2c14e; --hl-bg: #3a3014;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.85;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 32px 80px; display: grid; gap: 64px; }
+.prose { max-width: 44em; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.4; margin: 0; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 5.4vw, 46px); }
+h2 { font-size: clamp(23px, 3.3vw, 29px); }
+h3 { font-size: 19px; }
+p { margin: 0; }
+a { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+code, pre, .mono { font-family: var(--f-mono); font-size: .88em; }
+code { background: var(--accent-bg); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; line-height: 1.6; font-size: 13.5px; }
+pre code { background: none; padding: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; line-height: 1.7; }
+.stack { display: grid; gap: 16px; align-content: start; }
+.stack-lg { display: grid; gap: 28px; align-content: start; }
+.topnav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.hero { display: grid; gap: 18px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--accent); }
+.lead { font-size: 18px; max-width: 40em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; font-size: 15px; }
+.chips span.c { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 14px; }
+.chips span.a { color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+.chapter { display: grid; gap: 28px; }
+.chapter-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; }
+.chapter-num { font-family: var(--f-display); font-size: 54px; line-height: 1; color: var(--accent); grid-row: span 2; }
+.chapter-head .sub { color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
+.figure { display: grid; gap: 10px; margin: 0; }
+.figure figcaption, .cap { font-size: 14px; color: var(--muted); }
+.scroll { overflow-x: auto; }
+.cols-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.cols-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.tag { justify-self: start; display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 1px 9px; border-radius: 4px; }
+.tag.now { background: var(--ok-bg); color: var(--ok); }
+.tag.prop { background: var(--hl-bg); color: var(--ink); }
+.tag.human { background: var(--stop-bg); color: var(--stop); }
+.tag.info { background: var(--accent-bg); color: var(--accent); }
+.note { border-left: 5px solid var(--hl); }
+.rule { border-left: 5px solid var(--accent); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.steps li { display: grid; grid-template-columns: 56px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+.steps .no { font-family: var(--f-mono); font-weight: 600; font-size: 14px; color: var(--accent); padding-top: 3px; }
+.steps .body { display: grid; gap: 6px; min-width: 0; }
+.steps .t { font-weight: 700; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 13px; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+ul.tight { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.tag, table code { white-space: nowrap; }
+/* diagrams */
+svg.dia { display: block; max-width: 100%; height: auto; font-family: var(--f-body); }
+.dia .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.dia .box-a { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+.dia .box-b { fill: var(--accent-2-bg); stroke: var(--accent-2); stroke-width: 1.5; }
+.dia .box-ok { fill: var(--ok-bg); stroke: var(--ok); stroke-width: 1.5; }
+.dia .box-hl { fill: var(--hl-bg); stroke: var(--hl); stroke-width: 1.5; }
+.dia .box-h { fill: var(--stop-bg); stroke: var(--stop); stroke-width: 1.5; }
+.dia .lane { fill: var(--bg); stroke: var(--line); }
+.dia .t { fill: var(--ink); font-size: 15px; }
+.dia .tb { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.dia .ts { fill: var(--muted); font-size: 12.5px; }
+.dia .tm { fill: var(--ink); font-family: var(--f-mono); font-size: 12.5px; }
+.dia .ta { fill: var(--accent); font-size: 13px; font-weight: 700; }
+.dia .num { fill: var(--accent); font-family: var(--f-mono); font-size: 13px; font-weight: 600; }
+.dia .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+.dia .arrow-a { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+.dia .arrow-back { stroke: var(--stop); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+.dia .head { fill: var(--muted); }
+.dia .head-a { fill: var(--accent); }
+.dia .head-back { fill: var(--stop); }
+footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; color: var(--muted); display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav" aria-label="言語">
+  <span class="muted">Ontology-Driven Development</span>
+  <span><a href="index.en.html" hreflang="en" lang="en">English</a> · <strong>日本語</strong></span>
+</nav>
+
+<header class="hero">
+  <p class="eyebrow">GUIDE</p>
+  <h1>オントロジー駆動開発の進め方</h1>
+  <p class="lead">オントロジーから始め、すべての変更をオントロジーに通し、コードがオントロジーと合っているかを機械に確かめさせる。このガイドでは、その流れを図で説明します。最初のファイルを作るところから、人はオントロジーをレビューし、コードのレビューはほとんど自動で済むパイプラインまでを扱います。</p>
+  <div class="chips" aria-label="流れの要約">
+    <span class="c">要件</span><span class="a">→</span><span class="c">オントロジー</span><span class="a">→</span><span class="c">合意</span><span class="a">→</span><span class="c">テスト</span><span class="a">→</span><span class="c">実装</span><span class="a">→</span><span class="c">検査</span><span class="a">→</span><span class="c">マージ</span>
+  </div>
+  <nav class="toc" aria-label="目次">
+    <a href="#principle">1. 正本はオントロジー</a><a href="#start">2. 始め方</a><a href="#loop">3. 日々の開発</a><a href="#ci">4. CI/CD での検査</a><a href="#factory">5. Software Factory に向けて</a>
+  </nav>
+</header>
+
+<!-- 1 -->
+<section class="chapter" id="principle">
+  <div class="chapter-head">
+    <span class="chapter-num">1</span>
+    <h2>正本はオントロジー</h2>
+    <p class="sub">要件やプロンプトはオントロジーに入れる。コードはオントロジーから作る。</p>
+  </div>
+  <div class="prose stack">
+    <p>オントロジー駆動開発（ODD）では、要件定義のあと、設計に入る前に、機械が読める小さなオントロジーを書きます。書くのは、業務に<strong>何が存在するか</strong>（オブジェクト型、プロパティ、リンク）と、それを<strong>どう変えてよいか</strong>（パラメーター、ルール、拒否条件、副作用を持つアクション型）です。各要素には、それが実現する要件の ID を付けます。</p>
+    <p>オントロジーは、コードのあとを追いかける文書ではありません。最初に書き、ほかのものはすべてオントロジーから作るか、オントロジーと突き合わせて確かめます。</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 900 330" width="900" height="330" role="img" aria-label="要件、Issue、プロンプトはオントロジーへの入力になる。人はオントロジーをレビューして合意する。テスト、コード、エージェント用のツールとコンテキスト、CI の検査は、オントロジーから作るか、オントロジーと突き合わせて確かめる。">
+      <defs>
+        <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker>
+        <marker id="m1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-a" d="M0 0 L10 5 L0 10z"/></marker>
+      </defs>
+      <text class="ts" x="20" y="30">オントロジーへの入力</text>
+      <rect class="box" x="20" y="48" width="200" height="56" rx="8"/><text class="tb" x="38" y="73">要件</text><text class="ts" x="38" y="93">REQ-001、NFR-001 …</text>
+      <rect class="box" x="20" y="124" width="200" height="56" rx="8"/><text class="tb" x="38" y="149">Issue、会話</text><text class="ts" x="38" y="169">新しい要望、変わった要望</text>
+      <rect class="box" x="20" y="200" width="200" height="56" rx="8"/><text class="tb" x="38" y="225">エージェントへの指示</text><text class="ts" x="38" y="245">直接コードにはしない</text>
+      <path class="arrow" d="M222 76 C270 76 270 150 318 150" marker-end="url(#m1)"/>
+      <path class="arrow" d="M222 152 L318 152" marker-end="url(#m1)"/>
+      <path class="arrow" d="M222 228 C270 228 270 156 318 156" marker-end="url(#m1)"/>
+      <rect class="box-a" x="320" y="70" width="250" height="168" rx="14"/>
+      <text class="tb" x="345" y="104">オントロジー</text>
+      <text class="tm" x="345" y="126">*.oont.yaml</text>
+      <text class="t" x="345" y="156">オブジェクト型・リンク</text>
+      <text class="t" x="345" y="180">アクション型・validation</text>
+      <text class="t" x="345" y="204">要件 ID</text>
+      <rect class="box-h" x="345" y="262" width="200" height="44" rx="8"/><text class="tb" x="362" y="289">人はここをレビュー</text>
+      <path class="arrow" d="M445 260 L445 240" marker-end="url(#m1)"/>
+      <text class="ts" x="660" y="30">ここから作る／ここと突き合わせる</text>
+      <rect class="box" x="660" y="48" width="220" height="46" rx="8"/><text class="tb" x="678" y="77">テスト</text>
+      <rect class="box" x="660" y="104" width="220" height="46" rx="8"/><text class="tb" x="678" y="133">コード</text>
+      <rect class="box" x="660" y="160" width="220" height="46" rx="8"/><text class="tb" x="678" y="189">エージェント用のツール</text>
+      <rect class="box-ok" x="660" y="216" width="220" height="46" rx="8"/><text class="tb" x="678" y="245">CI の検査</text>
+      <path class="arrow-a" d="M572 140 C615 140 615 71 656 71" marker-end="url(#m1a)"/>
+      <path class="arrow-a" d="M572 146 C615 146 615 127 656 127" marker-end="url(#m1a)"/>
+      <path class="arrow-a" d="M572 160 C615 160 615 183 656 183" marker-end="url(#m1a)"/>
+      <path class="arrow-a" d="M572 168 C615 168 615 239 656 239" marker-end="url(#m1a)"/>
+    </svg>
+    </div>
+    <figcaption>図1. 要件やプロンプトはオントロジーに入れる。コード、テスト、エージェント用のツール、検査はオントロジーから出てくる。</figcaption>
+  </figure>
+  <div class="cols-3">
+    <div class="panel rule stack"><span class="tag info">原則 1</span><p><strong>コードより先にオントロジーを直す。</strong>挙動が変わるときは、要件とオントロジーを先に、独立したコミットで変えます。</p></div>
+    <div class="panel rule stack"><span class="tag info">原則 2</span><p><strong>プロンプトからではなく、オントロジーから実装する。</strong>オントロジーにない依頼は、まずオントロジーの変更にします。</p></div>
+    <div class="panel rule stack"><span class="tag info">原則 3</span><p><strong>証拠を残す。</strong>どの変更がどの要素から来たかを、コミット、コード、テスト、プルリクエストで示します。聞かなくても確かめられるようにします。</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="start">
+  <div class="chapter-head">
+    <span class="chapter-num">2</span>
+    <h2>始め方</h2>
+    <p class="sub">空のリポジトリ（既存のリポジトリでも）から、CI とエージェントが使うオントロジーまでの5ステップ。</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 900 190" width="900" height="190" role="img" aria-label="5つのステップ。1 ツールを入れる。2 要件に番号を振る。3 最初のオントロジーを書く。4 図でレビューする。5 CI とエージェントにつなぐ。">
+      <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-a" d="M0 0 L10 5 L0 10z"/></marker></defs>
+      <g>
+        <rect class="box" x="10" y="20" width="160" height="150" rx="10"/><text class="num" x="26" y="46">STEP 1</text><text class="tb" x="26" y="74">ツールを入れる</text><text class="ts" x="26" y="100">VS Code 拡張機能</text><text class="ts" x="26" y="120">oont CLI</text><text class="ts" x="26" y="140">ODD スキル</text>
+        <path class="arrow-a" d="M172 95 L190 95" marker-end="url(#m2)"/>
+        <rect class="box" x="192" y="20" width="160" height="150" rx="10"/><text class="num" x="208" y="46">STEP 2</text><text class="tb" x="208" y="74">要件</text><text class="ts" x="208" y="100">番号を振る</text><text class="ts" x="208" y="120">REQ-001 …</text><text class="tm" x="208" y="142">requirements.md</text>
+        <path class="arrow-a" d="M354 95 L372 95" marker-end="url(#m2)"/>
+        <rect class="box-a" x="374" y="20" width="160" height="150" rx="10"/><text class="num" x="390" y="46">STEP 3</text><text class="tb" x="390" y="74">最初のオントロジー</text><text class="ts" x="390" y="100">型、リンク、</text><text class="ts" x="390" y="120">アクション、validation</text><text class="ts" x="390" y="140">→ エラー・警告 0</text>
+        <path class="arrow-a" d="M536 95 L554 95" marker-end="url(#m2)"/>
+        <rect class="box-h" x="556" y="20" width="160" height="150" rx="10"/><text class="num" x="572" y="46">STEP 4</text><text class="tb" x="572" y="74">レビュー</text><text class="ts" x="572" y="100">図を見ながら</text><text class="ts" x="572" y="120">業務担当者と確認</text><text class="ts" x="572" y="140">問いは確認事項へ</text>
+        <path class="arrow-a" d="M718 95 L736 95" marker-end="url(#m2)"/>
+        <rect class="box-ok" x="738" y="20" width="152" height="150" rx="10"/><text class="num" x="754" y="46">STEP 5</text><text class="tb" x="754" y="74">つなぐ</text><text class="ts" x="754" y="100">CI で oont validate</text><text class="ts" x="754" y="120">CLAUDE.md で</text><text class="ts" x="754" y="140">スキルと正本を読む</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>図2. 始め方。ステップ5のあとは、すべての変更が第3章の流れに乗る。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="no">01</span><div class="body"><span class="t">ツールを入れる</span>
+      <p>診断と図のために、VS Code 拡張機能 <strong>Ontology-Driven Development</strong> を入れます。<code>oont</code> CLI はまだ npm に公開していないので、リポジトリをクローンしてビルドします。<a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ontology-driven-development スキル</a>を、たとえば <code>skills/ontology-driven-development/</code> にコピーします。</p></div></li>
+    <li><span class="no">02</span><div class="body"><span class="t">要件に番号を振る</span>
+      <p>要件一覧のテンプレートを <code>ontology/requirements.md</code> にコピーします。新しいプロジェクトなら、依頼された内容に番号を振ります。既存のプロジェクトなら、すでに約束していること（利用者向けの文書、機能一覧、ポリシー、テスト名）から要件を抜き出します。最初は15〜30件が目安です。</p></div></li>
+    <li><span class="no">03</span><div class="body"><span class="t">最初のオントロジーを書く</span>
+      <p>名詞はオブジェクト型、関係はリンク型、動詞はアクション型、業務ルールは validation にします。各要素に、実現する要件の ID を付けます。既存のプロジェクトでは、コードで確かめた挙動だけを書き、<code>x-implementedBy</code> と <code>x-tests</code> に今あるファイルを書きます。</p>
+<pre><code>oont validate --strict ontology
+# 1 file checked: 0 errors, 0 warnings</code></pre></div></li>
+    <li><span class="no">04</span><div class="body"><span class="t">人と一緒にレビューする</span>
+      <p>図を開き（<code>Cmd+Alt+O</code> / <code>Ctrl+Alt+O</code>）、業務を知る人と一緒に、オブジェクト型、アクション、拒否条件を確かめます。答えが出ない問いは、推測で埋めずに「確認事項」に残します。</p></div></li>
+    <li><span class="no">05</span><div class="body"><span class="t">CI とエージェントにつなぐ</span>
+      <p>CI に <code>oont validate --strict ontology</code> を足します。スキルに付いている CLAUDE.md 用の数行を貼り、エージェントが毎回、手順とオントロジーを読み込むようにします。</p>
+<pre><code>repository/
+├── CLAUDE.md                     # プロジェクトの設定。スキルとオントロジーを読み込む
+├── ontology/
+│   ├── app.oont.yaml             # 正本
+│   └── requirements.md           # 要件の本文と確認事項
+├── skills/ontology-driven-development/
+└── src/ …                        # オントロジーから作る</code></pre></div></li>
+  </ol>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="loop">
+  <div class="chapter-head">
+    <span class="chapter-num">3</span>
+    <h2>日々の開発</h2>
+    <p class="sub">挙動の変更はすべてオントロジーを通す。「何を作るか」は人が決め、「どう作るか」はエージェントが担う。</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 960 430" width="960" height="430" role="img" aria-label="スイムレーン。人：依頼を出し、オントロジーの差分に合意し、最後はエスカレーションだけを扱う。AI エージェント：1 オントロジーで影響範囲を調べる、2 要件とオントロジーを直す、3 validation からテストを書く、4 書かれたとおりに実装する、5 証拠とトレース表を残す。CI：ステップ2のあとにオントロジーを検証し、ステップ5のあとにすべてのゲートと AI レビューを実行する。実装中に足りない概念が見つかったら、ステップ2に戻る。">
+      <defs>
+        <marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker>
+        <marker id="m3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-back" d="M0 0 L10 5 L0 10z"/></marker>
+      </defs>
+      <rect class="lane" x="0" y="10" width="960" height="120" rx="8"/><text class="ta" x="14" y="34">人</text>
+      <rect class="lane" x="0" y="140" width="960" height="150" rx="8"/><text class="ta" x="14" y="164">AI エージェント</text>
+      <rect class="lane" x="0" y="300" width="960" height="120" rx="8"/><text class="ta" x="14" y="324">CI</text>
+
+      <rect class="box" x="100" y="45" width="120" height="60" rx="8"/><text class="tb" x="114" y="72">依頼</text><text class="ts" x="114" y="92">Issue や指示</text>
+      <rect class="box-h" x="390" y="40" width="160" height="70" rx="8"/><text class="tb" x="404" y="66">オントロジーの</text><text class="tb" x="404" y="86">差分に合意</text>
+      <rect class="box" x="790" y="45" width="160" height="60" rx="8"/><text class="tb" x="804" y="72">例外の判断だけ</text><text class="ts" x="804" y="92">エスカレーション（第5章）</text>
+
+      <rect class="box-a" x="100" y="172" width="120" height="76" rx="8"/><text class="num" x="114" y="200">1</text><text class="tb" x="114" y="222">影響範囲を</text><text class="tb" x="114" y="242">調べる</text>
+      <rect class="box-a" x="240" y="172" width="130" height="76" rx="8"/><text class="num" x="254" y="200">2</text><text class="tb" x="254" y="222">要件と</text><text class="tb" x="254" y="242">オントロジー</text>
+      <rect class="box-a" x="430" y="172" width="110" height="76" rx="8"/><text class="num" x="444" y="200">3</text><text class="tb" x="444" y="222">validation</text><text class="tb" x="444" y="242">からテスト</text>
+      <rect class="box-a" x="560" y="172" width="110" height="76" rx="8"/><text class="num" x="574" y="200">4</text><text class="tb" x="574" y="222">書かれた</text><text class="tb" x="574" y="242">とおり実装</text>
+      <rect class="box-a" x="690" y="172" width="110" height="76" rx="8"/><text class="num" x="704" y="200">5</text><text class="tb" x="704" y="222">証拠と</text><text class="tb" x="704" y="242">トレース表</text>
+
+      <rect class="box-ok" x="240" y="335" width="160" height="60" rx="8"/><text class="tb" x="254" y="360">oont validate</text><text class="tm" x="254" y="380">--strict</text>
+      <rect class="box-ok" x="690" y="335" width="190" height="60" rx="8"/><text class="tb" x="704" y="360">ゲート G1〜G7</text><text class="ts" x="704" y="380">＋AI レビュー</text>
+
+      <path class="arrow" d="M160 106 L160 168" marker-end="url(#m3)"/>
+      <path class="arrow" d="M222 220 L236 220" marker-end="url(#m3)"/>
+      <path class="arrow" d="M305 250 L305 331" marker-end="url(#m3)"/>
+      <path class="arrow" d="M372 200 C400 200 420 140 440 112" marker-end="url(#m3)"/>
+      <path class="arrow" d="M470 112 C480 140 485 155 485 168" marker-end="url(#m3)"/>
+      <path class="arrow" d="M542 220 L556 220" marker-end="url(#m3)"/>
+      <path class="arrow" d="M672 220 L686 220" marker-end="url(#m3)"/>
+      <path class="arrow" d="M760 250 L760 331" marker-end="url(#m3)"/>
+      <path class="arrow" d="M840 333 L860 110" marker-end="url(#m3)"/>
+      <path class="arrow-back" d="M615 250 C615 268 330 268 318 252" marker-end="url(#m3b)"/>
+      <text class="ts" x="372" y="284" style="fill:var(--stop)">足りない概念が見つかったら → オントロジーに戻る</text>
+    </svg>
+    </div>
+    <figcaption>図3. 開発の流れ。通常の流れで人が判断するのは、オントロジーの差分への合意だけ。</figcaption>
+  </figure>
+
+  <div class="cols-2">
+    <div class="panel stack">
+      <h3>1〜2. オントロジーを先に</h3>
+      <ul class="tight">
+        <li>オントロジーを読み、依頼が関係する要件と要素を書き出します。</li>
+        <li>どの要素にも当てはまらない挙動は、足りない概念です。オントロジーに足します。</li>
+        <li><code>requirements.md</code>、台帳、要素を直します。拒否条件は validation として、<code>description</code> と <code>expr</code> の両方で書きます。</li>
+        <li><code>oont validate --strict</code> を通し、オントロジーだけでコミットして、差分に合意します。</li>
+      </ul>
+    </div>
+    <div class="panel stack">
+      <h3>3〜5. オントロジーからコードへ</h3>
+      <ul class="tight">
+        <li>validation ごとに、満たす場合と拒否する場合のテストを書きます。</li>
+        <li>パラメーター、ルール、validation、副作用を、書かれたとおりに実装します。足りないものがあれば、ステップ2に戻ります。</li>
+        <li>下の図の証拠を残し、プルリクエストにトレース表を書きます。</li>
+      </ul>
+    </div>
+  </div>
+
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 960 200" width="960" height="200" role="img" aria-label="要件 REQ-002 の証拠の連鎖。オントロジーの validation、その名前を含むテスト、実装の入口のコメント、コミットのトレーラー、プルリクエストのトレース表。">
+      <defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head-a" d="M0 0 L10 5 L0 10z"/></marker></defs>
+      <rect class="box-hl" x="10" y="40" width="130" height="110" rx="8"/><text class="ts" x="24" y="64">要件</text><text class="tm" x="24" y="90">REQ-002</text><text class="ts" x="24" y="114">同時に貸せるのは</text><text class="ts" x="24" y="132">1人だけ</text>
+      <path class="arrow-a" d="M142 95 L162 95" marker-end="url(#m4)"/>
+      <rect class="box-a" x="164" y="40" width="150" height="110" rx="8"/><text class="ts" x="178" y="64">オントロジー</text><text class="tm" x="178" y="90">borrowItem</text><text class="ts" x="178" y="114">validation:</text><text class="ts" x="178" y="132">status == available</text>
+      <path class="arrow-a" d="M316 95 L336 95" marker-end="url(#m4)"/>
+      <rect class="box" x="338" y="40" width="150" height="110" rx="8"/><text class="ts" x="352" y="64">テスト名</text><text class="tm" x="352" y="90">REQ-002</text><text class="tm" x="352" y="110">borrowItem:</text><text class="ts" x="352" y="132">貸出中なら拒否</text>
+      <path class="arrow-a" d="M490 95 L510 95" marker-end="url(#m4)"/>
+      <rect class="box" x="512" y="40" width="140" height="110" rx="8"/><text class="ts" x="526" y="64">コード</text><text class="tm" x="526" y="90">// Ontology:</text><text class="tm" x="526" y="110">actionTypes.</text><text class="tm" x="526" y="130">borrowItem</text>
+      <path class="arrow-a" d="M654 95 L674 95" marker-end="url(#m4)"/>
+      <rect class="box" x="676" y="40" width="136" height="110" rx="8"/><text class="ts" x="690" y="64">コミット</text><text class="tm" x="690" y="90">Ontology:</text><text class="tm" x="690" y="110">Requirements:</text><text class="ts" x="690" y="132">トレーラー</text>
+      <path class="arrow-a" d="M814 95 L834 95" marker-end="url(#m4)"/>
+      <rect class="box-ok" x="836" y="40" width="116" height="110" rx="8"/><text class="ts" x="850" y="64">プルリクエスト</text><text class="tb" x="850" y="96">トレース表</text>
+      <text class="ts" x="10" y="182">どのつながりもただのテキストなので、スクリプトでもレビューする人でも、どちら向きにもたどれる。</text>
+    </svg>
+    </div>
+    <figcaption>図4. 証拠の連鎖。どこからでも、要件までさかのぼれ、コードまで進める。</figcaption>
+  </figure>
+
+  <div class="stack">
+    <h3>例：1つの変更を最初から最後まで</h3>
+    <p class="prose">「1つの品物を同時に貸せるのは1人だけ」という依頼が来たとします。エージェントはコードを開かず、先にオントロジーを直します。</p>
+<pre><code># ontology/app.oont.yaml  (コミット1: docs(ontology): add REQ-002 to borrowItem)
+requirements:
+  REQ-002: { title: 同時に貸せるのは1人だけ, source: requirements.md }
+actionTypes:
+  borrowItem:
+    requirements: [REQ-001, REQ-002]
+    x-implementedBy: [src/lending/borrowItem.ts]
+    x-tests: [src/lending/borrowItem.test.ts]
+    validations:
+      - description: 貸出できるのは、貸出中でない品物だけ。
+        requirements: [REQ-002]
+        expr: "item.status == 'available'"</code></pre>
+    <p class="prose">オントロジーの差分に合意したら、テストとコードを書きます。どちらも、元になった要素を指します。</p>
+<pre><code>// src/lending/borrowItem.test.ts
+it("REQ-002 borrowItem: rejects an item that is already lent", …)
+
+// src/lending/borrowItem.ts
+// Ontology: actionTypes.borrowItem (REQ-001, REQ-002)
+export function borrowItem(item: Item, member: Member): Item { … }
+
+# コミット2
+feat(lending): reject borrowing an item that is already lent
+
+Ontology: actionTypes.borrowItem
+Requirements: REQ-002</code></pre>
+    <div class="panel small scroll">
+      <table>
+        <thead><tr><th>要素</th><th>要件</th><th>オントロジーのコミット</th><th>実装</th><th>テスト</th></tr></thead>
+        <tbody><tr><td><code>actionTypes.borrowItem</code></td><td>REQ-001、REQ-002</td><td><code>a1b2c3d</code></td><td><code>src/lending/borrowItem.ts</code></td><td><code>borrowItem.test.ts</code>（2件）</td></tr></tbody>
+      </table>
+      <p class="muted" style="margin-top:8px">プルリクエストに書くトレース表。その下に <code>oont validate --strict</code> の結果（0/0）とテストの結果を書きます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="ci">
+  <div class="chapter-head">
+    <span class="chapter-num">4</span>
+    <h2>CI/CD でオントロジーと突き合わせる</h2>
+    <p class="sub">原則を、ビルドを止めるゲートにする。<span class="tag now">今すぐ</span>は今のツールで動く。<span class="tag prop">提案</span>は小さなスクリプトを足す必要がある。</p>
+  </div>
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="プルリクエストからマージまでの7つのゲート。G1 オントロジーの検証、G2 トレーサビリティ、G3 オントロジーが先、G4 validation のテスト網羅、G5 生成物の同期、G6 テスト、G7 オントロジーに基づく AI レビュー。G1、G5、G6 は今のツールで動き、ほかは提案。">
+      <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker></defs>
+      <rect class="box" x="10" y="95" width="80" height="70" rx="8"/><text class="tb" x="36" y="136">PR</text>
+      <path class="arrow" d="M92 130 L108 130" marker-end="url(#m5)"/>
+      <rect class="box-ok" x="110" y="40" width="108" height="180" rx="8"/><text class="num" x="122" y="64">G1</text><text class="tb" x="122" y="90">オントロジー</text><text class="tb" x="122" y="110">の検証</text><text class="ts" x="122" y="138">oont validate</text><text class="ts" x="122" y="156">--strict</text><text class="ta" x="122" y="204" style="fill:var(--ok)">今すぐ</text>
+      <rect class="box-hl" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">トレーサ</text><text class="tb" x="238" y="110">ビリティ</text><text class="ts" x="238" y="138">x- フィールドが</text><text class="ts" x="238" y="156">実在のファイル</text><text class="ta" x="238" y="204" style="fill:var(--hl)">提案</text>
+      <rect class="box-hl" x="342" y="40" width="108" height="180" rx="8"/><text class="num" x="354" y="64">G3</text><text class="tb" x="354" y="90">オントロジー</text><text class="tb" x="354" y="110">が先</text><text class="ts" x="354" y="138">トレーラーの</text><text class="ts" x="354" y="156">要素が定義済み</text><text class="ta" x="354" y="204" style="fill:var(--hl)">提案</text>
+      <rect class="box-hl" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">validation</text><text class="tb" x="470" y="110">の網羅</text><text class="ts" x="470" y="138">要件ごとに</text><text class="ts" x="470" y="156">テストがある</text><text class="ta" x="470" y="204" style="fill:var(--hl)">提案</text>
+      <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">生成物の</text><text class="tb" x="586" y="110">同期</text><text class="ts" x="586" y="138">oont export と</text><text class="ts" x="586" y="156">git diff</text><text class="ta" x="586" y="204" style="fill:var(--ok)">今すぐ</text>
+      <rect class="box-ok" x="690" y="40" width="108" height="180" rx="8"/><text class="num" x="702" y="64">G6</text><text class="tb" x="702" y="90">テスト</text><text class="ts" x="702" y="138">プロジェクトの</text><text class="ts" x="702" y="156">テストコマンド</text><text class="ta" x="702" y="204" style="fill:var(--ok)">今すぐ</text>
+      <rect class="box-hl" x="806" y="40" width="124" height="180" rx="8"/><text class="num" x="818" y="64">G7</text><text class="tb" x="818" y="90">AI レビュー</text><text class="ts" x="818" y="116">オントロジーと</text><text class="ts" x="818" y="134">突き合わせる</text><text class="ts" x="818" y="158">（第5章）</text><text class="ta" x="818" y="204" style="fill:var(--hl)">提案</text>
+      <path class="arrow" d="M218 130 L226 130"/><path class="arrow" d="M334 130 L342 130"/><path class="arrow" d="M450 130 L458 130"/><path class="arrow" d="M566 130 L574 130"/><path class="arrow" d="M682 130 L690 130"/><path class="arrow" d="M798 130 L806 130"/>
+    </svg>
+    </div>
+    <figcaption>図5. 決定論的なゲートを先に、AI レビューを最後に置く。どこかのゲートで失敗したら、そこで止まる。</figcaption>
+  </figure>
+
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>ゲート</th><th>確かめること</th><th>方法</th></tr></thead>
+      <tbody>
+        <tr><td><strong>G1</strong> <span class="tag now">今すぐ</span></td><td>オントロジーの形が正しく、参照がすべて解決し、どの要件もいずれかの要素が実現している。</td><td><code>oont validate --strict ontology</code></td></tr>
+        <tr><td><strong>G2</strong> <span class="tag prop">提案</span></td><td>どのアクション型にも実装とテストの場所が書かれ、そのファイルが実在する。</td><td><code>yq</code> で <code>x-implementedBy</code> と <code>x-tests</code> を読み、書かれていないかパスがなければ失敗にする。</td></tr>
+        <tr><td><strong>G3</strong> <span class="tag prop">提案</span></td><td>オントロジーが先だった。コミットの <code>Ontology:</code> トレーラーで名指しした要素が、<em>そのコミットの時点で</em>オントロジーにある。</td><td>コードを変えたコミットごとにトレーラーを読み、<code>git show &lt;commit&gt;:ontology/app.oont.yaml</code> でその要素を探す。挙動を変えないコミットは <code>Ontology: none</code> と書く。</td></tr>
+        <tr><td><strong>G4</strong> <span class="tag prop">提案</span></td><td>validation が実現する要件が、少なくとも1つのテスト名に現れる。</td><td><code>yq</code> で validation の要件 ID を集め、テストファイルを検索する。</td></tr>
+        <tr><td><strong>G5</strong> <span class="tag now">今すぐ</span></td><td>リポジトリに置いたエージェント用のツール定義とコンテキスト要約が、オントロジーと一致している。</td><td><code>oont export tools</code> / <code>summary</code> のあと <code>git diff --exit-code</code>。</td></tr>
+        <tr><td><strong>G6</strong> <span class="tag now">今すぐ</span></td><td>validation に書いた挙動が成り立っている。</td><td>プロジェクトのテストコマンド（テスト名に要件と要素を含める）。</td></tr>
+        <tr><td><strong>G7</strong> <span class="tag prop">提案</span></td><td>差分が、名指しした要素に書かれたとおりのことをし、書かれていないことをしていない。</td><td>オントロジーと差分を読む AI レビュー。第5章を参照。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stack">
+    <h3>GitHub Actions の例</h3>
+    <p class="prose small muted">G1 と G5 は <code>oont</code> CLI だけで動きます。G2〜G4 は <code>yq</code>（GitHub の Ubuntu ランナーに入っています）と <code>git</code> で書いた下書きで、<code>oont</code> には含まれていません。パスはプロジェクトに合わせてください。</p>
+<pre><code>name: ontology-gates
+on: pull_request
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    env:
+      ONTOLOGY: ontology/app.oont.yaml
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # (ここで oont CLI を入れるかビルドする)
+
+      - name: G1 ontology is valid
+        run: oont validate --strict ontology
+
+      - name: G2 traceability (proposal)
+        run: |
+          missing=$(yq '.actionTypes | to_entries[]
+            | select(.value["x-tests"] == null or .value["x-implementedBy"] == null)
+            | .key' "$ONTOLOGY")
+          [ -z "$missing" ] || { echo "No x-tests or x-implementedBy: $missing"; exit 1; }
+          yq '.actionTypes[] | (.["x-implementedBy"] + .["x-tests"]) | .[]' "$ONTOLOGY" |
+            while read -r p; do [ -e "$p" ] || { echo "Missing path: $p"; exit 1; }; done
+
+      - name: G3 ontology first (proposal)
+        run: |
+          for c in $(git rev-list --no-merges "${{ github.event.pull_request.base.sha }}..HEAD"); do
+            git diff --quiet "$c^" "$c" -- src || {
+              line=$(git log -1 --format=%B "$c" | sed -n 's/^Ontology: //p')
+              [ -n "$line" ] || { echo "$c changes code without an Ontology: trailer"; exit 1; }
+              [ "$line" = none ] && continue
+              for el in $(echo "$line" | tr ',' ' '); do
+                git show "$c:$ONTOLOGY" | yq -e ".$el" >/dev/null ||
+                  { echo "$c names $el, which is not in the ontology at that commit"; exit 1; }
+              done
+            }
+          done
+
+      - name: G4 validation coverage (proposal)
+        run: |
+          for id in $(yq '[.actionTypes[].validations[]?.requirements[]?] | unique | .[]' "$ONTOLOGY"); do
+            grep -rqs "$id" --include='*.test.*' src || { echo "No test names $id"; exit 1; }
+          done
+
+      - name: G5 generated artifacts are in sync
+        run: |
+          oont export tools "$ONTOLOGY" -o generated/agent-tools.json
+          oont export summary "$ONTOLOGY" -o generated/ontology-summary.md
+          git diff --exit-code generated/
+
+      - name: G6 tests
+        run: npm test</code></pre>
+  </div>
+  <div class="panel note stack small">
+    <span class="tag prop">限界</span>
+    <p>ツールは validation の <code>expr</code> を評価しません。<code>expr</code> は人とエージェントのための説明です。G4 が確かめるのは要件にテストがあることで、テストが正しいことではありません。G3 は <code>Ontology: none</code> という申告を信じます。その申告が本当かを確かめるのは G7 です。</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="factory">
+  <div class="chapter-head">
+    <span class="chapter-num">5</span>
+    <h2>Software Factory に向けて</h2>
+    <p class="sub">人によるコードレビューをなるべく不要にするためのプラクティス案。人はオントロジーをレビューし、コードは機械がオントロジーと突き合わせる。</p>
+  </div>
+  <div class="prose stack">
+    <p>コードレビューに手間がかかるのは、レビューする人が差分から意図を組み立て直さなければならないからです。ODD では、意図はすでに書かれて合意されています。それがオントロジーです。そこで、レビューを2つに分けます。<strong>「何を作るか」は人がレビューします</strong>。対象はオントロジーの差分で、業務の知識が必要なところです。<strong>「どう作ったか」は機械がレビューします</strong>。コードが合意したオントロジーと合っているかは、1つずつ確かめられるからです。</p>
+    <p><span class="tag prop">提案</span> この章の内容は、試してみるプラクティスの案です。今のツールの機能ではありません。</p>
+  </div>
+
+  <figure class="figure panel">
+    <div class="scroll">
+    <svg class="dia" viewBox="0 0 900 330" width="900" height="330" role="img" aria-label="漏斗の形をした3層のレビュー。すべての変更は第0層の決定論的なゲート G1〜G6 に入り、自動で止められる。通過したものは第1層の、オントロジーに基づく AI レビューに進み、オントロジーの要素を挙げた指摘が返る。第2層の人のレビューに届くのは、オントロジーの差分とエスカレーションだけ。">
+      <polygon class="box-ok" points="40,20 860,20 800,110 100,110"/>
+      <text class="ta" x="70" y="48" style="fill:var(--ok)">第0層・決定論的な検査</text>
+      <text class="tb" x="300" y="72">ゲート G1〜G6：オントロジー、トレース、網羅、同期、テスト</text>
+      <text class="ts" x="300" y="94">同じ入力なら同じ結果。自動で止める。すべての変更が対象。</text>
+      <polygon class="box-b" points="104,118 796,118 726,208 174,208"/>
+      <text class="ta" x="134" y="146" style="fill:var(--accent-2)">第1層・AI レビュー（G7）</text>
+      <text class="tb" x="300" y="170">差分は名指しした要素のとおりで、それ以外をしていないか</text>
+      <text class="ts" x="300" y="192">指摘には要素を挙げる。書いたエージェントとは別に動かす。</text>
+      <polygon class="box-h" points="178,216 722,216 652,306 248,306"/>
+      <text class="ta" x="280" y="244" style="fill:var(--stop)">第2層・人</text>
+      <text class="tb" x="300" y="268">オントロジーの差分とエスカレーションだけ</text>
+      <text class="ts" x="300" y="290">業務の判断をする。コードを1行ずつ読むことはしない。</text>
+    </svg>
+    </div>
+    <figcaption>図6. レビューの漏斗。上の層で決められないものだけを、下の層が扱う。</figcaption>
+  </figure>
+
+  <div class="stack">
+    <h3>変更の中身でレビューの経路を分ける</h3>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th>変更</th><th>必要なレビュー</th><th>マージ</th></tr></thead>
+        <tbody>
+          <tr><td>オントロジーの差分（新しい概念、アクション、validation、要件）</td><td><span class="tag human">人</span> 業務の責任者がオントロジーを承認する。AI レビューは矛盾や未解決の問いがないかを確かめる。</td><td>人の承認</td></tr>
+          <tr><td>承認済みのオントロジーの変更を実装するコード</td><td>第0層を通り、AI レビューにブロックする指摘がない。</td><td>自動</td></tr>
+          <tr><td>挙動を変えない変更（<code>Ontology: none</code>）：リファクタリング、テスト、依存の更新</td><td>第0層を通り、AI レビューが挙動が変わっていないことを確かめる。</td><td>自動</td></tr>
+          <tr><td>AI レビューが、どの要素にも書かれていない挙動や、オントロジーとの矛盾を見つけた</td><td><span class="tag human">人</span> オントロジーに足すか、コードから消すかを決める。</td><td>人の判断</td></tr>
+          <tr><td>横断的な要件（<code>NFR-</code>：セキュリティ、プライバシー、アクセシビリティ）に触れる</td><td><span class="tag human">人</span> すべて通っていても、人がレビューする。</td><td>人の承認</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cols-2">
+    <div class="panel stack">
+      <h3>オントロジーを使った決定論的なレビュー</h3>
+      <ul class="tight small">
+        <li><strong>生成して差分を取る。</strong>型、スキーマ、API の契約、エージェント用のツール定義をオントロジーから生成します。手で書き換えると G5 で失敗します。</li>
+        <li><strong>validation ごとのテストのひな形。</strong>validation ごとに「満たす」「拒否する」テストの空の枠を生成します。テストの書き忘れが、見落としではなく目に見える穴になります。</li>
+        <li><strong>影響範囲をクエリで出す。</strong>オントロジーに SPARQL を実行し（たとえば「<code>Booking</code> を変えるアクションはどれか」）、変更が関わるテストと担当者を決めます。</li>
+        <li><strong>要素ごとの担当者。</strong>オブジェクト型やアクションに担当者を割り当てます。CODEOWNERS の概念版です。オントロジーの差分がその領域に触れたときだけ、その人に聞きます。</li>
+      </ul>
+    </div>
+    <div class="panel stack">
+      <h3>オントロジーと突き合わせる AI レビュー</h3>
+      <ul class="tight small">
+        <li><strong>根拠のある入力。</strong>レビューする AI には、オントロジーの要約（<code>oont export summary</code>）、差分、トレーラー、トレース表を渡します。「正しい」の基準はこれだけです。</li>
+        <li><strong>狭い問い。</strong>名指しされた要素ごとに、パラメーター、ルール、validation、副作用が合っているか。どの要素にも書かれていない挙動はないか。<code>Ontology: none</code> の申告は本当か。</li>
+        <li><strong>構造化され、根拠を示せる指摘。</strong>指摘には要素のパスと該当する行を書かせます。要素を挙げない指摘は捨てます。これでノイズの大半が消えます。</li>
+        <li><strong>独立させ、検証する。</strong>コードを書いたエージェントとは別に動かします。ブロックする指摘は、別の実行で反証を試みてから確定させます。</li>
+      </ul>
+    </div>
+  </div>
+
+<pre><code>{ "element": "actionTypes.borrowItem",
+  "verdict": "mismatch",
+  "kind": "undeclared-behavior",
+  "evidence": "src/lending/borrowItem.ts:42 sends an email; sideEffects lists only the return date notice",
+  "action": "add the side effect to the ontology, or remove it from the code" }</code></pre>
+  <p class="cap">指摘の例。要素と行を挙げているので、人でもスクリプトでも確かめられる。</p>
+
+  <div class="cols-2">
+    <div class="panel stack">
+      <h3>段階的に導入する</h3>
+      <ol class="tight small">
+        <li><strong>シャドーモード。</strong>G2〜G4 と AI レビューを、コメントするだけで動かします。人のレビューと指摘を比べます。</li>
+        <li><strong>決定論的なゲートで止める。</strong>第0層を必須にします。</li>
+        <li><strong>いちばん安全な経路から自動マージ。</strong>まず <code>Ontology: none</code> の変更、次に承認済みのオントロジーの差分の実装を自動にします。</li>
+        <li><strong>人はオントロジーに残す。</strong>オントロジーの差分の人による承認は、必須のままにします。</li>
+      </ol>
+    </div>
+    <div class="panel stack">
+      <h3>測って直す</h3>
+      <ul class="tight small">
+        <li>人がコードをレビューせずにマージしたプルリクエストの割合。</li>
+        <li>マージ後に見つかった不具合と、その原因（オントロジーの誤り、ゲートの不足、レビューの見逃し）。</li>
+        <li>AI レビューの誤検知の数（指摘の種類ごと）。</li>
+        <li>オントロジーの差分に合意してからマージまでの時間。</li>
+      </ul>
+      <p class="small">オントロジーが原因の不具合はオントロジーで直します。ゲートをすり抜けた不具合は、新しいゲートにします。</p>
+    </div>
+  </div>
+
+  <div class="panel note stack small">
+    <span class="tag prop">注意</span>
+    <ul class="tight">
+      <li>オントロジーも間違えます。だからオントロジーは人が持ち、コードの代わりに人のレビューを受けます。</li>
+      <li>AI レビューは確率的です。セキュリティ、プライバシー、データ消失に関わるところで、唯一のゲートにしてはいけません。</li>
+      <li>オントロジーが育っているところから始めます。オントロジーが薄いと、突き合わせる材料が足りません。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>関連文書：<a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/ja/odd/what-is-odd.md">オントロジー駆動開発とは</a> · <a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/ja/reference/object-ontology-format.md">Object Ontology 形式</a> · <a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/ja/reference/cli.md">oont CLI</a> · <a href="https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development">ODD スキル</a></p>
+  <p><a href="https://github.com/yaggytter/vscode-ontology-driven-development">Ontology-Driven Development for VS Code</a> の一部です。MIT License。</p>
+</footer>
+
+</div>
+</body>
+</html>
