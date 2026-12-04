@@ -1,18 +1,16 @@
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, reportFormat, UsageError } from "./args";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
 import { commitsCommand } from "./commits";
+import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
+import { coverageCommand, traceCommand } from "./rootChecks";
 import {
   agentToolsJson,
   buildContextSummary,
-  checkTrace,
-  detectObjectOntology,
   objectOntologyToTurtle,
-  OBJECT_ONTOLOGY_FILE_PATTERN,
   parseObjectOntology,
   type ObjectOntology,
   type OoDiagnostic,
-  type TraceProblem,
 } from "@yaggytter/object-ontology-core";
 
 /**
@@ -20,16 +18,12 @@ import {
  * (P1 spec 6). Works on local files only — no network access, no telemetry.
  */
 
-export interface CliIo {
-  /** Directory that relative paths are resolved against and reported from. */
-  cwd: string;
-  stdout(text: string): void;
-  stderr(text: string): void;
-}
+export type { CliIo } from "./args";
 
 const USAGE = `Usage:
   oont validate <path>... [--format text|json] [--strict]
   oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+  oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
   oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
                 [--format text|json]
   oont export tools   <file> [-o <out>]
@@ -47,6 +41,10 @@ trace     Checks that every path in x-implementedBy and x-tests exists under
           action type is a warning; a missing, absolute or outside path is an
           error. Files and directories are found as validate finds them, and
           the exit codes are the same.
+coverage  Checks that each validation's requirement IDs are named, with the
+          action type's API name, on a line of its x-tests files (for example
+          a test named "REQ-002 borrowItem: rejects ..."). A missing name is a
+          warning. Options and exit codes are as for trace.
 commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           skipped). A commit that changes a --code path needs an Ontology:
           trailer: "none", or elements (actionTypes.x, ...) that were in
@@ -71,6 +69,8 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo): Prom
         return validateCommand(rest, io);
       case "trace":
         return traceCommand(rest, io);
+      case "coverage":
+        return coverageCommand(rest, io);
       case "commits":
         return commitsCommand(rest, io);
       case "export":
@@ -112,23 +112,6 @@ interface CheckedFile {
   diagnostics: OoDiagnostic[];
 }
 
-const REPORT_OPTIONS = {
-  format: { type: "string", default: "text" },
-  strict: { type: "boolean", default: false },
-} as const;
-
-/** The Object Ontology files named or found under the positional paths (exit code 2 when there are none). */
-function filesToCheck(command: string, positionals: readonly string[], io: CliIo): string[] {
-  if (positionals.length === 0) {
-    throw new UsageError(`${command} needs at least one file or directory.`);
-  }
-  const files = positionals.flatMap((path) => collectFiles(path, io));
-  if (files.length === 0) {
-    throw new UsageError(`No Object Ontology files (*.oont.yaml, *.oont.yml, *.oont.json) found in ${positionals.join(", ")}.`);
-  }
-  return files;
-}
-
 // Ontology: actionTypes.validateOntologies (REQ-050, REQ-051)
 function validateCommand(args: readonly string[], io: CliIo): number {
   const { values, positionals } = parse(args, REPORT_OPTIONS);
@@ -140,62 +123,6 @@ function validateCommand(args: readonly string[], io: CliIo): number {
   io.stdout(format === "json" ? jsonReport(checked, errors, warnings) : textReport(checked, errors, warnings));
   const failed = errors > 0 || (values.strict === true && warnings > 0);
   return failed ? EXIT_FAILED : EXIT_OK;
-}
-
-/** Files named on the command line are checked as given; directories are searched. */
-function collectFiles(path: string, io: CliIo): string[] {
-  const absolute = resolve(io.cwd, path);
-  const stats = statOrThrow(absolute, path);
-  if (stats.isDirectory()) {
-    return walk(absolute);
-  }
-  requireObjectOntologyFile(absolute, path);
-  return [absolute];
-}
-
-/** Exit code 2 for a file that is neither named *.oont.* nor starts with objectOntology (P1 spec 6.4). */
-function requireObjectOntologyFile(absolute: string, shown: string): void {
-  const text = readOrThrow(absolute, shown);
-  if (detectObjectOntology(absolute, absolute.endsWith(".json") ? "json" : "yaml", text) === undefined) {
-    throw new UsageError(`${shown} is not an Object Ontology file (expected *.oont.yaml|yml|json or a first key objectOntology).`);
-  }
-}
-
-function walk(directory: string): string[] {
-  const out: string[] = [];
-  const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
-  for (const entry of entries) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== "node_modules" && !entry.name.startsWith(".")) {
-        out.push(...walk(path));
-      }
-    } else if (entry.isFile() && OBJECT_ONTOLOGY_FILE_PATTERN.test(entry.name)) {
-      out.push(path);
-    }
-  }
-  return out;
-}
-
-function statOrThrow(absolute: string, shown: string) {
-  try {
-    return statSync(absolute);
-  } catch {
-    throw new UsageError(`Cannot read ${shown}: no such file or directory.`);
-  }
-}
-
-function readOrThrow(absolute: string, shown: string): string {
-  try {
-    return readFileSync(absolute, "utf8");
-  } catch (error) {
-    throw new UsageError(`Cannot read ${shown}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
-function displayPath(absolute: string, io: CliIo): string {
-  const fromCwd = relative(io.cwd, absolute);
-  return fromCwd && !fromCwd.startsWith("..") && !isAbsolute(fromCwd) ? fromCwd : absolute;
 }
 
 function checkFile(absolute: string, io: CliIo): CheckedFile {
@@ -247,57 +174,6 @@ function jsonReport(files: readonly CheckedFile[], errors: number, warnings: num
     summary: { files: files.length, errors, warnings },
   };
   return `${JSON.stringify(report, null, 2)}\n`;
-}
-
-// ------------------------------------------------------------------- trace
-
-interface TracedFile {
-  path: string;
-  problems: TraceProblem[];
-}
-
-// Ontology: actionTypes.checkTrace (REQ-052, REQ-051)
-function traceCommand(args: readonly string[], io: CliIo): number {
-  const { values, positionals } = parse(args, { ...REPORT_OPTIONS, root: { type: "string" } });
-  const format = reportFormat(values.format);
-  const root = traceRoot(values.root as string | undefined, io);
-  const exists = (path: string): boolean => existsSync(join(root, path));
-  const traced = filesToCheck("trace", positionals, io).map((absolute): TracedFile => {
-    const path = displayPath(absolute, io);
-    const { ontology } = parseObjectOntology(readOrThrow(absolute, path));
-    if (!ontology) {
-      throw new UsageError(`${path} cannot be read as an Object Ontology; run oont validate for details.`);
-    }
-    return { path, problems: checkTrace(ontology, exists) };
-  });
-
-  const errors = traced.reduce((sum, file) => sum + file.problems.filter((p) => p.severity === "error").length, 0);
-  const warnings = traced.reduce((sum, file) => sum + file.problems.filter((p) => p.severity === "warning").length, 0);
-  io.stdout(format === "json" ? traceJsonReport(traced, errors, warnings) : traceTextReport(traced, errors, warnings));
-  const failed = errors > 0 || (values.strict === true && warnings > 0);
-  return failed ? EXIT_FAILED : EXIT_OK;
-}
-
-/** The directory trace paths are relative to: --root, or the current directory. */
-function traceRoot(root: string | undefined, io: CliIo): string {
-  if (root === undefined) {
-    return io.cwd;
-  }
-  const absolute = resolve(io.cwd, root);
-  if (!statOrThrow(absolute, root).isDirectory()) {
-    throw new UsageError(`--root ${root} is not a directory.`);
-  }
-  return absolute;
-}
-
-function traceTextReport(files: readonly TracedFile[], errors: number, warnings: number): string {
-  const lines = files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`));
-  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}`);
-  return `${lines.join("\n")}\n`;
-}
-
-function traceJsonReport(files: readonly TracedFile[], errors: number, warnings: number): string {
-  return `${JSON.stringify({ files, summary: { files: files.length, errors, warnings } }, null, 2)}\n`;
 }
 
 // ------------------------------------------------------------------ export

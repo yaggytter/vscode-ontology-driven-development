@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { posix } from "node:path";
 import { checkCommit, parseObjectOntology, type CommitProblem, type ObjectOntology } from "@yaggytter/object-ontology-core";
 import { EXIT_FAILED, EXIT_OK, parse, plural, reportFormat, UsageError } from "./args";
-import type { CliIo } from "./cli";
+import type { CliIo } from "./args";
 
 /**
  * `oont commits`: gate G3 over a Git history. Reads commits with the local

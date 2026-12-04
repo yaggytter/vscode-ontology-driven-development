@@ -28,10 +28,10 @@ export type PathExists = (path: string) => boolean;
 const TRACE_FIELDS: readonly TraceField[] = ["x-implementedBy", "x-tests"];
 const SECTIONS = ["objectTypes", "interfaces", "linkTypes", "actionTypes"] as const;
 
-type Normalized = { ok: true; path: string } | { ok: false; reason: string };
+export type NormalizedPath = { ok: true; path: string } | { ok: false; reason: string };
 
-/** Normalizes `a/./b/../c` to `a/c` without touching the file system. */
-function normalizeRelative(path: string): Normalized {
+/** Normalizes `a/./b/../c` to `a/c` without touching the file system; rejects empty, absolute and outside paths. */
+export function normalizeRelativePath(path: string): NormalizedPath {
   if (path.trim() === "") {
     return { ok: false, reason: "is empty" };
   }
@@ -68,7 +68,7 @@ function checkField(element: string, field: TraceField, value: unknown, required
     return required ? [{ severity: "warning", element, field, message: `${element} has no ${field}.` }] : [];
   }
   return paths.flatMap((path): TraceProblem[] => {
-    const normalized = normalizeRelative(path);
+    const normalized = normalizeRelativePath(path);
     const reason = !normalized.ok ? normalized.reason : exists(normalized.path) ? undefined : "does not exist";
     return reason === undefined ? [] : [{ severity: "error", element, field, path, message: `${field} of ${element}: "${path}" ${reason}.` }];
   });

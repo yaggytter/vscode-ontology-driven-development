@@ -308,6 +308,7 @@ describe("oont --help and --version", () => {
     expect(help.out).toContain("oont validate <path>...");
     expect(help.out).toContain("oont export tools");
     expect(help.out).toContain("oont trace    <path>... [--root <dir>]");
+    expect(help.out).toContain("oont coverage <path>... [--root <dir>]");
     const version = await runAsync(["--version"]);
     expect(version.code).toBe(0);
     expect(version.out).toBe(`${JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")).version}\n`);
