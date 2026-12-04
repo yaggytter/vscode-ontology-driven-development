@@ -11,3 +11,4 @@ export * from "./vocabulary";
 export * from "./export/agentTools";
 export * from "./export/contextSummary";
 export * from "./export/turtle";
+export * from "./trace";

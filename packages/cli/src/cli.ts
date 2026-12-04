@@ -1,15 +1,17 @@
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import {
   agentToolsJson,
   buildContextSummary,
+  checkTrace,
   detectObjectOntology,
   objectOntologyToTurtle,
   OBJECT_ONTOLOGY_FILE_PATTERN,
   parseObjectOntology,
   type ObjectOntology,
   type OoDiagnostic,
+  type TraceProblem,
 } from "@yaggytter/object-ontology-core";
 
 /**
@@ -30,6 +32,7 @@ const EXIT_USAGE = 2;
 
 const USAGE = `Usage:
   oont validate <path>... [--format text|json] [--strict]
+  oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
   oont export tools   <file> [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
@@ -40,6 +43,11 @@ validate  Checks *.oont.yaml, *.oont.yml and *.oont.json files. A directory is
           searched recursively, skipping node_modules and dot directories.
           Exit code 0: no errors (with --strict: no warnings either),
           1: errors (with --strict: or warnings), 2: usage or file problems.
+trace     Checks that every path in x-implementedBy and x-tests exists under
+          --root (default: the current directory). A missing field on an
+          action type is a warning; a missing, absolute or outside path is an
+          error. Files and directories are found as validate finds them, and
+          the exit codes are the same.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
           Nothing is written when the file has errors.
@@ -60,6 +68,8 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo): Prom
     switch (command) {
       case "validate":
         return validateCommand(rest, io);
+      case "trace":
+        return traceCommand(rest, io);
       case "export":
         return await exportCommand(rest, io);
       case "--help":
@@ -107,24 +117,35 @@ interface CheckedFile {
   diagnostics: OoDiagnostic[];
 }
 
-function validateCommand(args: readonly string[], io: CliIo): number {
-  const { values, positionals } = parse(args, {
-    format: { type: "string", default: "text" },
-    strict: { type: "boolean", default: false },
-  });
-  const format = values.format as string;
-  if (format !== "text" && format !== "json") {
-    throw new UsageError(`Unknown format "${format}". Use text or json.`);
-  }
-  if (positionals.length === 0) {
-    throw new UsageError("validate needs at least one file or directory.");
-  }
+const REPORT_OPTIONS = {
+  format: { type: "string", default: "text" },
+  strict: { type: "boolean", default: false },
+} as const;
 
+function reportFormat(value: unknown): "text" | "json" {
+  if (value !== "text" && value !== "json") {
+    throw new UsageError(`Unknown format "${String(value)}". Use text or json.`);
+  }
+  return value;
+}
+
+/** The Object Ontology files named or found under the positional paths (exit code 2 when there are none). */
+function filesToCheck(command: string, positionals: readonly string[], io: CliIo): string[] {
+  if (positionals.length === 0) {
+    throw new UsageError(`${command} needs at least one file or directory.`);
+  }
   const files = positionals.flatMap((path) => collectFiles(path, io));
   if (files.length === 0) {
     throw new UsageError(`No Object Ontology files (*.oont.yaml, *.oont.yml, *.oont.json) found in ${positionals.join(", ")}.`);
   }
-  const checked = files.map((absolute) => checkFile(absolute, io));
+  return files;
+}
+
+// Ontology: actionTypes.validateOntologies (REQ-050, REQ-051)
+function validateCommand(args: readonly string[], io: CliIo): number {
+  const { values, positionals } = parse(args, REPORT_OPTIONS);
+  const format = reportFormat(values.format);
+  const checked = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
 
   const errors = count(checked, "error");
   const warnings = count(checked, "warning");
@@ -242,6 +263,57 @@ function jsonReport(files: readonly CheckedFile[], errors: number, warnings: num
     summary: { files: files.length, errors, warnings },
   };
   return `${JSON.stringify(report, null, 2)}\n`;
+}
+
+// ------------------------------------------------------------------- trace
+
+interface TracedFile {
+  path: string;
+  problems: TraceProblem[];
+}
+
+// Ontology: actionTypes.checkTrace (REQ-052, REQ-051)
+function traceCommand(args: readonly string[], io: CliIo): number {
+  const { values, positionals } = parse(args, { ...REPORT_OPTIONS, root: { type: "string" } });
+  const format = reportFormat(values.format);
+  const root = traceRoot(values.root as string | undefined, io);
+  const exists = (path: string): boolean => existsSync(join(root, path));
+  const traced = filesToCheck("trace", positionals, io).map((absolute): TracedFile => {
+    const path = displayPath(absolute, io);
+    const { ontology } = parseObjectOntology(readOrThrow(absolute, path));
+    if (!ontology) {
+      throw new UsageError(`${path} cannot be read as an Object Ontology; run oont validate for details.`);
+    }
+    return { path, problems: checkTrace(ontology, exists) };
+  });
+
+  const errors = traced.reduce((sum, file) => sum + file.problems.filter((p) => p.severity === "error").length, 0);
+  const warnings = traced.reduce((sum, file) => sum + file.problems.filter((p) => p.severity === "warning").length, 0);
+  io.stdout(format === "json" ? traceJsonReport(traced, errors, warnings) : traceTextReport(traced, errors, warnings));
+  const failed = errors > 0 || (values.strict === true && warnings > 0);
+  return failed ? EXIT_FAILED : EXIT_OK;
+}
+
+/** The directory trace paths are relative to: --root, or the current directory. */
+function traceRoot(root: string | undefined, io: CliIo): string {
+  if (root === undefined) {
+    return io.cwd;
+  }
+  const absolute = resolve(io.cwd, root);
+  if (!statOrThrow(absolute, root).isDirectory()) {
+    throw new UsageError(`--root ${root} is not a directory.`);
+  }
+  return absolute;
+}
+
+function traceTextReport(files: readonly TracedFile[], errors: number, warnings: number): string {
+  const lines = files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`));
+  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}`);
+  return `${lines.join("\n")}\n`;
+}
+
+function traceJsonReport(files: readonly TracedFile[], errors: number, warnings: number): string {
+  return `${JSON.stringify({ files, summary: { files: files.length, errors, warnings } }, null, 2)}\n`;
 }
 
 // ------------------------------------------------------------------ export

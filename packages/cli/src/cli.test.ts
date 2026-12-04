@@ -221,12 +221,93 @@ describe("oont export (A8)", () => {
   });
 });
 
+/** REQ-052: `oont trace` checks x-implementedBy and x-tests against the files under --root. */
+describe("oont trace", () => {
+  const TRACED = `objectOntology: 1
+name: Traced
+actionTypes:
+  borrowItem:
+    x-implementedBy: [src/borrow.ts]
+    x-tests: [src/borrow.test.ts]
+    parameters:
+      itemId: { type: string }
+`;
+  const UNTRACED = TRACED.replace("    x-implementedBy: [src/borrow.ts]\n    x-tests: [src/borrow.test.ts]\n", "");
+  const BROKEN = TRACED.replace("src/borrow.ts]", "src/gone.ts]");
+
+  beforeAll(() => {
+    mkdirSync(join(dir, "trace", "ontology"), { recursive: true });
+    mkdirSync(join(dir, "trace", "src"), { recursive: true });
+    writeFileSync(join(dir, "trace", "src", "borrow.ts"), "");
+    writeFileSync(join(dir, "trace", "src", "borrow.test.ts"), "");
+    writeFileSync(join(dir, "trace", "ontology", "traced.oont.yaml"), TRACED);
+    writeFileSync(join(dir, "trace", "ontology", "untraced.oont.yaml"), UNTRACED);
+    writeFileSync(join(dir, "trace", "broken.oont.yaml"), BROKEN);
+  });
+
+  it("REQ-052 checkTrace: exits 0 when every path exists under --root", async () => {
+    const result = await runAsync(["trace", "--root", "trace", join("trace", "ontology", "traced.oont.yaml")]);
+    expect(result).toEqual({ code: 0, out: "1 file checked: 0 errors, 0 warnings\n", err: "" });
+  });
+
+  it("REQ-052 checkTrace: resolves paths from the current directory without --root", async () => {
+    const result = await runAsync(["trace", join("trace", "ontology", "traced.oont.yaml")]);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('error: x-implementedBy of actionTypes.borrowItem: "src/borrow.ts" does not exist.');
+  });
+
+  it("REQ-052 checkTrace: warns on a missing field, and fails on it only with --strict", async () => {
+    const file = join("trace", "ontology", "untraced.oont.yaml");
+    const lenient = await runAsync(["trace", "--root", "trace", file]);
+    expect(lenient.code).toBe(0);
+    expect(lenient.out).toBe(
+      `${file}: warning: actionTypes.borrowItem has no x-implementedBy.\n` +
+        `${file}: warning: actionTypes.borrowItem has no x-tests.\n` +
+        "1 file checked: 0 errors, 2 warnings\n",
+    );
+    expect((await runAsync(["trace", "--strict", "--root", "trace", file])).code).toBe(1);
+  });
+
+  it("REQ-052 checkTrace: walks directories and writes json", async () => {
+    const result = await runAsync(["trace", "--root", "trace", "--format", "json", "trace"]);
+    expect(result.code).toBe(1);
+    const report = JSON.parse(result.out);
+    expect(report.summary).toEqual({ files: 3, errors: 1, warnings: 2 });
+    expect(report.files[0]).toEqual({
+      path: join("trace", "broken.oont.yaml"),
+      problems: [
+        {
+          severity: "error",
+          element: "actionTypes.borrowItem",
+          field: "x-implementedBy",
+          path: "src/gone.ts",
+          message: 'x-implementedBy of actionTypes.borrowItem: "src/gone.ts" does not exist.',
+        },
+      ],
+    });
+  });
+
+  it("REQ-051 checkTrace: exits 2 for a missing path, a missing root or a file that is not an Object Ontology", async () => {
+    for (const args of [
+      ["trace"],
+      ["trace", "missing.oont.yaml"],
+      ["trace", "--root", "no-such-dir", "clean.oont.yaml"],
+      ["trace", "--root", "clean.oont.yaml", "clean.oont.yaml"],
+      ["trace", "plain.yaml"],
+      ["trace", "--format", "xml", "clean.oont.yaml"],
+    ]) {
+      expect((await runAsync(args)).code, args.join(" ")).toBe(2);
+    }
+  });
+});
+
 describe("oont --help and --version", () => {
   it("prints usage and the package version", async () => {
     const help = await runAsync(["--help"]);
     expect(help.code).toBe(0);
     expect(help.out).toContain("oont validate <path>...");
     expect(help.out).toContain("oont export tools");
+    expect(help.out).toContain("oont trace    <path>... [--root <dir>]");
     const version = await runAsync(["--version"]);
     expect(version.code).toBe(0);
     expect(version.out).toBe(`${JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")).version}\n`);
