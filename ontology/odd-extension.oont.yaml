@@ -33,6 +33,8 @@ requirements:
   REQ-051: { title: oont の終了コードを 0・1・2 に分ける, source: requirements.md }
   REQ-052: { title: oont trace で実装とテストへのトレースを検査する, source: requirements.md }
   REQ-053: { title: oont commits でオントロジーが先にコミットされたかを検査する, source: requirements.md }
+  REQ-054: { title: oont coverage でバリデーションごとにテストがあるかを検査する, source: requirements.md }
+  REQ-055: { title: oont review-context で AI レビューの材料を書き出す, source: requirements.md }
   REQ-060: { title: サンプルオントロジーから始められる, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
@@ -133,18 +135,18 @@ objectTypes:
     primaryKey: artifactId
     properties:
       artifactId: { type: string }
-      kind: { type: string, enum: [agentTools, contextSummary, turtle, layoutJson, png] }
+      kind: { type: string, enum: [agentTools, contextSummary, turtle, layoutJson, png, reviewContext] }
       producedBy: { type: string, enum: [extension, cli] }
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate、oont trace、oont commits の1回の実行。
-    requirements: [REQ-050, REQ-051, REQ-052, REQ-053]
+    description: oont validate、oont trace、oont commits、oont coverage の1回の実行。
+    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054]
     x-implementedBy: [packages/cli/src/cli.ts]
     primaryKey: runId
     properties:
       runId: { type: string }
-      command: { type: string, enum: [validate, trace, commits], description: validate は形式と要件の診断、trace は x-implementedBy と x-tests の検査、commits はコミットのトレーラーとオントロジー先行の検査。 }
+      command: { type: string, enum: [validate, trace, commits, coverage], description: validate は形式と要件の診断、trace は x-implementedBy と x-tests の検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -505,6 +507,56 @@ actionTypes:
         expr: "ontology != null && count(code) > 0"
     sideEffects:
       - 問題を標準出力に書き、1件でもあれば終了コード 1 で終わる。
+
+  checkCoverage:
+    displayName: CLI でバリデーションのテストを検査する
+    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型の x-tests のどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。要件を持たないバリデーションも警告。x-tests がないかパスがないアクション型は対象外。ファイルの探し方、--root、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
+    requirements: [REQ-054, REQ-051, NFR-001]
+    x-cli: "oont coverage <path>... [--root <dir>] [--format text|json] [--strict]"
+    x-implementedBy: [packages/core/src/coverage.ts, packages/cli/src/coverage.ts, packages/cli/src/cli.ts]
+    x-tests: [packages/core/src/coverage.test.ts, packages/cli/src/coverage.test.ts]
+    parameters:
+      paths: { type: "string[]", required: true }
+      runId: { type: string, required: true }
+      root: { type: string, description: パスを解決する基準のディレクトリ。省略時はカレントディレクトリ。 }
+      outputFormat: { type: string, enum: [text, json] }
+      strict: { type: boolean }
+    rules:
+      - op: createObject
+        objectType: ValidationRun
+        set: { runId: $runId, command: coverage, outputFormat: $outputFormat, strict: $strict }
+    validations:
+      - description: 指定したパスと root がすべて存在すること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-054]
+        expr: "all(paths, p => exists(p)) && (root == null || isDirectory(root))"
+      - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-054]
+        expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
+    sideEffects:
+      - 問題を標準出力に書き、--strict なら警告があれば終了コード 1 で終わる。
+
+  exportReviewContext:
+    displayName: AI レビューの材料を書き出す
+    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。
+    requirements: [REQ-055, REQ-051, NFR-001]
+    x-cli: "oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]"
+    x-implementedBy: [packages/core/src/reviewContext.ts, packages/cli/src/reviewContext.ts, packages/cli/src/git.ts, skills/ontology-driven-development/references/ai-review.md]
+    x-tests: [packages/core/src/reviewContext.test.ts, packages/cli/src/reviewContext.test.ts]
+    parameters:
+      document: { type: objectRef, objectType: OntologyDocument, required: true }
+      artifactId: { type: string, required: true }
+      range: { type: string, required: true, description: base..head の形のコミット範囲。 }
+      code: { type: "string[]", description: 差分に含めるコードのパス。省略時はすべて。 }
+      since: { type: string, description: これより前のコミットは一覧に入れない。 }
+    rules:
+      - { op: createObject, objectType: ExportArtifact, set: { artifactId: $artifactId, kind: reviewContext, producedBy: cli } }
+      - { op: createLink, linkType: exportSource, from: artifactId, to: document }
+    validations:
+      - description: 範囲が base..head の形で、カレントディレクトリが Git のリポジトリの中にあり、base、head、since が解決できること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-055]
+        expr: "isTwoDotRange(range) && isGitRepository(cwd) && resolves(base(range)) && resolves(head(range)) && (since == null || resolves(since))"
+    sideEffects:
+      - 標準出力か -o で指定したファイルに Markdown を書く。
 
   createSample:
     displayName: サンプルオントロジーを作成する

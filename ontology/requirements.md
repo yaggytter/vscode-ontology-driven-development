@@ -132,6 +132,22 @@ Git のコミット範囲（例：`origin/main..HEAD`）の各コミットにつ
 - 検査の本体は `packages/core` に置き、CLI はローカルの `git` を呼ぶだけでネットワークには接続しない。
 出典：`docs/ja/reference/cli.md`（`oont commits`）。Q-003 から生まれた、ODD ガイドのゲート G3
 
+### REQ-054 `oont coverage` でバリデーションごとにテストがあるかを検査する
+指定したファイルとディレクトリの Object Ontology について、アクション型のバリデーションごとに、名前で結び付いたテストがあるかを確かめる。
+- バリデーションの各要件 ID について、そのアクション型の `x-tests`（ディレクトリは再帰的に探す。`node_modules` とドットで始まるディレクトリは除く）のどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれていれば、テストがあるとみなす。スキルのテスト名の決まり（`REQ-002 reserveRoom: …`）に合わせた判定で、テストフレームワークには依存しない。
+- 見つからなければ警告。要件を持たないバリデーションも警告（テストと結び付けられないため）。`x-tests` がない、またはパスがないアクション型は対象外（`oont trace` が報告する）。
+- パスは `--root`（省略時はカレントディレクトリ）からの相対パス。出力は text と json を選べ、`--strict` では警告も失敗にする。終了コードは REQ-051 に従う。
+- 確かめるのは名前だけで、テストが正しいかは分からない。
+出典：`docs/ja/reference/cli.md`（`oont coverage`）。Q-003 から生まれた、ODD ガイドのゲート G4
+
+### REQ-055 `oont review-context` で AI レビューの材料を書き出す
+Git のコミット範囲 `<base>..<head>` について、オントロジーに基づくレビュー（ODD ガイドのゲート G7）に渡す材料を Markdown で書き出す。
+- 内容：各コミットの件名と `Ontology:`・`Requirements:` トレーラー、名指しされた要素の定義（`<head>` の時点の YAML の該当箇所）、関係する要件の ID とタイトル、`Ontology: none` を名乗るコミット、`--ontology` のファイルの差分、`--code` のパスの差分（省略時はすべての差分）。
+- オントロジーにない要素は、ないと明記する。
+- LLM を呼ばず、ネットワークにも接続しない。同じ履歴からは同じ内容を出す。レビューの観点と指摘の形式はスキルに書き、エージェントが実行する。
+- 標準出力か `-o` のファイルに書く。範囲が `<base>..<head>` の形でない、Git が使えない、範囲を解決できないときは終了コード 2。
+出典：`docs/ja/reference/cli.md`（`oont review-context`）、`skills/ontology-driven-development/references/ai-review.md`
+
 ## サンプル
 
 ### REQ-060 サンプルオントロジーから始められる
@@ -158,4 +174,4 @@ Git のコミット範囲（例：`origin/main..HEAD`）の各コミットにつ
 
 - **Q-001** SPARQL Update（INSERT/DELETE）を送ったときの挙動を仕様にするか。現状はパース済みのトリプルに対して実行するだけで、ソースは変わらない。拒否して明示的なエラーにすべきか。（関係：REQ-030、`runSparqlQuery`）
 - **Q-002** ノード配置の保存先として、`workspaceState` 以外（サイドカー JSON など）を用意するか。`layoutStore.ts` のコメントに予定として残っている。（関係：REQ-013、`DiagramLayout`）
-- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は REQ-052（`oont trace`）に、コミットのトレーラーとオントロジー先行の順序の検査は REQ-053（`oont commits`）にした。残りは、バリデーションごとのテストの有無の検査。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）
+- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は REQ-052（`oont trace`）に、コミットのトレーラーとオントロジー先行の順序の検査は REQ-053（`oont commits`）に、バリデーションごとのテストの有無の検査は REQ-054（`oont coverage`）に、AI レビューの材料は REQ-055（`oont review-context`）にした。AI レビューそのものを CI で自動で動かすかは未定（このリポジトリでは手元で行う）。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）
