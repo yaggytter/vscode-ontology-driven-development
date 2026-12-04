@@ -4,7 +4,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
-## [Unreleased] — Renewal as Ontology-Driven Development
+## [0.7.0] — Renewal as Ontology-Driven Development
 
 Ontology Viewer continues as **Ontology-Driven Development (ODD)**: a VS Code extension and a CLI for building an ontology from requirements and letting it drive development. The diagram viewer and editor and the Semantic Web (OWL, RDF, RDFS, SKOS) support remain; in ODD they connect the Object Ontology to glossaries and external knowledge.
 
@@ -15,6 +15,7 @@ Ontology Viewer continues as **Ontology-Driven Development (ODD)**: a VS Code ex
 - **`oont` CLI** — `oont validate` checks files and directories, with text or JSON output, `--strict`, and exit codes 0/1/2 for CI. `oont export tools|summary|turtle` writes exactly what the extension's exports write. It runs locally, with no network access and no telemetry. It will be published to npm as `@yaggytter/object-ontology-cli`.
 - **Requirements in the diagram** — the Inspector has a **Requirements** section for object types and links, and the Actions panel shows each action's requirements, with validations carrying their own IDs. A new SPARQL example, **9. Requirements and the elements that realize them**, traces them all.
 - **New sample** — **Meeting Room Booking (Object Ontology)** in **ODD: Create Sample Ontology...** traces every element to a requirement and uses `x-` fields.
+- **Agent skill for ODD** — [`skills/ontology-driven-development`](https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/skills/ontology-driven-development) is a project-independent agent skill (Claude Code and other agents that read `SKILL.md`). It sets the workflow — change the requirements and the ontology before the code, and implement from the ontology rather than from prompts — and the evidence to leave in commits, code, tests and pull requests. It comes with a format cheat sheet, a getting-started guide and templates. This repository now develops itself this way, with its own ontology in `ontology/`.
 - **Documentation** — new guides: [What Is Ontology-Driven Development?](docs/en/odd/what-is-odd.md), [Tutorial: From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md), the [Object Ontology Format Reference](docs/en/reference/object-ontology-format.md) and the [CLI Reference](docs/en/reference/cli.md). The README and Getting Started guide now start from ontology-driven development.
 
 ## [0.5.1] — Hands-on tutorials with Claude Code
