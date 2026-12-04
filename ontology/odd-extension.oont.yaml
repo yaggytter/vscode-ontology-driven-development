@@ -240,7 +240,8 @@ actionTypes:
     displayName: 図の表示を切り替える
     description: スキーマビューとトリプルビュー、自動レイアウトのアルゴリズムを切り替える。
     requirements: [REQ-010]
-    x-implementedBy: [packages/vscode/src/preview/previewPanel.ts]
+    x-implementedBy: [packages/vscode/src/preview/previewPanel.ts, packages/vscode/webview/main.ts, packages/vscode/webview/graph/layoutOptions.ts]
+    x-tests: [packages/vscode/webview/graph/layoutOptions.test.ts, packages/vscode/webview/graph/layoutPersistence.test.ts]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       view: { type: string, enum: [schema, triples] }
@@ -255,6 +256,8 @@ actionTypes:
     displayName: 要素を選ぶ
     description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。
     requirements: [REQ-011, REQ-012]
+    x-implementedBy: [packages/vscode/webview/panels/inspector.ts, packages/vscode/webview/panels/actions.ts]
+    x-tests: [packages/vscode/webview/panels/inspector.test.ts, packages/vscode/webview/panels/inspectorRequirements.test.ts, packages/vscode/webview/panels/actions.test.ts]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
