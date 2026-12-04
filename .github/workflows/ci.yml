@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # oont commits reads the pull request's history
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,6 +37,13 @@ jobs:
           node packages/cli/bin/oont.js validate --strict packages/vscode/samples examples packages/core/fixtures ontology skills
       - name: Ontology traceability (x-implementedBy and x-tests exist)
         run: node packages/cli/bin/oont.js trace --strict ontology
+      # 3a91ff4 is the first commit with Ontology:/Requirements: trailers.
+      - name: Ontology first (commit trailers)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node packages/cli/bin/oont.js commits "$BASE_SHA..$HEAD_SHA" --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4
       - run: npm run package
       - name: Upload VSIX for review
         uses: actions/upload-artifact@v4

@@ -12,3 +12,4 @@ export * from "./export/agentTools";
 export * from "./export/contextSummary";
 export * from "./export/turtle";
 export * from "./trace";
+export * from "./commits";

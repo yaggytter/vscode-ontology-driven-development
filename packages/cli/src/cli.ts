@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
-import { parseArgs, type ParseArgsConfig } from "node:util";
+import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, reportFormat, UsageError } from "./args";
+import { commitsCommand } from "./commits";
 import {
   agentToolsJson,
   buildContextSummary,
@@ -26,13 +27,11 @@ export interface CliIo {
   stderr(text: string): void;
 }
 
-const EXIT_OK = 0;
-const EXIT_FAILED = 1;
-const EXIT_USAGE = 2;
-
 const USAGE = `Usage:
   oont validate <path>... [--format text|json] [--strict]
   oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+  oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
+                [--format text|json]
   oont export tools   <file> [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
@@ -48,6 +47,11 @@ trace     Checks that every path in x-implementedBy and x-tests exists under
           action type is a warning; a missing, absolute or outside path is an
           error. Files and directories are found as validate finds them, and
           the exit codes are the same.
+commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
+          skipped). A commit that changes a --code path needs an Ontology:
+          trailer: "none", or elements (actionTypes.x, ...) that were in
+          --ontology before the commit, plus Requirements: with IDs from its
+          registry. Exit code 1 for any problem, 2 for Git or usage problems.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
           Nothing is written when the file has errors.
@@ -59,9 +63,6 @@ const defaultIo: CliIo = {
   stderr: (text) => process.stderr.write(text),
 };
 
-/** Raised for problems that end the run with exit code 2. */
-class UsageError extends Error {}
-
 export async function main(argv: readonly string[], io: CliIo = defaultIo): Promise<number> {
   try {
     const [command, ...rest] = argv;
@@ -70,6 +71,8 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo): Prom
         return validateCommand(rest, io);
       case "trace":
         return traceCommand(rest, io);
+      case "commits":
+        return commitsCommand(rest, io);
       case "export":
         return await exportCommand(rest, io);
       case "--help":
@@ -100,14 +103,6 @@ function packageVersion(): string {
   return manifest.version;
 }
 
-function parse(args: readonly string[], options: NonNullable<ParseArgsConfig["options"]>) {
-  try {
-    return parseArgs({ args: [...args], options, allowPositionals: true, strict: true });
-  } catch (error) {
-    throw new UsageError(error instanceof Error ? error.message : String(error));
-  }
-}
-
 // ---------------------------------------------------------------- validate
 
 interface CheckedFile {
@@ -121,13 +116,6 @@ const REPORT_OPTIONS = {
   format: { type: "string", default: "text" },
   strict: { type: "boolean", default: false },
 } as const;
-
-function reportFormat(value: unknown): "text" | "json" {
-  if (value !== "text" && value !== "json") {
-    throw new UsageError(`Unknown format "${String(value)}". Use text or json.`);
-  }
-  return value;
-}
 
 /** The Object Ontology files named or found under the positional paths (exit code 2 when there are none). */
 function filesToCheck(command: string, positionals: readonly string[], io: CliIo): string[] {
@@ -231,10 +219,6 @@ function position(text: string, offset: number): { line: number; column: number 
     }
   }
   return { line, column: offset - lineStart + 1 };
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {
