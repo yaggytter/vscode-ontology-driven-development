@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectFormatFromExtension, detectFormatFromLanguageId, parseOntology } from "./parse";
 
 describe("format detection", () => {
-  it("maps known extensions to formats", () => {
+  it("REQ-005 openPreview, REQ-030 runSparqlQuery: recognizes ontology files by extension and rejects unknown ones", () => {
     expect(detectFormatFromExtension("foo.ttl")).toBe("turtle");
     expect(detectFormatFromExtension("foo.owl")).toBe("rdfxml");
     expect(detectFormatFromExtension("foo.rdf")).toBe("rdfxml");
@@ -11,7 +11,7 @@ describe("format detection", () => {
     expect(detectFormatFromExtension("foo.unknown")).toBeUndefined();
   });
 
-  it("maps language ids to formats", () => {
+  it("REQ-005 openPreview, REQ-030 runSparqlQuery: recognizes ontology language ids and rejects plaintext", () => {
     expect(detectFormatFromLanguageId("turtle")).toBe("turtle");
     expect(detectFormatFromLanguageId("plaintext")).toBeUndefined();
   });

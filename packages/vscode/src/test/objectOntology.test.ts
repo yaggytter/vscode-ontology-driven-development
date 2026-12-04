@@ -108,6 +108,22 @@ suite("Ontology-Driven Development — Object Ontology", () => {
     assert.strictEqual(truck?.properties.find((p) => p.apiName === "capacity")?.type, "double");
   });
 
+  test("REQ-023 convertForEditing: converts Object Ontology JSON to a new untitled YAML document", async () => {
+    const doc = await vscode.workspace.openTextDocument({ language: "json", content: '{"objectOntology": 1, "name": "Converted JSON"}' });
+    await vscode.commands.executeCommand("ontologyDrivenDevelopment.convertObjectOntologyToYaml", doc.uri);
+    const converted = await waitFor(() =>
+      vscode.workspace.textDocuments.find((d) => d.isUntitled && d.languageId === "yaml" && d.getText().includes("name: Converted JSON")),
+    );
+    assert.ok(converted, "expected an untitled YAML document");
+  });
+
+  test("REQ-023 convertForEditing: refuses Object Ontology JSON that does not parse", async () => {
+    const doc = await vscode.workspace.openTextDocument({ language: "json", content: '{"objectOntology": 1, "name": "Broken JSON",' });
+    const before = vscode.workspace.textDocuments.filter((d) => d.isUntitled && d.languageId === "yaml").length;
+    await vscode.commands.executeCommand("ontologyDrivenDevelopment.convertObjectOntologyToYaml", doc.uri);
+    assert.strictEqual(vscode.workspace.textDocuments.filter((d) => d.isUntitled && d.languageId === "yaml").length, before);
+  });
+
   test("exports agent tools as an untitled JSON document", async () => {
     const uri = vscode.Uri.file(path.join(SAMPLES_DIR, "cafe-orders.oont.yaml"));
     await vscode.commands.executeCommand("ontologyDrivenDevelopment.exportAgentTools", uri);

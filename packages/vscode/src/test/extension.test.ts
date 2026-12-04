@@ -273,3 +273,45 @@ suite("Ontology-Driven Development — extension host smoke tests", () => {
     assert.ok(!doc.getText().includes("calories"), "no trace of the deleted property's declaration should remain");
   });
 });
+
+/** Untitled documents of a language, to see whether a conversion opened a new one. */
+function untitledCount(languageId: string): number {
+  return vscode.workspace.textDocuments.filter((d) => d.isUntitled && d.languageId === languageId).length;
+}
+
+async function convertToTurtle(doc: vscode.TextDocument): Promise<number> {
+  await vscode.window.showTextDocument(doc);
+  const before = untitledCount("turtle");
+  await vscode.commands.executeCommand("ontologyDrivenDevelopment.convertToTurtle");
+  return untitledCount("turtle") - before;
+}
+
+suite("convertForEditing — RDF to Turtle", () => {
+  test("REQ-023 convertForEditing: converts parseable RDF/XML with triples to a new untitled Turtle document", async () => {
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(SAMPLES_DIR, "community-event.rdf")));
+    const original = doc.getText();
+    assert.strictEqual(await convertToTurtle(doc), 1);
+    assert.strictEqual(doc.getText(), original, "the original file must not change");
+  });
+
+  test("REQ-023 convertForEditing: refuses a document that is already editable from the diagram (Turtle)", async () => {
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(SAMPLES_DIR, "neighborhood-garden.ttl")));
+    assert.strictEqual(await convertToTurtle(doc), 0);
+  });
+
+  test("REQ-023 convertForEditing: refuses RDF/XML that does not parse", async () => {
+    // Control: the same kind of untitled RDF/XML document converts when it parses.
+    const valid = await vscode.workspace.openTextDocument({
+      language: "rdfxml",
+      content: '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:ex="http://example.org/"><rdf:Description rdf:about="http://example.org/a"><ex:p>x</ex:p></rdf:Description></rdf:RDF>',
+    });
+    assert.strictEqual(await convertToTurtle(valid), 1);
+    const doc = await vscode.workspace.openTextDocument({ language: "rdfxml", content: '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description' });
+    assert.strictEqual(await convertToTurtle(doc), 0);
+  });
+
+  test("REQ-023 convertForEditing: refuses RDF/XML without triples", async () => {
+    const doc = await vscode.workspace.openTextDocument({ language: "rdfxml", content: '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF>' });
+    assert.strictEqual(await convertToTurtle(doc), 0);
+  });
+});

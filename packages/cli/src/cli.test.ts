@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -134,8 +134,20 @@ describe("oont validate (A7)", () => {
     });
   });
 
-  it("accepts a file without the .oont name when it starts with objectOntology", async () => {
+  it("REQ-050, REQ-051 validateOntologies: accepts a named file without the .oont name when it starts with objectOntology", async () => {
     expect((await runAsync(["validate", "marker.yaml"])).code).toBe(0);
+  });
+
+  it("REQ-050, REQ-051 validateOntologies: exits 2 for a named file that is neither *.oont.* nor starts with objectOntology", async () => {
+    const result = await runAsync(["validate", "plain.yaml"]);
+    expect(result.code).toBe(2);
+    expect(result.err).toContain("plain.yaml is not an Object Ontology file");
+  });
+
+  it("REQ-051 validateOntologies: exits 2 when a path does not exist, even next to one that does", async () => {
+    const result = await runAsync(["validate", "clean.oont.yaml", "missing.oont.yaml"]);
+    expect(result.code).toBe(2);
+    expect(result.err).toContain("Cannot read missing.oont.yaml: no such file or directory.");
   });
 
   it("exits 2 for usage errors, unreadable paths, non-ontology files and empty directories", async () => {
@@ -205,6 +217,15 @@ describe("oont export (A8)", () => {
     expect(result.code).toBe(0);
     expect(result.out).toBe(agentToolsJson(parseObjectOntology(WARNING_ONLY).ontology!));
     expect(result.err).toContain("[requirement-unreferenced]");
+  });
+
+  it("REQ-040, REQ-041, REQ-042, REQ-051 exportOntology: exits 2 and writes nothing for a file that is not an Object Ontology", async () => {
+    for (const kind of ["tools", "summary", "turtle"]) {
+      const result = await runAsync(["export", kind, "plain.yaml", "-o", "never.out"]);
+      expect(result.code, kind).toBe(2);
+      expect(result.err, kind).toContain("plain.yaml is not an Object Ontology file");
+      expect(existsSync(join(dir, "never.out")), kind).toBe(false);
+    }
   });
 
   it("exits 2 for a missing kind, an unknown kind or a missing file", async () => {

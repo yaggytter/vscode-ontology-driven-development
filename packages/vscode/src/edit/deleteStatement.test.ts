@@ -102,7 +102,7 @@ describe("expectOnlySubjectRemoved — the last line of defense against an over-
     expect(result.ok).toBe(true);
   });
 
-  it("FAILS when the after-quads are also missing an unrelated neighbor's triple — an over-wide span must be caught here", async () => {
+  it("REQ-020 editFromDiagram: FAILS when the after-quads are also missing an unrelated neighbor's triple — an over-wide span must be caught here", async () => {
     const before = await parseOntology(
       `@prefix : <http://ex.org/onto#> .\n:calories a <http://x/DatatypeProperty> .\n:Pizza a <http://x/Class> .\n`,
       "turtle",
@@ -115,7 +115,7 @@ describe("expectOnlySubjectRemoved — the last line of defense against an over-
     expect(result.ok).toBe(false);
   });
 
-  it("FAILS when the target subject is still present", async () => {
+  it("REQ-020 editFromDiagram: FAILS when the target subject is still present", async () => {
     const before = await parseOntology(`@prefix : <http://ex.org/onto#> .\n:calories a <http://x/DatatypeProperty> .\n`, "turtle", BASE);
     const result = expectOnlySubjectRemoved(before.quads, TARGET)(before.quads);
     expect(result.ok).toBe(false);
@@ -147,7 +147,7 @@ describe("findExternalReferences", () => {
     expect(refs[0]).toMatchObject({ subjectIri: "http://ex.org/onto#pizza", predicateIri: "http://ex.org/onto#hasTopping" });
   });
 
-  it("finds a triple that references the target IRI as an object (e.g. owl:inverseOf)", async () => {
+  it("REQ-021 editFromDiagram: finds a triple that references the target IRI as an object (e.g. owl:inverseOf)", async () => {
     const doc =
       `@prefix : <http://ex.org/onto#> .\n` +
       `@prefix owl: <http://www.w3.org/2002/07/owl#> .\n` +
@@ -169,7 +169,7 @@ describe("findExternalReferences", () => {
     expect(refs).toEqual([]);
   });
 
-  it("returns an empty list when nothing references the target IRI", async () => {
+  it("REQ-021 editFromDiagram: returns an empty list when nothing references the target IRI", async () => {
     const doc = `@prefix : <http://ex.org/onto#> .\n:Pizza a owl:Class .\n`;
     const { quads } = await parseOntology(doc, "turtle", BASE);
     expect(findExternalReferences(quads, "http://ex.org/onto#hasTopping")).toEqual([]);
