@@ -410,7 +410,7 @@ actionTypes:
     requirements: [REQ-040, REQ-041, REQ-042, REQ-043, NFR-001]
     x-command: [ontologyDrivenDevelopment.exportAgentTools, ontologyDrivenDevelopment.exportContextSummary, ontologyDrivenDevelopment.exportObjectOntologyTurtle]
     x-cli: "oont export tools|summary|turtle <file> [-o <out>]"
-    x-implementedBy: [packages/core/src/export, packages/vscode/src/objectOntology/commands.ts, packages/cli/src/cli.ts]
+    x-implementedBy: [packages/core/src/export, packages/vscode/src/objectOntology/commands.ts, packages/cli/src/cli.ts, packages/cli/src/files.ts]
     x-tests: [packages/core/src/export/export.test.ts, packages/vscode/src/objectOntology/exportTurtleRoundTrip.test.ts, packages/cli/src/cli.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -488,7 +488,7 @@ actionTypes:
     description: oont commits。Git のコミット範囲の各コミット（マージを除く）について、Ontology と Requirements のトレーラーを検査する。--code のパスを変えるコミットにはトレーラーが必要で、書いた要素は1つ前のコミットの時点の --ontology にあること。コードを変えないコミットは、トレーラーがあれば、そのコミット自身の時点で確かめる。要素を書いたら Requirements も必要で、その ID は同じ時点の要件台帳にあること。ローカルの git だけを使い、ネットワークに接続しない。
     requirements: [REQ-053, REQ-051, NFR-001]
     x-cli: "oont commits <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]"
-    x-implementedBy: [packages/core/src/commits.ts, packages/cli/src/commits.ts, packages/cli/src/cli.ts]
+    x-implementedBy: [packages/core/src/commits.ts, packages/cli/src/commits.ts, packages/cli/src/git.ts, packages/cli/src/cli.ts]
     x-tests: [packages/core/src/commits.test.ts, packages/cli/src/commits.test.ts]
     parameters:
       range: { type: string, required: true, description: git rev-list に渡すコミット範囲。 }
