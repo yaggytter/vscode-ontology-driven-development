@@ -1,0 +1,141 @@
+# 要件一覧（Ontology-Driven Development 拡張機能と `oont` CLI）
+
+このリポジトリ自身をオントロジー駆動開発で進めるための要件一覧です。オントロジー [`odd-extension.oont.yaml`](odd-extension.oont.yaml) の `requirements:` 台帳と同じ ID を使います。台帳には見出しだけを書き、本文と受け入れ条件はここに書きます。
+
+- 利用者向けの詳しい仕様は `docs/` にあります。各要件の「出典」がその場所です。
+- このディレクトリは開発用で、VSIX には同梱しません（`docs/` に置かないのはそのためです）。
+- 要件を足したら、同じ PR でオントロジーの要素から参照してください。CI は `oont validate --strict` で検証するので、参照されていない要件があると失敗します。
+
+## 読み込みと診断
+
+### REQ-001 Object Ontology のファイルを認識して読み込む
+`*.oont.yaml`、`*.oont.yml`、`*.oont.json` を Object Ontology として読み込む。名前が違っても、無題の文書で最初のキーが `objectOntology` なら認識する。ふつうの `.yaml`・`.json` は対象にしない。
+出典：`docs/ja/reference/object-ontology-format.md`（ファイル）
+
+### REQ-002 Object Ontology の誤りを入力中に「問題」パネルへ出す
+参照切れ、未知のフィールド、サンプルオブジェクトの主キー重複などを、文書を開いたときと編集したときに診断する。未知のフィールドがあっても読み込みは続ける。
+出典：`docs/ja/reference/object-ontology-format.md`
+
+### REQ-003 要件台帳と要件参照を検査する
+台帳にない ID の参照はエラー、どこからも参照されない要件は警告にする。要件の診断にはコード（`requirement-undefined` など）を付ける。
+出典：`docs/ja/reference/object-ontology-format.md`（要件の診断）
+
+### REQ-004 `x-` 拡張フィールドを壊さない
+`x-` で始まるキーは診断せず、図から編集しても消さず、要約・ツール定義・RDF には出力しない。
+出典：`docs/ja/reference/object-ontology-format.md`（`x-` 拡張フィールド）
+
+### REQ-005 Semantic Web の形式を読み込む
+Turtle、TriG、N-Triples、Notation3、RDF/XML（OWL/XML）、JSON-LD を読み込み、図で表示できるようにする。
+出典：`docs/ja/reference/format-support.md`
+
+### REQ-006 Turtle のテキスト編集を補助する
+Turtle でアウトライン、ホバー、補完、シンボルの名前変更（F2）を提供する。
+出典：`README.ja.md`（安全に編集する）
+
+## 図
+
+### REQ-010 オントロジーを図でプレビューする
+スキーマビューとトリプルビューを切り替えられ、自動レイアウトに `fcose` と `dagre` を選べる。1つの文書に開くパネルは1つで、すでに開いていれば前面に出す。ソースを編集すると、設定した待機時間のあとに図が更新される。
+出典：`README.ja.md`（探索する、設定）
+
+### REQ-011 Inspector に要素の詳細と要件を表示する
+選んだ要素のプロパティ、リンク、説明、実現する要件を表示する。広い画面では横に、狭いエディタグループではシートとして表示する。
+出典：`README.ja.md`（図の使いやすさ）
+
+### REQ-012 アクションパネルにアクション型の定義を表示する
+パラメーター、変更内容、拒否条件（validation）、副作用、要件を表示し、関係する型を図で強調する。
+出典：`README.ja.md`（Object Ontology の概要）
+
+### REQ-013 ノードの配置を保存・復元し、JSON で書き出す
+ドラッグした位置を文書とビューごとに保存し、開き直したときに復元する。配置はオントロジーのファイルに書かない。保存済みのレイアウトは JSON で書き出せる。
+出典：`README.ja.md`（探索する）
+
+### REQ-014 図を PNG で書き出す
+出典：`README.ja.md`（探索する）
+
+## 図からの編集と変換
+
+### REQ-020 図からの編集は検証してから反映する
+変更候補をメモリ上で作り、再パースし、意図した変更だけが起きていることを確かめてからソースに反映する。どこかで失敗したら、元の文書は変えない。
+出典：`CONTRIBUTING.ja.md`（変更の進め方 3）、`README.ja.md`（安全に編集する）
+
+### REQ-021 Turtle を図から編集できる
+クラスと関係の作成、プロパティの追加と型の変更、ラベルと説明の編集、宣言の削除ができる（名前の変更はテキスト側の F2 で行う。REQ-006）。ほかの文から参照されている宣言を削除するときは、利用者に確認する。
+出典：`docs/ja/learn/tutorial-2-editing-from-diagram.md`
+
+### REQ-022 Object Ontology（YAML）を図から編集できる
+オブジェクト型とリンク型の作成、プロパティの追加と型の変更、表示名と説明の編集、要素の削除ができる。YAML の該当箇所だけを書き換え、コメントを残す。
+出典：`README.ja.md`（Object Ontology の概要）
+
+### REQ-023 図から編集できない形式は、新しい文書に変換してから編集する
+Turtle 以外の Semantic Web 形式は Turtle に、Object Ontology の JSON は YAML に変換する。変換結果は新しい無題の文書として開き、元のファイルは上書きしない。
+出典：`docs/ja/learn/tutorial-3-importing-owl.md`、`docs/ja/reference/format-support.md`
+
+## SPARQL
+
+### REQ-030 開いているオントロジーに SPARQL 1.1 を実行する
+SELECT、ASK、CONSTRUCT、DESCRIBE を実行し、結果をテキストで表示する。Object Ontology では RDF に変換したモデルに対して実行する。
+出典：`docs/ja/learn/tutorial-4-sparql.md`
+
+### REQ-031 SPARQL の結果を図に反映する
+一致したものの強調（ハイライト）、一致しないものの淡色化（絞り込み）、反映しない、の3つから選べる。
+出典：`README.ja.md`（SPARQLで検索する）
+
+### REQ-032 SPARQL のサンプルクエリを用意する
+Semantic Web 用と Object Ontology 用に、選んで実行するだけで試せるクエリを用意する。
+出典：`README.ja.md`（SPARQLで検索する）
+
+## エクスポート
+
+### REQ-040 アクション型を AI エージェント用のツール定義として書き出す
+JSON Schema 形式（MCP や function calling で使う形）で書き出す。要件 ID はツール定義に含めない。
+出典：`docs/ja/ai/tutorial-6-object-ontology-ai-agents.md`
+
+### REQ-041 LLM のコンテキストに入れる要約を書き出す
+Markdown の要約。要件台帳があるときは `## Requirements` 節を付ける。
+出典：`docs/ja/ai/tutorial-6-object-ontology-ai-agents.md`
+
+### REQ-042 Object Ontology を Turtle（OWL）として書き出す
+出典：`docs/ja/reference/cli.md`
+
+### REQ-043 拡張機能と CLI のエクスポート結果を一致させる
+同じ入力からは、拡張機能のコマンドと `oont export` がまったく同じ内容を出す。両方とも `packages/core` の同じ関数を使う。
+出典：`docs/ja/reference/cli.md`
+
+## CLI
+
+### REQ-050 `oont validate` でファイルとディレクトリをまとめて検証する
+ディレクトリは再帰的に探して `*.oont.*` を検証する（`node_modules` とドットで始まるディレクトリは除く）。出力は text と json を選べ、`--strict` では警告も失敗にする。診断は拡張機能と同じ。
+出典：`docs/ja/reference/cli.md`
+
+### REQ-051 `oont` の終了コードを 0・1・2 に分ける
+エラーなしは 0、エラーあり（`--strict` なら警告も）は 1、使い方やファイルの問題は 2。Object Ontology でないファイルを直接指定したときも 2。
+出典：`docs/ja/reference/cli.md`
+
+## サンプル
+
+### REQ-060 サンプルオントロジーから始められる
+コマンドからサンプルを選ぶと、無題の文書として開く。保存しなくても図と診断が使える。
+出典：`docs/ja/getting-started.md`
+
+## 横断的な要件
+
+### NFR-001 ローカルで処理し、外部に送らない
+拡張機能も CLI も、オントロジーの内容や利用状況を外部に送らない。テレメトリ、広告、アカウント機能、独自のネットワークサービスを持たない。SPARQL もエクスポートも LLM やネットワークを呼ばない。
+出典：`PRIVACY.ja.md`
+
+### NFR-002 UI と文書を英語と日本語で提供する
+マニフェストの文言は `package.nls.json`・`package.nls.ja.json`、実行時の文言は `l10n/` の2ファイル、文書は `docs/en`・`docs/ja` と `*.ja.md` で対にする。
+出典：`CONTRIBUTING.ja.md`（変更の進め方 5）
+
+### NFR-003 テーマ、キーボード、狭い幅で使える
+ライト・ダーク・ハイコントラストのテーマ、キーボード操作、幅の狭いエディタグループで使える UI にする。
+出典：`CONTRIBUTING.ja.md`（変更の進め方 4）
+
+## 確認事項
+
+答えが出ていない問いです。答えが出たら、オントロジーか要件に反映して、ここから消します。
+
+- **Q-001** SPARQL Update（INSERT/DELETE）を送ったときの挙動を仕様にするか。現状はパース済みのトリプルに対して実行するだけで、ソースは変わらない。拒否して明示的なエラーにすべきか。（関係：REQ-030、`runSparqlQuery`）
+- **Q-002** ノード配置の保存先として、`workspaceState` 以外（サイドカー JSON など）を用意するか。`layoutStore.ts` のコメントに予定として残っている。（関係：REQ-013、`DiagramLayout`）
+- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。たとえば各アクション型の `x-tests` に書いたテストファイルが存在するかを CI で確かめる。（関係：CLAUDE.md の運用）
