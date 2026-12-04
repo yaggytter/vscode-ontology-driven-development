@@ -72,6 +72,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | ファイルやディレクトリをまとめて検証します。終了コードは、エラーなしが 0、エラーあり（`--strict` なら警告も）が 1、使い方やファイルの問題が 2 です。 |
 | `oont trace <path>... [--root <dir>] [--strict]` | すべてのアクション型に `x-implementedBy` と `x-tests` があり、そのパスが実在するかを確かめます。終了コードは validate と同じです。 |
+| `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | コードを変えたコミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあり、`Requirements:` の ID が要件台帳にあるかを確かめます。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |
 
 CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm には `@yaggytter/object-ontology-cli` として公開する予定です。それまでは、このリポジトリをクローンして実行してください。

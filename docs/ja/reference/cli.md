@@ -27,6 +27,7 @@ alias oont="node $PWD/packages/cli/bin/oont.js"
 ```text
 oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
@@ -38,6 +39,7 @@ oont --version
 | --- | --- |
 | `validate` | ファイルやディレクトリを検証し、診断を表示します。 |
 | `trace` | `x-implementedBy` と `x-tests` のパスが存在するかを確かめます。 |
+| `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
 | `export tools` | アクション型を AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
@@ -195,6 +197,44 @@ ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "s
 
 JSON のレポートには、`files[].problems[]` として `severity`、`element`、`field`、`path`（1つのパスについての問題のとき）、`message` が並び、最後の `summary` に `files`、`errors`、`warnings` が入ります。
 
+## `oont commits`
+
+オントロジーが、それを実装するコードより先にコミットされたかを確かめます。使うのは、オントロジー駆動開発でコミットに付ける `Ontology:` と `Requirements:` のトレーラーです。
+
+```sh
+oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
+```
+
+| オプション | 既定 | 意味 |
+| --- | --- | --- |
+| `<range>` | （必須） | 検査するコミット。`git rev-list` と同じ書き方で、たとえば `origin/main..HEAD`。マージコミットは対象外です。 |
+| `--ontology <file>` | （必須） | リポジトリ内のオントロジーのファイル。作業ツリーではなく、各コミットの時点の内容を Git から読みます。 |
+| `--code <path>` | （必須） | コードとみなすファイルかディレクトリ。複数あるときは繰り返します。 |
+| `--since <commit>` | | このコミットより前は検査しません。トレーラーを付け始める前の履歴のために使います。 |
+| `--format text` | ○ | 問題を1件1行で出し、最後に集計を1行出します。 |
+| `--format json` | | JSON のレポートを標準出力に書きます。 |
+
+パスはカレントディレクトリからの相対パスで、カレントディレクトリは Git リポジトリの中にある必要があります。`oont commits` はローカルの `git` を呼ぶだけで、fetch はしません。CI では履歴全体をチェックアウトしてください（GitHub Actions では `fetch-depth: 0`）。
+
+### 検査すること
+
+`--code` のパスを変えるコミットには、`Ontology:` トレーラーが必要です。
+
+- `Ontology: none` は、挙動を変えないコミット（リファクタリング、テスト、依存の更新）であることを示します。`none` の後ろに理由を書いてかまいません。例：`Ontology: none (refactoring)`。
+- それ以外は、要素を `<section>.<apiName>` の形でカンマ区切りに書きます。section は `objectTypes`、`interfaces`、`linkTypes`、`actionTypes` のどれかです。どの要素も、**1つ前のコミットの時点の**オントロジーにある必要があります。つまり、オントロジーの変更は前のコミットに入れておきます。同じコミットで足した要素は、そう分かるメッセージで報告します。
+- 要素を書いたコミットには `Requirements:` トレーラーが必要で、どの ID も同じ時点のオントロジーの `requirements:` 台帳にある必要があります。
+
+コードを変えないコミットにはトレーラーは要りません。トレーラーがあれば、そのコミット自身の時点のオントロジーで要素と ID を確かめます。
+
+```text
+$ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
+3f2a9c1 feat: return items: error: Ontology: actionTypes.returnItem was added in this commit; commit the ontology change before the code.
+8b0d4e7 fix: borrow: error: Changes code but has no Ontology: trailer. Use Ontology: none for a change without behavior change.
+5 commits checked: 2 errors
+```
+
+問題はすべてエラーです。JSON のレポートには、`problems[]` として `sha`、`subject`、`message` が並び、`summary` に `commits` と `errors` が入ります。
+
 ## `oont export`
 
 ```sh
@@ -228,8 +268,8 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate` と `trace`：エラーがある（`--strict` のときはエラーか警告がある）。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。 |
+| 1 | `validate` と `trace`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`commits` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。
 
@@ -288,6 +328,12 @@ git diff --exit-code agent/tools.json
 
 ```sh
 oont trace --strict docs/ontology
+```
+
+プルリクエストでは、`oont commits` でオントロジーが先にコミットされたかを確かめます。`fetch-depth: 0` でチェックアウトしてから、次を実行します。
+
+```sh
+oont commits "$BASE_SHA..$HEAD_SHA" --ontology docs/ontology/room-booking.oont.yaml --code src
 ```
 
 結果を別のツールで読むときは `--format json` を使い、`summary.errors` と `summary.warnings` を見てください。

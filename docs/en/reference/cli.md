@@ -27,6 +27,7 @@ alias oont="node $PWD/packages/cli/bin/oont.js"
 ```text
 oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
@@ -38,6 +39,7 @@ oont --version
 | --- | --- |
 | `validate` | Checks one or more files or directories and prints the diagnostics. |
 | `trace` | Checks that the paths in `x-implementedBy` and `x-tests` exist. |
+| `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
 | `export tools` | Writes the action types as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
@@ -193,6 +195,44 @@ ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "s
 
 The JSON report lists `files[].problems[]` with `severity`, `element`, `field`, `path` (when the problem is about one path) and `message`, followed by `summary` with `files`, `errors` and `warnings`.
 
+## `oont commits`
+
+Checks that the ontology was committed before the code that implements it, using the `Ontology:` and `Requirements:` trailers that ontology-driven development puts on commits.
+
+```sh
+oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `<range>` | (required) | The commits to check, as `git rev-list` reads them, for example `origin/main..HEAD`. Merge commits are skipped. |
+| `--ontology <file>` | (required) | The ontology file in the repository. It is read from Git at each commit, not from the working tree. |
+| `--code <path>` | (required) | A file or directory that counts as code. Repeat it for several. |
+| `--since <commit>` | | Skip commits before this one, for history from before you added trailers. |
+| `--format text` | yes | One line per problem, then a summary line. |
+| `--format json` | | A JSON report on standard output. |
+
+Paths are relative to the current directory, which must be inside the Git repository. `oont commits` runs the local `git` and never fetches; in CI, check out the full history (`fetch-depth: 0` in GitHub Actions).
+
+### What is checked
+
+A commit that changes a `--code` path needs an `Ontology:` trailer:
+
+- `Ontology: none` says the commit does not change behavior (refactoring, tests, dependencies). Text after `none` is allowed, for example `Ontology: none (refactoring)`.
+- Otherwise, the trailer lists elements as `<section>.<apiName>`, separated by commas, where the section is `objectTypes`, `interfaces`, `linkTypes` or `actionTypes`. Each element must be in the ontology **of the parent commit**, so the ontology change has to be in an earlier commit. An element added in the same commit is reported as such.
+- A commit that names elements needs a `Requirements:` trailer, and each ID must be in the ontology's `requirements:` registry at the same point.
+
+A commit that changes no code needs no trailer. If it has one, its elements and IDs are checked against the ontology of that commit itself.
+
+```text
+$ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
+3f2a9c1 feat: return items: error: Ontology: actionTypes.returnItem was added in this commit; commit the ontology change before the code.
+8b0d4e7 fix: borrow: error: Changes code but has no Ontology: trailer. Use Ontology: none for a change without behavior change.
+5 commits checked: 2 errors
+```
+
+Every problem is an error. The JSON report has `problems[]` with `sha`, `subject` and `message`, and `summary` with `commits` and `errors`.
+
 ## `oont export`
 
 ```sh
@@ -226,8 +266,8 @@ A sample of the summary output is in [the ODD tutorial](../odd/tutorial-requirem
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate` and `trace`: there are errors (with `--strict`, errors or warnings). `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, or no Object Ontology files found in the given paths. |
+| 1 | `validate` and `trace`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `export`: the file has errors, so nothing was written. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, or (for `commits`) no Git repository, or a range or commit that Git cannot resolve. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error:
 
@@ -286,6 +326,12 @@ To check that every action type points to existing code and tests, add `oont tra
 
 ```sh
 oont trace --strict docs/ontology
+```
+
+On pull requests, `oont commits` checks that the ontology came first. Check out with `fetch-depth: 0`, then:
+
+```sh
+oont commits "$BASE_SHA..$HEAD_SHA" --ontology docs/ontology/room-booking.oont.yaml --code src
 ```
 
 For tools that read the results, use `--format json` and read `summary.errors` and `summary.warnings`.

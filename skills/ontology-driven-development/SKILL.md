@@ -42,6 +42,8 @@ Leave evidence that each implementation came from the ontology. A reviewer must 
    Requirements: REQ-001, REQ-002
    ```
 
+   Name elements as `<section>.<apiName>`, separated by commas. A commit that changes code without changing behavior (refactoring, tests, dependencies) says `Ontology: none`, optionally followed by the reason. The commits command checks these trailers: in a commit that changes code, every named element and requirement must already be in the ontology of the previous commit.
+
 5. **Trace report:** when you finish, put this table in the pull request description (or in your final report when there is no pull request).
 
    | Element | Requirements | Ontology commit | Implemented in | Tests |
@@ -62,6 +64,7 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | Requirements list (bodies, open questions) | `ontology/requirements.md` |
 | Check command | `oont validate --strict ontology` |
 | Trace command | `oont trace --strict ontology`, from the repository root |
+| Commits command | `oont commits origin/main..HEAD --ontology <ontology file> --code <code directories>` |
 | Test command | the project's usual test command |
 
 If the project has no ontology yet, follow [references/getting-started.md](references/getting-started.md) first.
@@ -111,6 +114,7 @@ Before reporting the work as done, confirm all of these:
 
 - [ ] The check command reports 0 errors and 0 warnings.
 - [ ] The trace command reports 0 errors and 0 warnings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist, so run it here, not in step 2. CI runs it on the latest commit of the pull request.
+- [ ] The commits command reports 0 errors for the commits of this work.
 - [ ] The project's tests pass.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
 - [ ] Answered open questions are removed, and new ones are recorded.

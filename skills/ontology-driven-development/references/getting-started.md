@@ -32,9 +32,13 @@ Add the checks to CI, so that an unreferenced requirement, a broken reference or
 ```yaml
 - run: oont validate --strict ontology
 - run: oont trace --strict ontology   # from the repository root; paths in x-implementedBy and x-tests
+# on pull requests, with actions/checkout fetch-depth: 0:
+- run: oont commits "$BASE_SHA..$HEAD_SHA" --ontology ontology/<project>.oont.yaml --code src
 ```
 
 Record `oont trace --strict ontology` as the trace command in the project settings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist. An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
+
+`oont commits` checks the `Ontology:` and `Requirements:` trailers of each commit in the pull request (see Evidence in SKILL.md). In an existing project, pass `--since <commit>` with the first commit that carries trailers, so that older history is not checked.
 ## 3. Write the first requirements
 
 **New project:** number the requirements the user gives you (`REQ-001`, …). Ask about anything that is vague, instead of filling the gaps yourself.

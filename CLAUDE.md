@@ -18,6 +18,7 @@
 | 要件一覧（本文と確認事項） | [`ontology/requirements.md`](ontology/requirements.md) |
 | 検査コマンド | `npm run ontology:check`（core と CLI をビルドしてから `oont validate --strict ontology skills`） |
 | トレースコマンド | `npm run ontology:trace`（ビルドしてから `oont trace --strict ontology`。すべてのアクション型に `x-implementedBy` と `x-tests` があり、パスが実在するかを確かめる。コードとテストができてから通るので、手順 4 と CI で実行する） |
+| コミットの検査コマンド | `npm run ontology:commits`（ビルドしてから `oont commits origin/main..HEAD --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4`。`packages/` を変えるコミットのトレーラーを確かめる。`3a91ff4` はトレーラーを付け始めたコミット） |
 | テストコマンド | `npm run verify`。拡張機能ホストの挙動を変えたら `npm run test:integration` も |
 | 追加の `x-` フィールド | `x-storage`（データの保存先） |
 | 言語 | オントロジーの表示名・説明と要件一覧は日本語 |
@@ -63,6 +64,7 @@
 npm ci                     # 依存を入れる
 npm run ontology:check     # core と CLI をビルドし、ontology/ と skills/ を --strict で検証する
 npm run ontology:trace     # core と CLI をビルドし、x-implementedBy と x-tests のパスを確かめる
+npm run ontology:commits   # core と CLI をビルドし、origin/main からのコミットのトレーラーを確かめる
 npm run verify             # lint、型検査、単体テスト、リリース前の検査
 npm run test:integration   # VS Code の拡張機能ホストでの結合テスト
 npm run package            # .vsix を作る
