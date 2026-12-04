@@ -33,6 +33,8 @@ jobs:
         run: |
           node packages/cli/bin/oont.js --version
           node packages/cli/bin/oont.js validate --strict packages/vscode/samples examples packages/core/fixtures ontology skills
+      - name: Ontology traceability (x-implementedBy and x-tests exist)
+        run: npm run ontology:trace
       - run: npm run package
       - name: Upload VSIX for review
         uses: actions/upload-artifact@v4

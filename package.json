@@ -14,7 +14,8 @@
     "test:integration": "npm run test:integration -w packages/vscode",
     "validate:release": "npm run validate:release -w packages/vscode",
     "verify": "npm run lint && npm run typecheck && npm test && npm run validate:release",
-    "ontology:check": "npm run build && node packages/cli/bin/oont.js validate --strict ontology skills",
+    "ontology:check": "npm run build && node packages/cli/bin/oont.js validate --strict ontology skills && npm run ontology:trace",
+    "ontology:trace": "node --test scripts/*.test.mjs && node scripts/check-ontology-trace.mjs ontology/odd-extension.oont.yaml",
     "package": "npm run package -w packages/vscode"
   },
   "devDependencies": {

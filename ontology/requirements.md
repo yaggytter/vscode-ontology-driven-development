@@ -138,4 +138,4 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 
 - **Q-001** SPARQL Update（INSERT/DELETE）を送ったときの挙動を仕様にするか。現状はパース済みのトリプルに対して実行するだけで、ソースは変わらない。拒否して明示的なエラーにすべきか。（関係：REQ-030、`runSparqlQuery`）
 - **Q-002** ノード配置の保存先として、`workspaceState` 以外（サイドカー JSON など）を用意するか。`layoutStore.ts` のコメントに予定として残っている。（関係：REQ-013、`DiagramLayout`）
-- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。たとえば各アクション型の `x-tests` に書いたテストファイルが存在するかを CI で確かめる。（関係：CLAUDE.md の運用）
+- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は `npm run ontology:trace` で CI に入れた。残りは、コミットのトレーラーとオントロジー先行の順序の検査、バリデーションごとのテストの有無の検査。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）
