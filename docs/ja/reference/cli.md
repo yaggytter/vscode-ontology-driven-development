@@ -27,7 +27,9 @@ alias oont="node $PWD/packages/cli/bin/oont.js"
 ```text
 oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
+oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
@@ -39,7 +41,9 @@ oont --version
 | --- | --- |
 | `validate` | ファイルやディレクトリを検証し、診断を表示します。 |
 | `trace` | `x-implementedBy` と `x-tests` のパスが存在するかを確かめます。 |
+| `coverage` | 各 validation の要件が、そのアクション名と一緒にアクションのテストに書かれているかを確かめます。 |
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
+| `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
 | `export tools` | アクション型を AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
@@ -197,6 +201,33 @@ ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "s
 
 JSON のレポートには、`files[].problems[]` として `severity`、`element`、`field`、`path`（1つのパスについての問題のとき）、`message` が並び、最後の `summary` に `files`、`errors`、`warnings` が入ります。
 
+## `oont coverage`
+
+アクション型の validation（拒否条件）ごとにテストがあるかを確かめます。アクション型の `x-tests` のファイルのどこかの行に、validation の要件 ID とアクション型の API 名が単語として一緒に書かれていれば、テストがあるとみなします。オントロジー駆動開発では、`REQ-002 borrowItem: rejects an item that is already lent` のようにテストに名前を付けます。
+
+```sh
+oont coverage --strict ontology
+```
+
+オプション（`--root`、`--format`、`--strict`）とファイルの探し方は `oont trace` と同じです。`x-tests` にディレクトリを書いたときは、その中を再帰的に探します。
+
+### 検査すること
+
+| 問題 | 重大度 |
+| --- | --- |
+| アクション型の `x-tests` のどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
+| validation に `requirements` がない。 | 警告 |
+
+`x-tests` がないアクション型と、存在しないパスは対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
+
+```text
+$ oont coverage ontology
+ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
+1 file checked: 0 errors, 1 warning
+```
+
+JSON のレポートの形は `oont trace` と同じです。各問題には `severity`、`element`、`validation`（何番目か）、`requirement`（あるとき）、`message` が入ります。
+
 ## `oont commits`
 
 オントロジーが、それを実装するコードより先にコミットされたかを確かめます。使うのは、オントロジー駆動開発でコミットに付ける `Ontology:` と `Requirements:` のトレーラーです。
@@ -235,6 +266,34 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 
 問題はすべてエラーです。JSON のレポートには、`problems[]` として `sha`、`subject`、`message` が並び、`summary` に `commits` と `errors` が入ります。
 
+## `oont review-context`
+
+変更をオントロジーに照らしてレビューするための材料（オントロジー駆動開発の AI レビュー）を書き出します。ローカルの `git` から作る決定論的な Markdown で、`oont` は LLM を呼びません。これをもとにエージェントか人がレビューします。
+
+```sh
+oont review-context origin/main..HEAD --ontology ontology/app.oont.yaml --code src -o review-context.md
+```
+
+| オプション | 既定 | 意味 |
+| --- | --- | --- |
+| `<base>..<head>` | （必須） | レビューする変更。両端が必要で、`...` は使えません。コミットの一覧からマージコミットは除きます。 |
+| `--ontology <file>` | （必須） | リポジトリ内のオントロジーのファイル。 |
+| `--code <path>` | オントロジー以外のすべてのファイル | コードの差分をこのファイルやディレクトリに絞ります。複数あれば繰り返します。 |
+| `--since <commit>` | | これより前のコミットを一覧に入れません。 |
+| `-o`、`--output <file>` | 標準出力 | Markdown をファイルに書きます。 |
+
+パスはカレントディレクトリからの相対パスで、カレントディレクトリは Git リポジトリの中にある必要があります。
+
+Markdown には次の節があります。
+
+1. **Commits**：各コミットの件名と、`Ontology:`・`Requirements:` トレーラー（ないときは `(missing)`）。
+2. **Ontology elements named in the commits**：名指しされた要素を、`<head>` の時点のオントロジーに書かれたとおりに（コメントと `x-` フィールドも含めて）引用したもの。
+3. **Requirements**：トレーラーと名指しされた要素の要件 ID と、そのタイトル。
+4. **Commits that claim no behavior change**：`Ontology: none` のコミット。
+5. **Ontology diff** と **Code diff**：`<base>` と `<head>` の差分。
+
+これを使ったレビューの手順は、エージェントスキルの[レビューガイド](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md)にあります。
+
 ## `oont export`
 
 ```sh
@@ -268,8 +327,8 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate` と `trace`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`commits` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。 |
+| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。
 
@@ -328,6 +387,12 @@ git diff --exit-code agent/tools.json
 
 ```sh
 oont trace --strict docs/ontology
+```
+
+すべての validation に、要件とアクションの名前を付けたテストがあるかを確かめるには、次を足します。
+
+```sh
+oont coverage --strict docs/ontology
 ```
 
 プルリクエストでは、`oont commits` でオントロジーが先にコミットされたかを確かめます。`fetch-depth: 0` でチェックアウトしてから、次を実行します。

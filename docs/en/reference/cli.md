@@ -27,7 +27,9 @@ alias oont="node $PWD/packages/cli/bin/oont.js"
 ```text
 oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
+oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
+oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
@@ -39,7 +41,9 @@ oont --version
 | --- | --- |
 | `validate` | Checks one or more files or directories and prints the diagnostics. |
 | `trace` | Checks that the paths in `x-implementedBy` and `x-tests` exist. |
+| `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
+| `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
 | `export tools` | Writes the action types as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
@@ -195,6 +199,33 @@ ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "s
 
 The JSON report lists `files[].problems[]` with `severity`, `element`, `field`, `path` (when the problem is about one path) and `message`, followed by `summary` with `files`, `errors` and `warnings`.
 
+## `oont coverage`
+
+Checks that each validation (rejection condition) of an action type has a test. A test counts when one line of a file in the action type's `x-tests` contains both the validation's requirement ID and the action type's API name, as whole words. Ontology-driven development names tests that way, for example `REQ-002 borrowItem: rejects an item that is already lent`.
+
+```sh
+oont coverage --strict ontology
+```
+
+The options (`--root`, `--format`, `--strict`) and the way files are found are the same as for `oont trace`. A directory in `x-tests` is searched recursively.
+
+### What is checked
+
+| Problem | Severity |
+| --- | --- |
+| No line of the action type's `x-tests` names a requirement of the validation together with the action type. One warning per requirement. | warning |
+| A validation has no `requirements`. | warning |
+
+Action types without `x-tests`, and paths that do not exist, are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
+
+```text
+$ oont coverage ontology
+ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
+1 file checked: 0 errors, 1 warning
+```
+
+The JSON report is shaped like the one of `oont trace`; each problem has `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`.
+
 ## `oont commits`
 
 Checks that the ontology was committed before the code that implements it, using the `Ontology:` and `Requirements:` trailers that ontology-driven development puts on commits.
@@ -233,6 +264,34 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 
 Every problem is an error. The JSON report has `problems[]` with `sha`, `subject` and `message`, and `summary` with `commits` and `errors`.
 
+## `oont review-context`
+
+Writes the material for reviewing a change against the ontology (the AI review of ontology-driven development). It is deterministic Markdown from the local `git`; `oont` does not call an LLM. An agent, or a person, reviews the change against it.
+
+```sh
+oont review-context origin/main..HEAD --ontology ontology/app.oont.yaml --code src -o review-context.md
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `<base>..<head>` | (required) | The change to review. Both ends are required; `...` is not accepted. Merge commits are left out of the commit list. |
+| `--ontology <file>` | (required) | The ontology file in the repository. |
+| `--code <path>` | every file except the ontology | Limit the code diff to these files or directories. Repeat it for several. |
+| `--since <commit>` | | Leave commits before this one out of the commit list. |
+| `-o`, `--output <file>` | standard output | Write the Markdown to a file. |
+
+Paths are relative to the current directory, which must be inside the Git repository.
+
+The Markdown has these sections:
+
+1. **Commits**: each commit with its subject and its `Ontology:` and `Requirements:` trailers (`(missing)` when there is none).
+2. **Ontology elements named in the commits**: each element as written in the ontology at `<head>`, comments and `x-` fields included.
+3. **Requirements**: the IDs from the trailers and from the named elements, with their titles.
+4. **Commits that claim no behavior change**: the `Ontology: none` commits.
+5. **Ontology diff** and **Code diff** between `<base>` and `<head>`.
+
+How to review with it is in the agent skill's [review guide](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md).
+
 ## `oont export`
 
 ```sh
@@ -266,8 +325,8 @@ A sample of the summary output is in [the ODD tutorial](../odd/tutorial-requirem
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate` and `trace`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, or (for `commits`) no Git repository, or a range or commit that Git cannot resolve. |
+| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `export`: the file has errors, so nothing was written. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, or (for `review-context`) a range that is not `<base>..<head>`. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error:
 
@@ -326,6 +385,12 @@ To check that every action type points to existing code and tests, add `oont tra
 
 ```sh
 oont trace --strict docs/ontology
+```
+
+To check that every validation has a test named after its requirement and action:
+
+```sh
+oont coverage --strict docs/ontology
 ```
 
 On pull requests, `oont commits` checks that the ontology came first. Check out with `fetch-depth: 0`, then:

@@ -359,21 +359,21 @@ Requirements: REQ-002</code></pre>
   <div class="chapter-head">
     <span class="chapter-num">4</span>
     <h2>CI/CD でオントロジーと突き合わせる</h2>
-    <p class="sub">原則を、ビルドを止めるゲートにする。<span class="tag now">今すぐ</span>は今のツールで動く。<span class="tag prop">提案</span>は小さなスクリプトを足す必要がある。</p>
+    <p class="sub">原則を、ビルドを止めるゲートにする。<span class="tag now">今すぐ</span>は今のツールで動く。G7 は、自分で動かすエージェントも必要。</p>
   </div>
   <figure class="figure panel">
     <div class="scroll">
-    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="プルリクエストからマージまでの7つのゲート。G1 オントロジーの検証、G2 トレーサビリティ、G3 オントロジーが先、G4 validation のテスト網羅、G5 生成物の同期、G6 テスト、G7 オントロジーに基づく AI レビュー。G1、G2、G3、G5、G6 は今のツールで動き、ほかは提案。">
+    <svg class="dia" viewBox="0 0 940 260" width="940" height="260" role="img" aria-label="プルリクエストからマージまでの7つのゲート。G1 オントロジーの検証、G2 トレーサビリティ、G3 オントロジーが先、G4 validation のテスト網羅、G5 生成物の同期、G6 テスト、G7 オントロジーに基づく AI レビュー。7つとも今のツールで動く。G7 はレビューをするエージェントも必要。">
       <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10z"/></marker></defs>
       <rect class="box" x="10" y="95" width="80" height="70" rx="8"/><text class="tb" x="36" y="136">PR</text>
       <path class="arrow" d="M92 130 L108 130" marker-end="url(#m5)"/>
       <rect class="box-ok" x="110" y="40" width="108" height="180" rx="8"/><text class="num" x="122" y="64">G1</text><text class="tb" x="122" y="90">オントロジー</text><text class="tb" x="122" y="110">の検証</text><text class="ts" x="122" y="138">oont validate</text><text class="ts" x="122" y="156">--strict</text><text class="ta" x="122" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">トレーサ</text><text class="tb" x="238" y="110">ビリティ</text><text class="ts" x="238" y="138">oont trace</text><text class="ts" x="238" y="156">--strict</text><text class="ta" x="238" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="342" y="40" width="108" height="180" rx="8"/><text class="num" x="354" y="64">G3</text><text class="tb" x="354" y="90">オントロジー</text><text class="tb" x="354" y="110">が先</text><text class="ts" x="354" y="138">oont commits</text><text class="ts" x="354" y="156">トレーラー</text><text class="ta" x="354" y="204" style="fill:var(--ok)">今すぐ</text>
-      <rect class="box-hl" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">validation</text><text class="tb" x="470" y="110">の網羅</text><text class="ts" x="470" y="138">要件ごとに</text><text class="ts" x="470" y="156">テストがある</text><text class="ta" x="470" y="204" style="fill:var(--hl)">提案</text>
+      <rect class="box-ok" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">validation</text><text class="tb" x="470" y="110">の網羅</text><text class="ts" x="470" y="138">oont coverage</text><text class="ts" x="470" y="156">--strict</text><text class="ta" x="470" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">生成物の</text><text class="tb" x="586" y="110">同期</text><text class="ts" x="586" y="138">oont export と</text><text class="ts" x="586" y="156">git diff</text><text class="ta" x="586" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="690" y="40" width="108" height="180" rx="8"/><text class="num" x="702" y="64">G6</text><text class="tb" x="702" y="90">テスト</text><text class="ts" x="702" y="138">プロジェクトの</text><text class="ts" x="702" y="156">テストコマンド</text><text class="ta" x="702" y="204" style="fill:var(--ok)">今すぐ</text>
-      <rect class="box-hl" x="806" y="40" width="124" height="180" rx="8"/><text class="num" x="818" y="64">G7</text><text class="tb" x="818" y="90">AI レビュー</text><text class="ts" x="818" y="116">オントロジーと</text><text class="ts" x="818" y="134">突き合わせる</text><text class="ts" x="818" y="158">（第5章）</text><text class="ta" x="818" y="204" style="fill:var(--hl)">提案</text>
+      <rect class="box-ok" x="806" y="40" width="124" height="180" rx="8"/><text class="num" x="818" y="64">G7</text><text class="tb" x="818" y="90">AI レビュー</text><text class="ts" x="818" y="116">oont review-</text><text class="ts" x="818" y="134">context と</text><text class="ts" x="818" y="158">エージェント</text><text class="ta" x="818" y="204" style="fill:var(--ok)">今すぐ</text>
       <path class="arrow" d="M218 130 L226 130"/><path class="arrow" d="M334 130 L342 130"/><path class="arrow" d="M450 130 L458 130"/><path class="arrow" d="M566 130 L574 130"/><path class="arrow" d="M682 130 L690 130"/><path class="arrow" d="M798 130 L806 130"/>
     </svg>
     </div>
@@ -387,17 +387,17 @@ Requirements: REQ-002</code></pre>
         <tr><td><strong>G1</strong> <span class="tag now">今すぐ</span></td><td>オントロジーの形が正しく、参照がすべて解決し、どの要件もいずれかの要素が実現している。</td><td><code>oont validate --strict ontology</code></td></tr>
         <tr><td><strong>G2</strong> <span class="tag now">今すぐ</span></td><td>どのアクション型にも実装とテストの場所が書かれ、そのファイルが実在する。</td><td>リポジトリのルートで <code>oont trace --strict ontology</code>。PR の最新のコミットで実行する（オントロジーのコミットは、あとのコミットで足すファイルを指すことがあるため）。</td></tr>
         <tr><td><strong>G3</strong> <span class="tag now">今すぐ</span></td><td>オントロジーが先だった。コードを変えたコミットの <code>Ontology:</code> トレーラーで名指しした要素が、<em>そのコミットより前に</em>オントロジーにあり、<code>Requirements:</code> の ID が要件台帳にある。</td><td><code>oont commits &lt;base&gt;..&lt;head&gt; --ontology ontology/app.oont.yaml --code src</code>。挙動を変えないコミットは <code>Ontology: none</code> と書く。トレーラーを付け始める前の履歴は <code>--since</code> で外す。</td></tr>
-        <tr><td><strong>G4</strong> <span class="tag prop">提案</span></td><td>validation が実現する要件が、少なくとも1つのテスト名に現れる。</td><td><code>yq</code> で validation の要件 ID を集め、テストファイルを検索する。</td></tr>
+        <tr><td><strong>G4</strong> <span class="tag now">今すぐ</span></td><td>validation が実現する要件が、そのアクションのテストに、アクション名と一緒に書かれている。</td><td><code>oont coverage --strict ontology</code>。テスト名は <code>REQ-002 borrowItem: rejects …</code> のように付ける。</td></tr>
         <tr><td><strong>G5</strong> <span class="tag now">今すぐ</span></td><td>リポジトリに置いたエージェント用のツール定義とコンテキスト要約が、オントロジーと一致している。</td><td><code>oont export tools</code> / <code>summary</code> のあと <code>git diff --exit-code</code>。</td></tr>
         <tr><td><strong>G6</strong> <span class="tag now">今すぐ</span></td><td>validation に書いた挙動が成り立っている。</td><td>プロジェクトのテストコマンド（テスト名に要件と要素を含める）。</td></tr>
-        <tr><td><strong>G7</strong> <span class="tag prop">提案</span></td><td>差分が、名指しした要素に書かれたとおりのことをし、書かれていないことをしていない。</td><td>オントロジーと差分を読む AI レビュー。第5章を参照。</td></tr>
+        <tr><td><strong>G7</strong> <span class="tag now">今すぐ</span></td><td>差分が、名指しした要素に書かれたとおりのことをし、書かれていないことをしていない。</td><td><code>oont review-context</code> で材料を作り、作者とは別のエージェントが、スキルの<a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md">レビュー手順</a>に従ってレビューする。第5章を参照。</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="stack">
     <h3>GitHub Actions の例</h3>
-    <p class="prose small muted">G1、G2、G3、G5 は <code>oont</code> CLI だけで動きます（G3 は履歴全体が要るので <code>fetch-depth: 0</code> にします）。G4 は <code>yq</code>（GitHub の Ubuntu ランナーに入っています）で書いた下書きで、<code>oont</code> には含まれていません。パスはプロジェクトに合わせてください。</p>
+    <p class="prose small muted">G1〜G5 は <code>oont</code> CLI だけで動きます（G3 と G7 は履歴全体が要るので <code>fetch-depth: 0</code> にします）。G7 のステップが作るのはレビューの材料だけです。エージェントにレビューさせる方法は環境によります（第5章を参照）。パスはプロジェクトに合わせてください。</p>
 <pre><code>name: ontology-gates
 on: pull_request
 jobs:
@@ -421,11 +421,8 @@ jobs:
           oont commits "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
             --ontology "$ONTOLOGY" --code src
 
-      - name: G4 validation coverage (proposal)
-        run: |
-          for id in $(yq '[.actionTypes[].validations[]?.requirements[]?] | unique | .[]' "$ONTOLOGY"); do
-            grep -rqs "$id" --include='*.test.*' src || { echo "No test names $id"; exit 1; }
-          done
+      - name: G4 validation coverage
+        run: oont coverage --strict ontology
 
       - name: G5 generated artifacts are in sync
         run: |
@@ -434,7 +431,13 @@ jobs:
           git diff --exit-code generated/
 
       - name: G6 tests
-        run: npm test</code></pre>
+        run: npm test
+
+      # G7: the material for the AI review; an agent reviews it (section 5)
+      - name: G7 review context
+        run: |
+          oont review-context "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
+            --ontology "$ONTOLOGY" --code src -o review-context.md</code></pre>
   </div>
   <div class="panel note stack small">
     <span class="tag prop">限界</span>
@@ -451,7 +454,7 @@ jobs:
   </div>
   <div class="prose stack">
     <p>コードレビューに手間がかかるのは、レビューする人が差分から意図を組み立て直さなければならないからです。ODD では、意図はすでに書かれて合意されています。それがオントロジーです。そこで、レビューを2つに分けます。<strong>「何を作るか」は人がレビューします</strong>。対象はオントロジーの差分で、業務の知識が必要なところです。<strong>「どう作ったか」は機械がレビューします</strong>。コードが合意したオントロジーと合っているかは、1つずつ確かめられるからです。</p>
-    <p><span class="tag prop">提案</span> この章の内容は、試してみるプラクティスの案です。今のツールの機能ではありません。</p>
+    <p><span class="tag prop">提案</span> レビューの材料（<code>oont review-context</code>）と、スキルのレビュー手順は今すぐ使えます。経路の振り分け、自動マージ、下の計測は、試してみるプラクティスの案です。</p>
   </div>
 
   <figure class="figure panel">
@@ -503,7 +506,7 @@ jobs:
     <div class="panel stack">
       <h3>オントロジーと突き合わせる AI レビュー</h3>
       <ul class="tight small">
-        <li><strong>根拠のある入力。</strong>レビューする AI には、オントロジーの要約（<code>oont export summary</code>）、差分、トレーラー、トレース表を渡します。「正しい」の基準はこれだけです。</li>
+        <li><strong>根拠のある入力。</strong>レビューする AI には、<code>oont review-context</code> の出力（コミット、トレーラー、名指しされた要素の定義、その要件、差分）と、オントロジーの要約（<code>oont export summary</code>）を渡します。「正しい」の基準はこれだけです。</li>
         <li><strong>狭い問い。</strong>名指しされた要素ごとに、パラメーター、ルール、validation、副作用が合っているか。どの要素にも書かれていない挙動はないか。<code>Ontology: none</code> の申告は本当か。</li>
         <li><strong>構造化され、根拠を示せる指摘。</strong>指摘には要素のパスと該当する行を書かせます。要素を挙げない指摘は捨てます。これでノイズの大半が消えます。</li>
         <li><strong>独立させ、検証する。</strong>コードを書いたエージェントとは別に動かします。ブロックする指摘は、別の実行で反証を試みてから確定させます。</li>
@@ -515,14 +518,15 @@ jobs:
   "verdict": "mismatch",
   "kind": "undeclared-behavior",
   "evidence": "src/lending/borrowItem.ts:42 sends an email; sideEffects lists only the return date notice",
-  "action": "add the side effect to the ontology, or remove it from the code" }</code></pre>
+  "action": "add the side effect to the ontology, or remove it from the code",
+  "blocking": true }</code></pre>
   <p class="cap">指摘の例。要素と行を挙げているので、人でもスクリプトでも確かめられる。</p>
 
   <div class="cols-2">
     <div class="panel stack">
       <h3>段階的に導入する</h3>
       <ol class="tight small">
-        <li><strong>シャドーモード。</strong>G4 と AI レビューを、コメントするだけで動かします。人のレビューと指摘を比べます。</li>
+        <li><strong>シャドーモード。</strong>AI レビューを、コメントするだけで動かします。人のレビューと指摘を比べます。</li>
         <li><strong>決定論的なゲートで止める。</strong>第0層を必須にします。</li>
         <li><strong>いちばん安全な経路から自動マージ。</strong>まず <code>Ontology: none</code> の変更、次に承認済みのオントロジーの差分の実装を自動にします。</li>
         <li><strong>人はオントロジーに残す。</strong>オントロジーの差分の人による承認は、必須のままにします。</li>

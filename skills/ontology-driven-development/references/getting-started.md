@@ -32,6 +32,7 @@ Add the checks to CI, so that an unreferenced requirement, a broken reference or
 ```yaml
 - run: oont validate --strict ontology
 - run: oont trace --strict ontology   # from the repository root; paths in x-implementedBy and x-tests
+- run: oont coverage --strict ontology   # each validation has a test named with its requirement and action
 # on pull requests, with actions/checkout fetch-depth: 0:
 - run: oont commits "$BASE_SHA..$HEAD_SHA" --ontology ontology/<project>.oont.yaml --code src
 ```

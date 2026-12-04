@@ -64,6 +64,7 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | Requirements list (bodies, open questions) | `ontology/requirements.md` |
 | Check command | `oont validate --strict ontology` |
 | Trace command | `oont trace --strict ontology`, from the repository root |
+| Coverage command | `oont coverage --strict ontology`, from the repository root |
 | Commits command | `oont commits origin/main..HEAD --ontology <ontology file> --code <code directories>` |
 | Test command | the project's usual test command |
 
@@ -114,12 +115,14 @@ Before reporting the work as done, confirm all of these:
 
 - [ ] The check command reports 0 errors and 0 warnings.
 - [ ] The trace command reports 0 errors and 0 warnings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist, so run it here, not in step 2. CI runs it on the latest commit of the pull request.
+- [ ] The coverage command reports 0 warnings: each validation has a test named with its requirement ID and action.
 - [ ] The commits command reports 0 errors for the commits of this work.
 - [ ] The project's tests pass.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
 - [ ] Answered open questions are removed, and new ones are recorded.
 - [ ] Every piece of evidence is in place: commit order, `x-implementedBy` and `x-tests`, `// Ontology:` comments, test names, commit trailers.
 - [ ] The trace report is written.
+- [ ] A separate agent (a fresh session or subagent, not the author) has reviewed the change against the ontology, following [references/ai-review.md](references/ai-review.md), and every blocking finding is resolved.
 
 ### When the ontology does not need to change
 
@@ -158,5 +161,5 @@ The format in short is in [references/object-ontology-cheatsheet.md](references/
 
 ## Tools
 
-- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... [--root <dir>] [--strict]` checks that every action type has `x-implementedBy` and `x-tests` and that their paths exist, relative to the repository root. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle.
+- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... [--root <dir>] [--strict]` checks that every action type has `x-implementedBy` and `x-tests` and that their paths exist, relative to the repository root. `oont coverage <path>... [--root <dir>] [--strict]` checks that each validation's requirement is named with its action in the action's tests. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle.
 - **VS Code extension "Ontology-Driven Development":** shows diagnostics while typing, a diagram for review with the business, an Inspector and an Actions panel showing each element's requirements, and local SPARQL. Example: a SPARQL query listing which actions modify a given type gives you the impact of a change.
