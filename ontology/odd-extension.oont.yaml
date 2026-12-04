@@ -225,7 +225,7 @@ actionTypes:
     requirements: [REQ-010, REQ-005]
     x-command: ontologyDrivenDevelopment.openPreview
     x-implementedBy: [packages/vscode/src/preview/previewPanel.ts]
-    x-tests: [packages/vscode/src/test/extension.test.ts, packages/vscode/src/test/objectOntology.test.ts]
+    x-tests: [packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/test/extension.test.ts, packages/vscode/src/test/objectOntology.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       previewId: { type: string, required: true }
@@ -315,6 +315,8 @@ actionTypes:
       - packages/vscode/src/edit/editComment.test.ts
       - packages/vscode/src/edit/editLiteral.test.ts
       - packages/vscode/src/edit/setPropertyType.test.ts
+      - packages/vscode/src/edit/verify.test.ts
+      - packages/vscode/src/util/languages.test.ts
       - packages/vscode/src/objectOntology/edit/operations.test.ts
       - packages/vscode/src/objectOntology/edit/extensionsPreserved.test.ts
     parameters:
@@ -381,10 +383,10 @@ actionTypes:
 
   runSparqlQuery:
     displayName: SPARQL を実行する
-    description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
+    description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。文書にパースエラーがあっても、読めた分のトリプルに対して実行する（Object Ontology が読めなければ空のモデル）。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
     requirements: [REQ-030, REQ-031, REQ-032, NFR-001]
     x-implementedBy: [packages/vscode/src/sparql/engine.ts, packages/vscode/src/preview/sparqlHandler.ts, packages/vscode/src/sparql/sampleQueries.ts, packages/vscode/src/objectOntology/sampleQueries.ts]
-    x-tests: [packages/vscode/src/sparql/engine.test.ts, packages/vscode/src/sparql/sampleQueries.test.ts, packages/vscode/src/sparql/resourceResolution.test.ts, packages/vscode/src/objectOntology/projection.test.ts]
+    x-tests: [packages/vscode/src/sparql/engine.test.ts, packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/sparql/sampleQueries.test.ts, packages/vscode/src/sparql/resourceResolution.test.ts, packages/vscode/src/objectOntology/projection.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       queryId: { type: string, required: true }
@@ -396,8 +398,9 @@ actionTypes:
         set: { queryId: $queryId, queryText: $queryText }
       - { op: createLink, linkType: queryDocument, from: queryId, to: document }
     validations:
-      - description: 文書がエラーなくパースできること（Object Ontology では RDF に変換できること）。
+      - description: 文書が、認識できるオントロジーの形式であること。
         requirements: [REQ-030]
+        expr: "document.format in ['turtle', 'trig', 'ntriples', 'notation3', 'rdfxml', 'jsonld', 'objectOntologyYaml', 'objectOntologyJson']"
     sideEffects:
       - graphMode に従い、一致したノードを強調するか、一致しないものを淡色化する。
 
