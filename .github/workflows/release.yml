@@ -51,12 +51,14 @@ jobs:
 
   # Publishes the CLI and its core library to npm, after the VSIX job has
   # passed npm run verify. The VSIX itself stays a draft for manual testing.
+  # Uses npm trusted publishing (OIDC): each package on npmjs.com trusts this
+  # workflow file, so no token is stored. npm adds provenance automatically.
   npm:
     needs: release
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing (OIDC) and provenance
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,6 +66,8 @@ jobs:
           node-version: 22
           cache: npm
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later; Node.js 22 ships npm 10.
+      - run: npm install -g npm@^11.5.1
       - run: npm ci
       - name: Verify package versions match the tag
         run: |
@@ -78,8 +82,6 @@ jobs:
             if (problems.length) throw new Error('Tag ' + tag + ': ' + problems.join(', '));
           "
       - name: Publish core, then the CLI (skips a version that is already on npm)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for workspace in packages/core packages/cli; do
             name=$(node -p "require('./$workspace/package.json').name")

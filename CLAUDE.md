@@ -58,7 +58,7 @@
 - **外部に送らない**。ネットワーク接続、テレメトリ、LLM の呼び出しを足さない（NFR-001）。
 - **英語と日本語**を対で直す。マニフェストは `packages/vscode/package.nls.json`・`package.nls.ja.json`、実行時の文言は `packages/vscode/l10n/` の2ファイル、文書は `docs/en`・`docs/ja` と `*.md`・`*.ja.md`（NFR-002）。
 - **UI** はライト・ダーク・ハイコントラスト、キーボード操作、狭い幅で確かめる（NFR-003）。
-- **リリース**：タグ `v<版>` を push すると、`release.yml` が VSIX の下書きリリースを作り、続けて `packages/core`、`packages/cli` の順に npm に公開する（シークレット `NPM_TOKEN`、provenance 付き）。3つの `package.json` の版と、CLI が依存する core の版をタグと揃える。npm に出したものは取り消しにくいので、手元で `npm publish` を実行しない。
+- **リリース**：タグ `v<版>` を push すると、`release.yml` が VSIX の下書きリリースを作り、続けて `packages/core`、`packages/cli` の順に npm に公開する（npm の Trusted Publishing でトークンを使わず、provenance 付き。npmjs.com の両パッケージに `release.yml` を Trusted Publisher として登録してある）。3つの `package.json` の版と、CLI が依存する core の版をタグと揃える。npm に出したものは取り消しにくいので、手元で `npm publish` を実行しない。
 - **置き場所**：`ontology/` と `skills/` は VSIX に入らない。`docs/` は丸ごと VSIX に入るので、開発用の文書を置かない。`packages/vscode/samples` と `examples/` はスナップショットテストの対象なので、ここにも置かない。
 
 ## コマンド
