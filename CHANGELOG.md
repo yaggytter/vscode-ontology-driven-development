@@ -4,6 +4,12 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [0.7.1] — npm packaging fixes
+
+The extension itself is unchanged from 0.7.0; this release fixes how the CLI is published to npm.
+
+- **`oont` CLI on npm** — the package's `bin` entry is now written the way npm expects, so publishing no longer rewrites `package.json`. `@yaggytter/object-ontology-cli` and `@yaggytter/object-ontology-core` are now published from GitHub Actions with npm trusted publishing (OIDC), with no stored token, and still carry provenance.
+
 ## [0.7.0] — Renewal as Ontology-Driven Development
 
 Ontology Viewer continues as **Ontology-Driven Development (ODD)**: a VS Code extension and a CLI for building an ontology from requirements and letting it drive development. The diagram viewer and editor and the Semantic Web (OWL, RDF, RDFS, SKOS) support remain; in ODD they connect the Object Ontology to glossaries and external knowledge.
