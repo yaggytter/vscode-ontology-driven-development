@@ -112,6 +112,14 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 エラーなしは 0、エラーあり（`--strict` なら警告も）は 1、使い方やファイルの問題は 2。Object Ontology でないファイルを直接指定したときも 2。
 出典：`docs/ja/reference/cli.md`
 
+### REQ-052 `oont trace` で実装とテストへのトレースを検査する
+指定したファイルとディレクトリの Object Ontology について、要素の `x-implementedBy` と `x-tests` を検査する。パスは `--root`（省略時はカレントディレクトリ）からの相対パスとして解決する。
+- アクション型に `x-implementedBy` か `x-tests` がなければ警告。
+- 書いたパスが存在しない、絶対パスである、`--root` の外を指す、文字列でない、のどれかはエラー。オブジェクト型・インターフェイス・リンク型に書いたパスも検査する。
+- 出力は text と json を選べ、`--strict` では警告も失敗にする。終了コードは REQ-051 に従う。
+- 検査の本体は `packages/core` に置く（拡張機能からも使えるように）。ファイルの存在を確かめるだけで、ネットワークには接続しない。
+出典：`ontology/requirements.md`（Q-003 から。ODD ガイドのゲート G2）
+
 ## サンプル
 
 ### REQ-060 サンプルオントロジーから始められる
@@ -138,4 +146,4 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 
 - **Q-001** SPARQL Update（INSERT/DELETE）を送ったときの挙動を仕様にするか。現状はパース済みのトリプルに対して実行するだけで、ソースは変わらない。拒否して明示的なエラーにすべきか。（関係：REQ-030、`runSparqlQuery`）
 - **Q-002** ノード配置の保存先として、`workspaceState` 以外（サイドカー JSON など）を用意するか。`layoutStore.ts` のコメントに予定として残っている。（関係：REQ-013、`DiagramLayout`）
-- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は `npm run ontology:trace` で CI に入れた。残りは、コミットのトレーラーとオントロジー先行の順序の検査、バリデーションごとのテストの有無の検査。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）
+- **Q-003** 実装がオントロジーと合っているかの検証（ODD の「検証」工程）を、どこまで自動化するか。トレースの検査（`x-implementedBy` と `x-tests` があり、パスが実在する）は REQ-052（`oont trace`）にした。残りは、コミットのトレーラーとオントロジー先行の順序の検査、バリデーションごとのテストの有無の検査。（関係：CLAUDE.md の運用、`guides/odd-workflow` の G3・G4）

@@ -31,6 +31,7 @@ requirements:
   REQ-043: { title: 拡張機能と CLI のエクスポート結果を一致させる, source: requirements.md }
   REQ-050: { title: oont validate でファイルとディレクトリをまとめて検証する, source: requirements.md }
   REQ-051: { title: oont の終了コードを 0・1・2 に分ける, source: requirements.md }
+  REQ-052: { title: oont trace で実装とテストへのトレースを検査する, source: requirements.md }
   REQ-060: { title: サンプルオントロジーから始められる, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
@@ -136,12 +137,13 @@ objectTypes:
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate の1回の実行。
-    requirements: [REQ-050, REQ-051]
+    description: oont validate か oont trace の1回の実行。
+    requirements: [REQ-050, REQ-051, REQ-052]
     x-implementedBy: [packages/cli/src/cli.ts]
     primaryKey: runId
     properties:
       runId: { type: string }
+      command: { type: string, enum: [validate, trace], description: validate は形式と要件の診断、trace は x-implementedBy と x-tests の検査。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -437,7 +439,7 @@ actionTypes:
     rules:
       - op: createObject
         objectType: ValidationRun
-        set: { runId: $runId, outputFormat: $outputFormat, strict: $strict }
+        set: { runId: $runId, command: validate, outputFormat: $outputFormat, strict: $strict }
     validations:
       - description: 指定したパスがすべて存在すること。満たさなければ終了コード 2。
         requirements: [REQ-051]
@@ -447,6 +449,33 @@ actionTypes:
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
     sideEffects:
       - 診断を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。
+
+  checkTrace:
+    displayName: CLI でトレースを検査する
+    description: oont trace。指定したファイルとディレクトリの Object Ontology について、x-implementedBy と x-tests のパスを root からの相対パスとして確かめる。ファイルの探し方は oont validate と同じ。アクション型にどちらかがなければ警告、書いたパスが存在しない・絶対パス・root の外・文字列でない、のどれかはエラー。ファイルの存在を見るだけで、ネットワークに接続しない。
+    requirements: [REQ-052, REQ-051, NFR-001]
+    x-cli: "oont trace <path>... [--root <dir>] [--format text|json] [--strict]"
+    x-implementedBy: [packages/core/src/trace.ts, packages/cli/src/cli.ts]
+    x-tests: [packages/core/src/trace.test.ts, packages/cli/src/cli.test.ts]
+    parameters:
+      paths: { type: "string[]", required: true }
+      runId: { type: string, required: true }
+      root: { type: string, description: パスを解決する基準のディレクトリ。省略時はカレントディレクトリ。 }
+      outputFormat: { type: string, enum: [text, json] }
+      strict: { type: boolean }
+    rules:
+      - op: createObject
+        objectType: ValidationRun
+        set: { runId: $runId, command: trace, outputFormat: $outputFormat, strict: $strict }
+    validations:
+      - description: 指定したパスと root がすべて存在すること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-052]
+        expr: "all(paths, p => exists(p)) && (root == null || isDirectory(root))"
+      - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-052]
+        expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
+    sideEffects:
+      - 問題を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。
 
   createSample:
     displayName: サンプルオントロジーを作成する
@@ -480,7 +509,7 @@ objects:
   ExportArtifact:
     - { artifactId: X-1, kind: contextSummary, producedBy: cli, source: "file:///workspace/room-booking.oont.yaml" }
   ValidationRun:
-    - { runId: V-1, outputFormat: text, strict: true, filesChecked: 1, errorCount: 0, warningCount: 1, exitCode: 1, documents: ["file:///workspace/room-booking.oont.yaml"] }
+    - { runId: V-1, command: validate, outputFormat: text, strict: true, filesChecked: 1, errorCount: 0, warningCount: 1, exitCode: 1, documents: ["file:///workspace/room-booking.oont.yaml"] }
   SampleOntology:
     - { sampleFile: room-booking.oont.yaml, label: Meeting Room Booking (Object Ontology), style: objectOntology }
     - { sampleFile: community-event.rdf, label: Community Event (RDF/XML), style: semanticWeb }
