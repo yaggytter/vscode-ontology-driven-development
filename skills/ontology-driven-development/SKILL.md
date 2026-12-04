@@ -60,7 +60,8 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | --- | --- |
 | Ontology file | `ontology/<project>.oont.yaml` |
 | Requirements list (bodies, open questions) | `ontology/requirements.md` |
-| Check command | `oont validate --strict ontology && oont trace --strict ontology` |
+| Check command | `oont validate --strict ontology` |
+| Trace command | `oont trace --strict ontology`, from the repository root |
 | Test command | the project's usual test command |
 
 If the project has no ontology yet, follow [references/getting-started.md](references/getting-started.md) first.
@@ -109,9 +110,9 @@ Show the ontology diff to the user and agree on the concepts and operations befo
 Before reporting the work as done, confirm all of these:
 
 - [ ] The check command reports 0 errors and 0 warnings.
+- [ ] The trace command reports 0 errors and 0 warnings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist, so run it here, not in step 2. CI runs it on the latest commit of the pull request.
 - [ ] The project's tests pass.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
-- [ ] The paths in `x-implementedBy` and `x-tests` of changed elements exist (`oont trace` checks this).
 - [ ] Answered open questions are removed, and new ones are recorded.
 - [ ] Every piece of evidence is in place: commit order, `x-implementedBy` and `x-tests`, `// Ontology:` comments, test names, commit trailers.
 - [ ] The trace report is written.

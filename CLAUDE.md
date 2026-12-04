@@ -16,7 +16,8 @@
 | --- | --- |
 | オントロジー | [`ontology/odd-extension.oont.yaml`](ontology/odd-extension.oont.yaml) |
 | 要件一覧（本文と確認事項） | [`ontology/requirements.md`](ontology/requirements.md) |
-| 検査コマンド | `npm run ontology:check`（core と CLI をビルドしてから `oont validate --strict ontology skills`。続けて `ontology:trace`（`oont trace --strict ontology`）で、すべてのアクション型に `x-implementedBy` と `x-tests` があり、書いたパスが実在するかを確かめる） |
+| 検査コマンド | `npm run ontology:check`（core と CLI をビルドしてから `oont validate --strict ontology skills`） |
+| トレースコマンド | `npm run ontology:trace`（ビルドしてから `oont trace --strict ontology`。すべてのアクション型に `x-implementedBy` と `x-tests` があり、パスが実在するかを確かめる。コードとテストができてから通るので、手順 4 と CI で実行する） |
 | テストコマンド | `npm run verify`。拡張機能ホストの挙動を変えたら `npm run test:integration` も |
 | 追加の `x-` フィールド | `x-storage`（データの保存先） |
 | 言語 | オントロジーの表示名・説明と要件一覧は日本語 |
@@ -60,8 +61,8 @@
 
 ```sh
 npm ci                     # 依存を入れる
-npm run ontology:check     # core と CLI をビルドし、ontology/ と skills/ を --strict で検証し、トレースも確かめる
-npm run ontology:trace     # oont trace --strict ontology だけ（ビルド済みの CLI が必要）
+npm run ontology:check     # core と CLI をビルドし、ontology/ と skills/ を --strict で検証する
+npm run ontology:trace     # core と CLI をビルドし、x-implementedBy と x-tests のパスを確かめる
 npm run verify             # lint、型検査、単体テスト、リリース前の検査
 npm run test:integration   # VS Code の拡張機能ホストでの結合テスト
 npm run package            # .vsix を作る

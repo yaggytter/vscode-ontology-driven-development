@@ -34,7 +34,7 @@ Add the checks to CI, so that an unreferenced requirement, a broken reference or
 - run: oont trace --strict ontology   # from the repository root; paths in x-implementedBy and x-tests
 ```
 
-`oont trace` warns about action types without `x-implementedBy` or `x-tests`, and `--strict` turns those warnings into failures. While the first ontology is still being implemented, run it without `--strict`.
+Record `oont trace --strict ontology` as the trace command in the project settings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist. An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
 ## 3. Write the first requirements
 
 **New project:** number the requirements the user gives you (`REQ-001`, …). Ask about anything that is vague, instead of filling the gaps yourself.
