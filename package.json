@@ -14,6 +14,7 @@
     "test:integration": "npm run test:integration -w packages/vscode",
     "validate:release": "npm run validate:release -w packages/vscode",
     "verify": "npm run lint && npm run typecheck && npm test && npm run validate:release",
+    "ontology:check": "npm run build && node packages/cli/bin/oont.js validate --strict ontology skills",
     "package": "npm run package -w packages/vscode"
   },
   "devDependencies": {
