@@ -131,7 +131,7 @@ objectTypes:
   ExportArtifact:
     displayName: エクスポート結果
     description: 文書から書き出したもの。拡張機能では確認しやすいよう無題の文書やファイルとして開き、 CLI では標準出力か -o のファイルに書く。
-    requirements: [REQ-013, REQ-014, REQ-040, REQ-041, REQ-042, REQ-043]
+    requirements: [REQ-013, REQ-014, REQ-040, REQ-041, REQ-042, REQ-043, REQ-055]
     primaryKey: artifactId
     properties:
       artifactId: { type: string }
@@ -480,6 +480,9 @@ actionTypes:
       - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-052]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
+      - description: 見つけたファイルがすべて Object Ontology として読めること（YAML か JSON として解析できる）。満たさなければ終了コード 2 で、oont validate で詳細を見るよう伝える。
+        requirements: [REQ-051, REQ-052]
+        expr: "all(files(paths), f => parse(f).ontology != null)"
     sideEffects:
       - 問題を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。
 
@@ -513,7 +516,7 @@ actionTypes:
 
   checkCoverage:
     displayName: CLI でバリデーションのテストを検査する
-    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型の x-tests のどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。要件を持たないバリデーションも警告。x-tests がないかパスがないアクション型は対象外。ファイルの探し方、--root、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型の x-tests のどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。x-tests のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。なければ警告。要件を持たないバリデーションも警告。x-tests がないアクション型と、x-tests のパスが1つでも存在しないアクション型は対象外（oont trace が報告する）。ファイルの探し方、--root、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-054, REQ-051, NFR-001]
     x-cli: "oont coverage <path>... [--root <dir>] [--format text|json] [--strict]"
     x-implementedBy: [packages/core/src/coverage.ts, packages/cli/src/rootChecks.ts, packages/cli/src/files.ts]
@@ -535,6 +538,9 @@ actionTypes:
       - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-054]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
+      - description: 見つけたファイルがすべて Object Ontology として読めること（YAML か JSON として解析できる）。満たさなければ終了コード 2 で、oont validate で詳細を見るよう伝える。
+        requirements: [REQ-051, REQ-054]
+        expr: "all(files(paths), f => parse(f).ontology != null)"
     sideEffects:
       - 問題を標準出力に書き、--strict なら警告があれば終了コード 1 で終わる。
 
@@ -549,7 +555,7 @@ actionTypes:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
       range: { type: string, required: true, description: base..head の形のコミット範囲。 }
-      code: { type: "string[]", description: 差分に含めるコードのパス。省略時はすべて。 }
+      code: { type: "string[]", description: 差分に含めるコードのパス。省略時はオントロジーのファイル以外のすべて（オントロジーの差分は別の節に出る）。 }
       since: { type: string, description: これより前のコミットは一覧に入れない。 }
     rules:
       - { op: createObject, objectType: ExportArtifact, set: { artifactId: $artifactId, kind: reviewContext, producedBy: cli } }
