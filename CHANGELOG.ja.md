@@ -4,7 +4,9 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
-## [Unreleased]
+## [0.7.3] — JSON-LD の読み込みで通信しない
+
+挙動が変わるのは、リモートの文脈を持つ JSON-LD の文書を開いたときだけです。core と CLI は版のほかに変更はありません。
 
 - **JSON-LD のリモートの文脈を取りに行かなくなりました。** `@context` や `@import` が URL を指す JSON-LD の文書を開くと、拡張機能がその URL に通信していました。文書の読み込みではネットワークに接続せず、パースエラーを表示します。文脈は文書の中に書いてください。[PRIVACY.ja.md](PRIVACY.ja.md) の約束どおりの挙動です。
 - **第三者ライセンスの通知**に `@yaggytter/object-ontology-core` を加え、同梱パッケージの数を数え直しました。
