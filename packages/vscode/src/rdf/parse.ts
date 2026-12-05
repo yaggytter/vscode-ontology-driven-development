@@ -64,7 +64,7 @@ export interface ParsedOntology {
 /**
  * Refuses every remote JSON-LD document (an `@context` or `@import` URL)
  * instead of fetching it: opening a document makes no network request.
- * The parser reports the refusal as a parse error.
+ * The parser reports the refusal as a parse error and usually emits no quads for the document.
  */
 const OFFLINE_DOCUMENT_LOADER = {
   // The parser prefixes the message with "Failed to load remote context <url>: ".
