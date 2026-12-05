@@ -69,6 +69,9 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or later; Node.js 22 ships npm 10.
       - run: npm install -g npm@^11.5.1
       - run: npm ci
+      # Build both packages up front: the CLI's build needs core's dist/, and
+      # core is not rebuilt by its prepack when it is skipped below.
+      - run: npm run build
       - name: Verify package versions match the tag
         run: |
           node -e "
@@ -83,12 +86,32 @@ jobs:
           "
       - name: Publish core, then the CLI (skips a version that is already on npm)
         run: |
+          # npm may hold a new version as staged for several minutes, hidden
+          # from npm view. A rerun then gets E409 "previously staged"; wait
+          # until the version is visible instead of failing.
+          wait_until_visible() {
+            for attempt in $(seq 1 80); do
+              if npm view "$1" version >/dev/null 2>&1; then return 0; fi
+              sleep 15
+            done
+            echo "$1 is still not visible on npm after 20 minutes." >&2
+            return 1
+          }
           for workspace in packages/core packages/cli; do
             name=$(node -p "require('./$workspace/package.json').name")
             version=$(node -p "require('./$workspace/package.json').version")
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published; skipping."
+              continue
+            fi
+            if output=$(npm publish -w "$workspace" 2>&1); then
+              echo "$output"
+            elif grep -q "previously staged" <<<"$output"; then
+              echo "$output"
+              echo "$name@$version is staged on npm; waiting until it is visible."
+              wait_until_visible "$name@$version"
             else
-              npm publish -w "$workspace"
+              echo "$output"
+              exit 1
             fi
           done
