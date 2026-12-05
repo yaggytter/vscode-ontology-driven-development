@@ -4,6 +4,12 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
+## [0.7.2] — CLI を npm に公開し直し
+
+拡張機能と CLI は 0.7.1 から変わっていません。0.7.1 で失敗した、CLI の npm への公開をやり直すリリースです。
+
+- **npm の `oont` CLI** — `@yaggytter/object-ontology-cli` の 0.7.1 は公開されていません。リリースのジョブが、`@yaggytter/object-ontology-core` 0.7.1 を公開したあとで失敗したためです。ジョブは、公開の前に両方のパッケージをビルドし、npm がステージに置いている版は失敗にせず待つようになりました。`@yaggytter/object-ontology-core` 0.7.2 に依存する、`@yaggytter/object-ontology-cli` 0.7.2 を入れてください。
+
 ## [0.7.1] — npm パッケージの修正
 
 拡張機能そのものは 0.7.0 から変わっていません。このリリースでは、CLI を npm に公開する方法を直しました。
