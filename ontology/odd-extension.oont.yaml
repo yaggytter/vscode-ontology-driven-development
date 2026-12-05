@@ -43,8 +43,8 @@ requirements:
 objectTypes:
   OntologyDocument:
     displayName: オントロジー文書
-    description: 利用者が開いているオントロジーのファイル、または無題の文書。Object Ontology と Semantic Web（RDF/OWL/SKOS）の2つの方式がある。図から編集できるのは Turtle と Object Ontology の YAML だけ。
-    requirements: [REQ-001, REQ-005, REQ-006]
+    description: 利用者が開いているオントロジーのファイル、または無題の文書。Object Ontology と Semantic Web（RDF/OWL/SKOS）の2つの方式がある。図から編集できるのは Turtle と Object Ontology の YAML だけ。JSON-LD で URL を指す @context や @import は取りに行かず、パースエラーにする。
+    requirements: [REQ-001, REQ-005, REQ-006, NFR-001]
     x-implementedBy: [packages/core/src/detect.ts, packages/core/src/parse.ts, packages/vscode/src/rdf/parse.ts, packages/vscode/src/language]
     x-tests: [packages/core/src/parse.test.ts, packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/edit/renameEntity.test.ts]
     primaryKey: documentUri
@@ -221,8 +221,8 @@ actionTypes:
 
   openPreview:
     displayName: 図でプレビューを開く
-    description: 文書を図で表示する。その文書のパネルがすでにあれば、新しく作らずに前面に出す。
-    requirements: [REQ-010, REQ-005]
+    description: 文書を図で表示する。その文書のパネルがすでにあれば、新しく作らずに前面に出す。文書の読み込みでネットワークに接続しない（JSON-LD の URL の @context も取りに行かない）。
+    requirements: [REQ-010, REQ-005, NFR-001]
     x-command: ontologyDrivenDevelopment.openPreview
     x-implementedBy: [packages/vscode/src/preview/previewPanel.ts]
     x-tests: [packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/test/extension.test.ts, packages/vscode/src/test/objectOntology.test.ts]

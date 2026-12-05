@@ -26,6 +26,7 @@
 
 ### REQ-005 Semantic Web の形式を読み込む
 Turtle、TriG、N-Triples、Notation3、RDF/XML（OWL/XML）、JSON-LD を読み込み、図で表示できるようにする。
+JSON-LD の `@context` や `@import` が URL を指していても、取りに行かない（NFR-001）。その文書はパースエラーとして示し、エラーより前に読めたトリプルだけを使う。文脈は文書の中に書く。
 出典：`docs/ja/reference/format-support.md`
 
 ### REQ-006 Turtle のテキスト編集を補助する
