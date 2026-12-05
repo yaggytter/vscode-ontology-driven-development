@@ -1,6 +1,6 @@
 {
   "name": "@yaggytter/object-ontology-cli",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "oont: validate Object Ontology files and export them for AI agents and RDF tools, outside VS Code.",
   "license": "MIT",
   "author": "yaggytter",
@@ -50,7 +50,7 @@
     "prepack": "node ../../scripts/prepare-package.mjs && npm run build"
   },
   "dependencies": {
-    "@yaggytter/object-ontology-core": "0.7.2"
+    "@yaggytter/object-ontology-core": "0.7.3"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
