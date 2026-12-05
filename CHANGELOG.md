@@ -4,6 +4,11 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **JSON-LD remote contexts are no longer fetched** — a JSON-LD document whose `@context` or `@import` points to a URL made the extension fetch that URL. The extension now makes no network request while reading a document: it shows a parse error instead, and the context has to be written inline. This keeps the promise in [PRIVACY.md](PRIVACY.md).
+- **Third-party notices** list `@yaggytter/object-ontology-core` and the recounted bundled packages.
+
 ## [0.7.2] — CLI published to npm again
 
 The extension and the CLI are unchanged from 0.7.1; this release publishes the CLI to npm, which failed for 0.7.1.

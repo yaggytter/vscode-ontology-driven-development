@@ -13,6 +13,8 @@
 
 SPARQL querying works on every format the diagram can read, because it runs against the parsed triples rather than the source text — no conversion needed. Among the RDF formats, only *writing back* is Turtle-only; Object Ontology files are covered [below](#object-ontology-files).
 
+The extension never fetches anything over the network while reading a document. A JSON-LD `@context` or `@import` that points to a URL (for example `"@context": "https://schema.org/"`) is not loaded: the Problems panel and the diagram show a parse error, and the diagram may show no triples from that document at all. Write the context inline in the document instead.
+
 ## Why only Turtle is editable among RDF formats
 
 Writing a diagram edit back into a source file safely requires knowing the *exact character range* in the original text that corresponds to the piece being changed — not just "this triple changed," but "these specific characters, on this specific line." Turtle's grammar (and the tokenizer this extension builds on) makes that tractable to get right, including tricky cases like:

@@ -145,6 +145,8 @@ declare module "jsonld-streaming-parser" {
 
   export interface JsonLdParserOptions {
     baseIRI?: string;
+    /** Loads a remote `@context` or `@import` document. */
+    documentLoader?: { load(url: string): Promise<unknown> };
   }
 
   export class JsonLdParser extends Transform {

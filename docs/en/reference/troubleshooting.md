@@ -45,6 +45,10 @@ That's expected — it's VS Code's built-in "Go to Symbol in Editor". This exten
 
 That's by design — see [Format Support](format-support.md#why-only-turtle-is-editable-among-rdf-formats). Use **ODD: Convert to Turtle for Editing...** first.
 
+## A JSON-LD file says "Failed to load remote context"
+
+The document's `@context` (or an `@import`) points to a URL. The extension does not access the network, so it does not fetch remote contexts; see [Format Support](format-support.md). Replace the URL with the context itself, written inline as a JSON object.
+
 ## Node positions disappeared
 
 Node positions are stored in VS Code's workspace state, keyed by the file's location — not inside the ontology file itself, and not synced across machines by default. If you open the same file from a different machine or a different workspace folder, it'll start with an auto-arranged layout. Use **ODD: Export Diagram Layout as JSON...** if you want to save (or share) a layout explicitly.

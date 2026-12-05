@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { detectFormatFromExtension, detectFormatFromLanguageId, parseOntology } from "./parse";
 
 describe("format detection", () => {
@@ -74,5 +76,28 @@ describe("parseOntology (jsonld)", () => {
     const result = await parseOntology(text, "jsonld", "http://ex.org/doc");
     expect(result.errors).toEqual([]);
     expect(result.quads).toHaveLength(1);
+  });
+
+  it("REQ-005, NFR-001 openPreview: does not fetch a remote @context and reports a parse error instead", async () => {
+    const requests: string[] = [];
+    const server = createServer((request, response) => {
+      requests.push(request.url ?? "");
+      response.setHeader("content-type", "application/ld+json");
+      response.end(JSON.stringify({ "@context": { name: "http://schema.org/name" } }));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      for (const context of [`http://127.0.0.1:${port}/ctx`, [`http://127.0.0.1:${port}/ctx`], { "@import": `http://127.0.0.1:${port}/ctx` }]) {
+        const text = JSON.stringify({ "@context": context, "@id": "http://ex.org/a", name: "A" });
+        const result = await parseOntology(text, "jsonld", "http://ex.org/doc");
+        expect(result.errors).toHaveLength(1);
+        expect(result.errors[0].message).toContain(`http://127.0.0.1:${port}/ctx`);
+        expect(result.errors[0].message).toContain("not fetched");
+      }
+      expect(requests).toEqual([]);
+    } finally {
+      server.close();
+    }
   });
 });
