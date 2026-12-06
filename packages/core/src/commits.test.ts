@@ -3,6 +3,8 @@ import type { ObjectOntology } from "./model";
 import { parseObjectOntology } from "./parse";
 import { checkCommit, parseCommitTrailers, type CommitToCheck, type OntologyAt } from "./commits";
 
+// Ontology: actionTypes.checkCommits
+
 /** REQ-053: gate G3, the ontology is committed before the code that implements it. */
 const BEFORE = `objectOntology: 1
 name: Lending

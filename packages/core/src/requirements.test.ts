@@ -6,6 +6,8 @@ import { requirementCoverage } from "./model";
 import { buildContextSummary } from "./export/contextSummary";
 import { objectOntologyToTurtle } from "./export/turtle";
 
+// Ontology: actionTypes.diagnoseDocument
+
 /** P1 spec 4 (F1): requirements registry, references and their diagnostics. */
 const HEAD = "objectOntology: 1\nname: Rooms\nnamespace: urn:test:rooms#\n";
 

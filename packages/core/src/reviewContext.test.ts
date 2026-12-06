@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildReviewContext, type ReviewContextInput } from "./reviewContext";
 
+// Ontology: actionTypes.exportReviewContext
+
 /** REQ-055: the material an agent reviews a change against (gate G7). */
 const ONTOLOGY = `objectOntology: 1
 name: Lending

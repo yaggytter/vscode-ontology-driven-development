@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { graphLayoutOptions } from "./layoutOptions";
 
+// Ontology: actionTypes.changeDiagramView
+
 describe("graphLayoutOptions", () => {
   it("gives card nodes enough room for relationship labels", () => {
     const options = graphLayoutOptions("fcose") as unknown as Record<string, unknown>;

@@ -4,6 +4,8 @@ import { join } from "node:path";
 import Ajv from "ajv";
 import { parse } from "yaml";
 
+// Ontology: actionTypes.diagnoseDocument
+
 /**
  * P1 acceptance criterion A5: the JSON Schema (used by editors for
  * completion and validation) accepts the existing samples and the P1

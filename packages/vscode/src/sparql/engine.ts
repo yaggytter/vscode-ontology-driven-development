@@ -23,6 +23,7 @@ import type {
  * run many queries against one document can be optimized later behind this
  * same signature.
  */
+// Ontology: actionTypes.runSparqlQuery (REQ-030)
 export async function runSparqlQuery(quads: Quad[], query: string): Promise<SparqlResult> {
   const store = new N3.Store();
   for (const quad of quads) {

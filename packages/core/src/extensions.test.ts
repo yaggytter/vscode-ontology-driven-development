@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseObjectOntology } from "./parse";
 
+// Ontology: actionTypes.diagnoseDocument
+
 /** P1 spec 5 (F2): `x-` extension fields on every fixed-field mapping. */
 const DOC = `objectOntology: 1
 name: Extensions

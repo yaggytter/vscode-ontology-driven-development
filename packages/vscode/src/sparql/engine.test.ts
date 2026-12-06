@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseOntology } from "../rdf/parse";
 import { runSparqlQuery } from "./engine";
 
+// Ontology: actionTypes.runSparqlQuery
+
 const TTL = `
   @prefix ex: <http://ex.org/> .
   @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .

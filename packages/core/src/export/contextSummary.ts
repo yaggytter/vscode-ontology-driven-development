@@ -56,6 +56,7 @@ function formatValue(value: unknown): string {
  * spelled out in words, and actions are listed as "the only ways to change
  * data" so the model is steered toward them instead of inventing writes.
  */
+// Ontology: actionTypes.exportOntology (REQ-041)
 export function buildContextSummary(ontology: ObjectOntology, options: ContextSummaryOptions = DEFAULT_OPTIONS): string {
   const out: string[] = [];
   out.push(`# Ontology: ${ontology.name}`);

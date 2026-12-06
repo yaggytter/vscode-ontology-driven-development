@@ -18,6 +18,7 @@ function serializeToTurtle(quads: N3.Quad[], prefixes: Record<string, string>): 
  * write-back scoped to Turtle only (see DevPlan.md §2), so this is the
  * documented path for bringing a view-only format into the editable one.
  */
+// Ontology: actionTypes.convertForEditing (REQ-023)
 export async function convertActiveDocumentToTurtle(): Promise<void> {
   const document = vscode.window.activeTextEditor?.document;
   if (!document) {

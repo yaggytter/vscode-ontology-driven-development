@@ -6,6 +6,8 @@ import type { UiStrings } from "../../src/shared/messages";
 import type { ActionView } from "../../src/objectOntology/actionView";
 import type { SchemaModel } from "../../src/rdf/schemaModel";
 
+// Ontology: actionTypes.selectElement
+
 const strings = new Proxy({ actionRequiredLabel: "required" } as Partial<UiStrings>, {
   get: (target, prop) => (target as Record<string, string>)[prop as string] ?? String(prop),
 }) as UiStrings;

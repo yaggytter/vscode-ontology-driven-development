@@ -54,6 +54,7 @@ function plan(text: string, message: EditMessage): EditPlan {
  * proposed text, apply one WorkspaceEdit, always answer with `editResult`,
  * and return whether the caller should push a fresh model.
  */
+// Ontology: actionTypes.editFromDiagram (REQ-020, REQ-022, REQ-004)
 export async function handleObjectOntologyEdit(
   panel: vscode.WebviewPanel,
   document: vscode.TextDocument,

@@ -54,6 +54,7 @@ async function showUntitled(language: string, content: string, message: string):
   void vscode.window.showInformationMessage(message);
 }
 
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-043)
 export async function exportAgentTools(uri?: vscode.Uri): Promise<void> {
   const ontology = await loadOntology(uri);
   if (!ontology) {
@@ -71,6 +72,7 @@ export async function exportAgentTools(uri?: vscode.Uri): Promise<void> {
   );
 }
 
+// Ontology: actionTypes.exportOntology (REQ-041, REQ-043)
 export async function exportContextSummary(uri?: vscode.Uri): Promise<void> {
   const ontology = await loadOntology(uri);
   if (!ontology) {
@@ -83,6 +85,7 @@ export async function exportContextSummary(uri?: vscode.Uri): Promise<void> {
   );
 }
 
+// Ontology: actionTypes.exportOntology (REQ-042, REQ-043)
 export async function exportTurtle(uri?: vscode.Uri): Promise<void> {
   const ontology = await loadOntology(uri);
   if (!ontology) {
@@ -95,6 +98,7 @@ export async function exportTurtle(uri?: vscode.Uri): Promise<void> {
   );
 }
 
+// Ontology: actionTypes.convertForEditing (REQ-023)
 export async function convertToYaml(uri?: vscode.Uri): Promise<void> {
   const document = await targetDocument(uri);
   if (!document) {

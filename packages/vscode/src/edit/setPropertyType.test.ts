@@ -3,6 +3,8 @@ import { parseOntology } from "../rdf/parse";
 import { buildSchemaModel } from "../rdf/schemaModel";
 import { planAndVerifySetPropertyType, planSetPropertyType } from "./setPropertyType";
 
+// Ontology: actionTypes.editFromDiagram
+
 const BASE = "http://ex.org/onto#";
 
 const DOC_WITH_RANGE = `@prefix : <http://ex.org/onto#> .

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseObjectOntology } from "@yaggytter/object-ontology-core";
 
+// Ontology: actionTypes.diagnoseDocument, actionTypes.createSample
+
 /**
  * P1 acceptance criterion A1: the diagnostics of the bundled samples and the
  * Claude Code examples must not change when the format grows (requirement

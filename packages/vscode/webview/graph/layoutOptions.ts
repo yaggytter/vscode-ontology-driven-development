@@ -1,6 +1,7 @@
 import type cytoscape from "cytoscape";
 
 /** Layout defaults tuned for card-shaped nodes and readable edge labels. */
+// Ontology: actionTypes.changeDiagramView (REQ-010)
 export function graphLayoutOptions(
   name: "fcose" | "dagre",
   animate = false,

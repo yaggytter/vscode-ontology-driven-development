@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { objectOntologyToTurtle, parseObjectOntology } from "@yaggytter/object-ontology-core";
 import { parseOntology } from "../rdf/parse";
 
+// Ontology: actionTypes.exportOntology
+
 const cafe = parseObjectOntology(
   readFileSync(join(__dirname, "..", "..", "samples", "cafe-orders.oont.yaml"), "utf8"),
 ).ontology!;

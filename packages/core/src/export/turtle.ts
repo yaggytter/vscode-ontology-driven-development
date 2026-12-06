@@ -8,6 +8,7 @@ import { objectOntologyPrefixes, objectOntologyToQuads } from "../toQuads";
  * (SKOS, DCAT, schema.org …) on the Semantic Web side: the exported file opens
  * in this viewer's Turtle editor and joins other RDF in one SPARQL store.
  */
+// Ontology: actionTypes.exportOntology (REQ-042)
 export function objectOntologyToTurtle(ontology: ObjectOntology): Promise<string> {
   const writer = new Writer({ prefixes: objectOntologyPrefixes(ontology) });
   writer.addQuads(objectOntologyToQuads(ontology));

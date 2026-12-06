@@ -6,6 +6,8 @@ import { buildAgentTools } from "./agentTools";
 import { buildContextSummary } from "./contextSummary";
 import { objectOntologyToTurtle } from "./turtle";
 
+// Ontology: actionTypes.exportOntology
+
 const cafe = parseObjectOntology(
   readFileSync(join(__dirname, "..", "..", "..", "vscode", "samples", "cafe-orders.oont.yaml"), "utf8"),
 ).ontology!;

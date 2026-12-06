@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { computeEditableSubjects, planAndVerifyLabelEdit, escapeTurtleShortString } from "./editLiteral";
 import { parseOntology } from "../rdf/parse";
 
+// Ontology: actionTypes.editFromDiagram
+
 const BASE = "http://example.org/doc.ttl";
 
 describe("escapeTurtleShortString", () => {

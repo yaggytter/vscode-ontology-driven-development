@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { collectViewPositions, restorationPlan, viewportBecameRenderable } from "./layoutPersistence";
 
+// Ontology: actionTypes.changeDiagramView
+
 describe("restorationPlan", () => {
   const cache = {
     "schema:A": { x: 10, y: 20 },

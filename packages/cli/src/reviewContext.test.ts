@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main, type CliIo } from "./cli";
 
+// Ontology: actionTypes.exportReviewContext
+
 /** REQ-055: `oont review-context` writes the review material for a Git range. */
 const ONTOLOGY = `objectOntology: 1
 name: Lending

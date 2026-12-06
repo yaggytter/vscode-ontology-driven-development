@@ -12,6 +12,8 @@ import {
   type EditPlan,
 } from "./operations";
 
+// Ontology: actionTypes.editFromDiagram
+
 /**
  * P1 acceptance criterion A4: diagram edits must not drop or reorder `x-`
  * extension fields (P1 spec 5.2).

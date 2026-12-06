@@ -176,6 +176,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
   };
 }
 
+// Ontology: actionTypes.openPreview (REQ-010, REQ-005, NFR-001)
 export async function openPreview(
   context: vscode.ExtensionContext,
   document: vscode.TextDocument | undefined,
