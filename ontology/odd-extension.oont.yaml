@@ -196,7 +196,7 @@ actionTypes:
     displayName: 文書を診断する
     description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と description を必須として検査する。
     requirements: [REQ-002, REQ-003, REQ-004, REQ-007]
-    x-trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
+    trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       diagnosticId: { type: string, required: true }
