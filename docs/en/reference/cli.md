@@ -172,7 +172,7 @@ oont trace --format json ontology --code src --code test   # with the files of e
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--code <path>` | required | A file or directory to read comments from. Repeat it for several. Directories are searched recursively, skipping `node_modules`, dot directories, `*.oont.*` files and files that are not text. |
+| `--code <path>` | required | A file or directory to read comments from. Repeat it for several. Directories are searched recursively, skipping `node_modules` and dot directories. `*.oont.*` files and files that are not text are never read, even when named directly. |
 | `--format text` | yes | One line per problem, then a summary line. |
 | `--format json` | | A JSON report on standard output. |
 | `--strict` | off | Treat warnings as failures (exit code 1). |
@@ -183,7 +183,7 @@ Ontology files and directories are found as `oont validate` finds them.
 
 A line counts when its first text is a comment marker (`//`, `#`, `/*`, `*`, `--`, `<!--` or `;`) followed by `Ontology:`. Every `<section>.<apiName>` on that line is an element it names (`objectTypes`, `interfaces`, `linkTypes` or `actionTypes`); other text, such as requirement IDs, is ignored. `Ontology:` in the middle of a line, as in a string, does not count.
 
-A comment in a test file traces the element to its tests; any other comment traces it to its implementation. A file is a test file when its path has a `test`, `tests`, `__tests__` or `spec` directory, or its name matches `*.test.*`, `*.spec.*`, `*_test.*`, `test_*`, `*Test.*` or `*Tests.*`.
+A comment in a test file traces the element to its tests; any other comment traces it to its implementation. A file is a test file when its path (from the current directory, or from the `--code` directory for files outside it) has a `test`, `tests`, `__tests__` or `spec` directory, or its name matches `*.test.*`, `*.spec.*`, `*_test.*`, `test_*`, `*Test.*` or `*Tests.*`.
 
 ### What is checked
 

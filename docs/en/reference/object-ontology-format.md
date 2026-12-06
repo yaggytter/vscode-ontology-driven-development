@@ -244,7 +244,7 @@ releaseNoShow:
 | `description` | string | Yes | When it runs, in one line. |
 | `x-*` | any | No | Extension fields. |
 
-A missing or unknown `kind`, and a missing `description`, are errors. The trigger appears in the Actions panel, the LLM context summary and the agent tool descriptions. It is not written to the RDF projection.
+A missing or unknown `kind`, and a missing or empty `description`, are errors. A `trigger:` with no value counts as absent. The trigger appears in the Actions panel, the LLM context summary and the agent tool descriptions. It is not written to the RDF projection.
 
 ## Example objects
 
