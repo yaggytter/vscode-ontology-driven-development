@@ -4,6 +4,11 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
+## [Unreleased]
+
+- **`oont` CLI は Node.js 22 以上が必要になりました**（`engines.node` は `>=20` でした）。Node.js 20 は 2026年4月にサポートが終わっています。VS Code 拡張機能には影響しません。
+- **CI とリリースのワークフローを Node.js 26 で動かし**、使っている GitHub Actions を最新のメジャー版にしました。
+
 ## [0.8.0] — トレースをコードから読み、trigger を正式なフィールドに
 
 **`oont trace` と `oont coverage` は互換性のない変更です。** `x-implementedBy` と `x-tests` を読まなくなり、`--code` が必要になりました。

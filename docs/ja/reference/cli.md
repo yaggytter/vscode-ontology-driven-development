@@ -6,7 +6,7 @@
 
 ## インストール
 
-CLI は npm に **`@yaggytter/object-ontology-cli`**（コマンド名 `oont`）として公開しています。Node.js 20 以上が必要です。
+CLI は npm に **`@yaggytter/object-ontology-cli`**（コマンド名 `oont`）として公開しています。Node.js 22 以上が必要です。
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli
@@ -369,10 +369,10 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
       - run: npm install -g @yaggytter/object-ontology-cli@0.7
       - name: Validate ontologies
         run: oont validate docs/ontology --strict

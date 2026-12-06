@@ -49,7 +49,7 @@ objectTypes:
 
 ## ステップ4：CLI で検証する
 
-同じ検査を、ターミナル、CI、AI エージェントから `oont` CLI で実行できます。npm からインストールします（Node.js 20 以上）。
+同じ検査を、ターミナル、CI、AI エージェントから `oont` CLI で実行できます。npm からインストールします（Node.js 22 以上）。
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli

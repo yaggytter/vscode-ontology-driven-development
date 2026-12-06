@@ -8,7 +8,7 @@ It runs locally: no network access, no telemetry and no LLM calls.
 
 ## Install
 
-Node.js 20 or later.
+Node.js 22 or later.
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli

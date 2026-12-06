@@ -17,7 +17,7 @@ The check command validates the ontology. Use the `oont` CLI:
 oont validate --strict ontology
 ```
 
-Install the CLI from npm (Node.js 20 or later), globally or as a development dependency of the project:
+Install the CLI from npm (Node.js 22 or later), globally or as a development dependency of the project:
 
 ```sh
 npm install -D @yaggytter/object-ontology-cli   # then: npx oont validate --strict ontology

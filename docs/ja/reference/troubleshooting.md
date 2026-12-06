@@ -77,7 +77,7 @@
 
 ### `oont: command not found` と表示される
 
-`npm install -g @yaggytter/object-ontology-cli` でインストールし（Node.js 20 以上）、npm のグローバルの `bin` ディレクトリ（`npm prefix -g` の下の `bin`）が `PATH` に入っているかを確かめてください。プロジェクトの開発用の依存として入れたときは、`npx oont` で実行します。[CLI リファレンス](cli.md#インストール)も見てください。
+`npm install -g @yaggytter/object-ontology-cli` でインストールし（Node.js 22 以上）、npm のグローバルの `bin` ディレクトリ（`npm prefix -g` の下の `bin`）が `PATH` に入っているかを確かめてください。プロジェクトの開発用の依存として入れたときは、`npx oont` で実行します。[CLI リファレンス](cli.md#インストール)も見てください。
 
 ### 終了コードが 2 になる
 

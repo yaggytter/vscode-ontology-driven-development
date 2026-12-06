@@ -78,7 +78,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | エージェントや人がレビューするための材料（コミットとトレーラー、名指しされた要素の定義、その要件、差分）を Markdown で書き出します。LLM は呼びません。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |
 
-CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm からインストールします（Node.js 20 以上）。
+CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm からインストールします（Node.js 22 以上）。
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli
