@@ -15,6 +15,8 @@ import type { ObjectOntology, OoSeverity } from "./model";
 export interface CodeFile {
   path: string;
   text: string;
+  /** Whether it is a test file; when absent, `isTestPath(path)` decides. */
+  isTest?: boolean;
 }
 
 /** One `Ontology:` comment: the elements it names, as `<section>.<apiName>`. */
@@ -74,7 +76,7 @@ export function ontologyComments(file: CodeFile): OntologyComment[] {
 export function traceElements(files: readonly CodeFile[]): Map<string, ElementTrace> {
   const sets = new Map<string, { implementedBy: Set<string>; tests: Set<string> }>();
   for (const file of files) {
-    const side = isTestPath(file.path) ? "tests" : "implementedBy";
+    const side = (file.isTest ?? isTestPath(file.path)) ? "tests" : "implementedBy";
     for (const comment of ontologyComments(file)) {
       for (const element of comment.elements) {
         const entry = sets.get(element) ?? { implementedBy: new Set<string>(), tests: new Set<string>() };

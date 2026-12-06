@@ -658,7 +658,7 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
 
 // Ontology: actionTypes.diagnoseDocument (REQ-007)
 function readTrigger(reader: Reader, entry: Entry | undefined, action: string): OoTrigger | undefined {
-  if (!entry || entry.value === null) {
+  if (!entry || entry.value === null || (isScalar(entry.value) && entry.value.value === null)) {
     return undefined;
   }
   if (!isMap(entry.value)) {
@@ -667,13 +667,16 @@ function readTrigger(reader: Reader, entry: Entry | undefined, action: string): 
   }
   const fields = reader.fields(entry.value, `the trigger of ${action}`, ["kind", "description"]);
   const kind = reader.string(fields.get("kind"), "kind");
-  const description = reader.string(fields.get("description"), "description");
+  const descriptionEntry = fields.get("description");
+  const description = reader.string(descriptionEntry, "description");
   if (kind === undefined || !(TRIGGER_KINDS as readonly string[]).includes(kind)) {
     reader.report(fields.get("kind")?.value ?? entry.value, `A trigger of ${action} needs kind: one of ${TRIGGER_KINDS.join(", ")}.`);
     return undefined;
   }
-  if (description === undefined) {
-    reader.report(fields.get("description")?.value ?? entry.value, `A trigger of ${action} needs a description.`);
+  if (description === undefined || description.trim() === "") {
+    // A description that is not a single value has been reported already.
+    const reported = description === undefined && descriptionEntry !== undefined && descriptionEntry.value !== null;
+    if (!reported) reader.report(descriptionEntry?.value ?? entry.value, `A trigger of ${action} needs a description.`);
     return undefined;
   }
   return { kind: kind as OoTriggerKind, description, ...withExtensions(reader, fields) };

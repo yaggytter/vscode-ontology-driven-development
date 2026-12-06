@@ -93,6 +93,16 @@ describe("checkTrace", () => {
     expect(checkTrace(ontology(), [borrowCode, borrowTest, returnBoth, returnTest]).some((p) => p.element.startsWith("objectTypes."))).toBe(false);
   });
 
+  it("REQ-052 checkTrace: lets the caller decide which files are tests", () => {
+    const decided: CodeFile[] = [
+      { ...borrowCode, path: "/home/spec/src/borrow.ts", isTest: false },
+      { ...borrowTest, path: "/home/spec/src/borrow.test.ts", isTest: true },
+    ];
+    expect(Object.fromEntries(traceElements(decided))).toEqual({
+      "actionTypes.borrowItem": { implementedBy: ["/home/spec/src/borrow.ts"], tests: ["/home/spec/src/borrow.test.ts"] },
+    });
+  });
+
   it("REQ-052 checkTrace: lists implementation and test files per element, sorted", () => {
     const extra: CodeFile = { path: "src/a.ts", text: `${comment("//", "actionTypes.borrowItem, objectTypes.Item")}\n` };
     expect(Object.fromEntries(traceElements([borrowTest, borrowCode, extra]))).toEqual({

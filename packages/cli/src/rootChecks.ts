@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, isAbsolute, relative, resolve } from "node:path";
 import {
   checkCoverage,
   checkTrace,
   checkTraceComments,
+  isTestPath,
   OBJECT_ONTOLOGY_FILE_PATTERN,
   parseObjectOntology,
   traceElements,
@@ -63,15 +64,30 @@ function readInputs(command: string, args: readonly string[], io: CliIo): Inputs
   return { format, strict: values.strict === true, ontologies, code: readCode(codePaths, io) };
 }
 
+interface FoundFile {
+  absolute: string;
+  /** The path that decides whether it is a test file: from the cwd when inside it, else from the --code directory. */
+  judgedBy: string;
+}
+
+function insideOf(base: string, absolute: string): string | undefined {
+  const path = relative(base, absolute);
+  return path && !path.startsWith("..") && !isAbsolute(path) ? path : undefined;
+}
+
 /** Text files under the --code paths, once each, skipping Object Ontology files and files with NUL bytes. */
 function readCode(codePaths: readonly string[], io: CliIo): CodeFile[] {
-  const absolutes = codePaths.flatMap((path) => {
+  const found = codePaths.flatMap((path): FoundFile[] => {
     const absolute = resolve(io.cwd, path);
-    return statOrThrow(absolute, path).isDirectory() ? walk(absolute, (name) => !OBJECT_ONTOLOGY_FILE_PATTERN.test(name)) : [absolute];
+    const files = statOrThrow(absolute, path).isDirectory() ? walk(absolute, () => true) : [absolute];
+    return files
+      .filter((file) => !OBJECT_ONTOLOGY_FILE_PATTERN.test(basename(file)))
+      .map((file) => ({ absolute: file, judgedBy: insideOf(io.cwd, file) ?? insideOf(absolute, file) ?? basename(file) }));
   });
-  return [...new Set(absolutes)].flatMap((absolute): CodeFile[] => {
+  const unique = [...new Map(found.map((file) => [file.absolute, file])).values()];
+  return unique.flatMap(({ absolute, judgedBy }): CodeFile[] => {
     const text = readFileSync(absolute, "utf8");
-    return text.includes("\0") ? [] : [{ path: displayPath(absolute, io).split("\\").join("/"), text }];
+    return text.includes("\0") ? [] : [{ path: displayPath(absolute, io).split("\\").join("/"), text, isTest: isTestPath(judgedBy) }];
   });
 }
 

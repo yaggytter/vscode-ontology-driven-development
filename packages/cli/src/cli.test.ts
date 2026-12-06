@@ -292,6 +292,26 @@ actionTypes:
     expect((await runAsync(["trace", "--strict", "--code", join("trace", "src"), "trace"])).code).toBe(1);
   });
 
+  it("REQ-052 checkTrace: judges test files outside the current directory by the path under --code", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "oont-outside-"));
+    try {
+      mkdirSync(join(outside, "spec", "src"), { recursive: true });
+      writeFileSync(join(outside, "spec", "src", "borrow.ts"), named("actionTypes.borrowItem"));
+      writeFileSync(join(outside, "spec", "src", "borrow.test.ts"), named("actionTypes.borrowItem"));
+      const result = await runAsync(["trace", "--strict", "--code", join(outside, "spec", "src"), join("trace", "ontology")]);
+      expect(result).toEqual({ code: 0, out: "1 file checked against 2 code files: 0 errors, 0 warnings\n", err: "" });
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("REQ-052 checkTrace: does not read an Object Ontology file named directly with --code", async () => {
+    writeFileSync(join(dir, "trace", "stale", "notes.oont.yaml"), named("actionTypes.lendItem"));
+    const result = await runAsync(["trace", "--code", join("trace", "src"), "--code", join("trace", "stale", "notes.oont.yaml"), join("trace", "ontology")]);
+    expect(result).toEqual({ code: 0, out: "1 file checked against 2 code files: 0 errors, 0 warnings\n", err: "" });
+    rmSync(join(dir, "trace", "stale", "notes.oont.yaml"));
+  });
+
   it("REQ-052 checkTrace: reports a comment naming an unknown element as an error, with its file and line", async () => {
     const result = await runAsync(["trace", "--code", join("trace", "src"), "--code", join("trace", "stale"), join("trace", "ontology")]);
     expect(result.code).toBe(1);

@@ -46,10 +46,14 @@ describe("trigger", () => {
     expect(diagnostics("    trigger: { description: Every minute. }\n")).toEqual([["error", "A trigger of releaseNoShow needs kind: one of event, schedule."]]);
     expect(diagnostics("    trigger: { kind: cron, description: Every minute. }\n")).toEqual([["error", "A trigger of releaseNoShow needs kind: one of event, schedule."]]);
     expect(diagnostics("    trigger: { kind: schedule }\n")).toEqual([["error", "A trigger of releaseNoShow needs a description."]]);
-    expect(diagnostics("    trigger: { kind: schedule, description: [a, b] }\n")).toEqual([
-      ["error", "description must be a single value."],
-      ["error", "A trigger of releaseNoShow needs a description."],
-    ]);
+    expect(diagnostics("    trigger: { kind: schedule, description: [a, b] }\n")).toEqual([["error", "description must be a single value."]]);
+    expect(diagnostics('    trigger: { kind: schedule, description: "" }\n')).toEqual([["error", "A trigger of releaseNoShow needs a description."]]);
+  });
+
+  it("REQ-007 diagnoseDocument: treats a trigger with no value as absent", () => {
+    const { ontology, diagnostics: found } = parseObjectOntology(withTrigger("    trigger:\n"));
+    expect(found).toEqual([]);
+    expect(ontology?.actionTypes[0].trigger).toBeUndefined();
   });
 
   it("REQ-007 diagnoseDocument: reports a trigger that is not a mapping, and warns about unknown fields", () => {
