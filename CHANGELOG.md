@@ -4,7 +4,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
-## [Unreleased] — Trace from the code, and a formal trigger field
+## [0.8.0] — Trace from the code, and a formal trigger field
 
 **Breaking for `oont trace` and `oont coverage`:** they no longer read `x-implementedBy` and `x-tests`, and they need `--code`.
 

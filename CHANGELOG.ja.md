@@ -4,7 +4,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
-## [Unreleased] — トレースをコードから読み、trigger を正式なフィールドに
+## [0.8.0] — トレースをコードから読み、trigger を正式なフィールドに
 
 **`oont trace` と `oont coverage` は互換性のない変更です。** `x-implementedBy` と `x-tests` を読まなくなり、`--code` が必要になりました。
 
