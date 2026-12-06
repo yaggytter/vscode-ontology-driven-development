@@ -15,8 +15,8 @@
     "validate:release": "npm run validate:release -w packages/vscode",
     "verify": "npm run lint && npm run typecheck && npm test && npm run validate:release",
     "ontology:check": "npm run build && node packages/cli/bin/oont.js validate --strict ontology skills",
-    "ontology:trace": "npm run build && node packages/cli/bin/oont.js trace --strict ontology",
-    "ontology:coverage": "npm run build && node packages/cli/bin/oont.js coverage --strict ontology",
+    "ontology:trace": "npm run build && node packages/cli/bin/oont.js trace --strict ontology --code packages/core/src --code packages/cli/src --code packages/vscode/src --code packages/vscode/webview",
+    "ontology:coverage": "npm run build && node packages/cli/bin/oont.js coverage --strict ontology --code packages/core/src --code packages/cli/src --code packages/vscode/src --code packages/vscode/webview",
     "ontology:review-context": "npm run build && node packages/cli/bin/oont.js review-context origin/main..HEAD --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4",
     "ontology:commits": "npm run build && node packages/cli/bin/oont.js commits origin/main..HEAD --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4",
     "package": "npm run package -w packages/vscode"

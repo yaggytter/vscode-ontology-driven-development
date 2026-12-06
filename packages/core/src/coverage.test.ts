@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseObjectOntology } from "./parse";
-import { checkCoverage, type CoverageProblem, type TestTexts } from "./coverage";
+import { checkCoverage, type CoverageProblem } from "./coverage";
+import type { CodeFile } from "./trace";
+
+// Ontology: actionTypes.checkCoverage
 
 /** REQ-054: gate G4, each validation's requirements are named in a test of its action. */
 const ONTOLOGY = `objectOntology: 1
@@ -12,7 +15,6 @@ requirements:
 actionTypes:
   borrowItem:
     requirements: [REQ-001]
-    x-tests: [test/borrow.test.ts]
     parameters:
       itemId: { type: string }
     validations:
@@ -26,15 +28,19 @@ actionTypes:
     parameters:
       itemId: { type: string }
     validations:
-      - description: Untested but has no x-tests.
+      - description: Untested but has no test comment.
         requirements: [REQ-001]
 `;
 
-function problems(tests: Record<string, string> | undefined): CoverageProblem[] {
+// Built at run time so that the line does not count as a comment of this test file.
+const BORROW_COMMENT = `// Ontology: ${"actionTypes"}.borrowItem\n`;
+
+/** Test files keyed by path; each one names borrowItem in an Ontology: comment unless `named` is false. */
+function problems(tests: Record<string, string>, named = true): CoverageProblem[] {
   const { ontology } = parseObjectOntology(ONTOLOGY);
   if (!ontology) throw new Error("test ontology did not parse");
-  const texts: TestTexts = (paths) => (tests === undefined ? undefined : paths.map((p) => tests[p] ?? ""));
-  return checkCoverage(ontology, texts);
+  const files: CodeFile[] = Object.entries(tests).map(([path, text]) => ({ path, text: named ? BORROW_COMMENT + text : text }));
+  return checkCoverage(ontology, files);
 }
 
 describe("checkCoverage", () => {
@@ -80,7 +86,16 @@ describe("checkCoverage", () => {
     expect(problems({ "test/borrow.test.ts": test }).map((p) => p.requirement)).toEqual(["REQ-002", "REQ-003", "REQ-001", undefined]);
   });
 
-  it("REQ-054 checkCoverage: skips action types whose tests cannot be read", () => {
-    expect(problems(undefined)).toEqual([]);
+  it("REQ-054 checkCoverage: skips action types that no test file names", () => {
+    expect(problems({ "test/borrow.test.ts": "" }, false)).toEqual([]);
+  });
+
+  it("REQ-054 checkCoverage: reads only the test files that name the action", () => {
+    const named: CodeFile = { path: "test/borrow.test.ts", text: BORROW_COMMENT };
+    const other: CodeFile = { path: "test/other.test.ts", text: "REQ-002 borrowItem\nREQ-003 borrowItem\nREQ-001 borrowItem\n" };
+    const implementation: CodeFile = { path: "src/borrow.ts", text: BORROW_COMMENT + "REQ-002 borrowItem\n" };
+    const { ontology } = parseObjectOntology(ONTOLOGY);
+    if (!ontology) throw new Error("test ontology did not parse");
+    expect(checkCoverage(ontology, [named, other, implementation]).map((p) => p.requirement)).toEqual(["REQ-002", "REQ-003", "REQ-001", undefined]);
   });
 });

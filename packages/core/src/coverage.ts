@@ -1,13 +1,15 @@
 import type { ObjectOntology, OoActionType, OoValidation } from "./model";
+import { traceElements, type CodeFile } from "./trace";
 
 /**
  * Validation coverage (gate G4 of ontology-driven development): for each
  * validation of an action type, every requirement ID it realizes is named,
  * together with the action's API name, on some line of the action's tests,
- * as in `it("REQ-002 borrowItem: rejects an item on loan", ...)`.
+ * as in `it("REQ-002 borrowItem: rejects an item on loan", ...)`. The action's
+ * tests are the test files whose `Ontology:` comments name it (see trace.ts).
  *
  * Only names are matched, so any test framework works; whether the test is
- * right is not checked. This module does no I/O: the caller reads the files.
+ * right is not checked. This module does no I/O: the caller passes the files.
  */
 
 export interface CoverageProblem {
@@ -21,13 +23,6 @@ export interface CoverageProblem {
   message: string;
 }
 
-/**
- * The texts of the files at the given x-tests paths (directories expanded by
- * the caller), or `undefined` when they cannot be read; such actions are
- * skipped, because `oont trace` reports missing paths.
- */
-export type TestTexts = (paths: readonly string[]) => readonly string[] | undefined;
-
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -35,12 +30,6 @@ function escapeRegExp(text: string): string {
 /** Matches `word` not preceded or followed by a letter, digit, `_`, `$` or `-`. */
 function wholeWord(word: string): RegExp {
   return new RegExp(`(?<![\\w$-])${escapeRegExp(word)}(?![\\w$-])`);
-}
-
-function testPaths(action: OoActionType): string[] {
-  const value = action.extensions?.["x-tests"];
-  if (typeof value === "string") return [value];
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 function validationProblems(action: OoActionType, validation: OoValidation, index: number, lines: readonly string[]): CoverageProblem[] {
@@ -64,13 +53,13 @@ function validationProblems(action: OoActionType, validation: OoValidation, inde
 }
 
 // Ontology: actionTypes.checkCoverage (REQ-054)
-export function checkCoverage(ontology: ObjectOntology, testTexts: TestTexts): CoverageProblem[] {
+export function checkCoverage(ontology: ObjectOntology, files: readonly CodeFile[]): CoverageProblem[] {
+  const traces = traceElements(files);
+  const textOf = new Map(files.map((file) => [file.path, file.text]));
   return ontology.actionTypes.flatMap((action) => {
-    const paths = testPaths(action);
-    if (paths.length === 0 || action.validations.length === 0) return [];
-    const texts = testTexts(paths);
-    if (texts === undefined) return [];
-    const lines = texts.flatMap((text) => text.split(/\r?\n/));
+    const tests = traces.get(`actionTypes.${action.apiName}`)?.tests ?? [];
+    if (tests.length === 0 || action.validations.length === 0) return [];
+    const lines = tests.flatMap((path) => (textOf.get(path) ?? "").split(/\r?\n/));
     return action.validations.flatMap((validation, index) => validationProblems(action, validation, index, lines));
   });
 }

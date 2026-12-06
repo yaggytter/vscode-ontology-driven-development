@@ -73,15 +73,3 @@ export function displayPath(absolute: string, io: CliIo): string {
   const fromCwd = relative(io.cwd, absolute);
   return fromCwd && !fromCwd.startsWith("..") && !isAbsolute(fromCwd) ? fromCwd : absolute;
 }
-
-/** The directory that paths in x- fields are relative to: --root, or the current directory. */
-export function resolveRoot(root: string | undefined, io: CliIo): string {
-  if (root === undefined) {
-    return io.cwd;
-  }
-  const absolute = resolve(io.cwd, root);
-  if (!statOrThrow(absolute, root).isDirectory()) {
-    throw new UsageError(`--root ${root} is not a directory.`);
-  }
-  return absolute;
-}

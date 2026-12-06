@@ -10,6 +10,8 @@ import {
 } from "@yaggytter/object-ontology-core";
 import { main, type CliIo } from "./cli";
 
+// Ontology: actionTypes.exportOntology, actionTypes.validateOntologies, actionTypes.checkTrace
+
 /** P1 spec 6.2-6.4: `oont validate` and `oont export` (acceptance criteria A7, A8). */
 const REPO_ROOT = join(__dirname, "..", "..", "..");
 const P1_EXAMPLE = join(REPO_ROOT, "packages", "core", "fixtures", "room-booking.p1.oont.yaml");
@@ -242,96 +244,96 @@ describe("oont export (A8)", () => {
   });
 });
 
-/** REQ-052: `oont trace` checks x-implementedBy and x-tests against the files under --root. */
+/** REQ-052: `oont trace` checks the ontology against the Ontology: comments under --code. */
 describe("oont trace", () => {
   const TRACED = `objectOntology: 1
 name: Traced
 actionTypes:
   borrowItem:
-    x-implementedBy: [src/borrow.ts]
-    x-tests: [src/borrow.test.ts]
     parameters:
       itemId: { type: string }
 `;
-  const UNTRACED = TRACED.replace("    x-implementedBy: [src/borrow.ts]\n    x-tests: [src/borrow.test.ts]\n", "");
-  const BROKEN = TRACED.replace("src/borrow.ts]", "src/gone.ts]");
+  const UNTRACED = TRACED.replace("borrowItem:", "returnItem:");
+  // Built at run time so that these lines do not count as comments of this test file.
+  const named = (element: string): string => `// Ontology: ${element} (REQ-001)\n`;
 
   beforeAll(() => {
     mkdirSync(join(dir, "trace", "ontology"), { recursive: true });
-    mkdirSync(join(dir, "trace", "src"), { recursive: true });
-    writeFileSync(join(dir, "trace", "src", "borrow.ts"), "");
-    writeFileSync(join(dir, "trace", "src", "borrow.test.ts"), "");
+    mkdirSync(join(dir, "trace", "src", "node_modules"), { recursive: true });
+    mkdirSync(join(dir, "trace", "stale"), { recursive: true });
+    writeFileSync(join(dir, "trace", "src", "borrow.ts"), named("actionTypes.borrowItem"));
+    writeFileSync(join(dir, "trace", "src", "borrow.test.ts"), named("actionTypes.borrowItem"));
+    writeFileSync(join(dir, "trace", "src", "node_modules", "dep.ts"), named("actionTypes.ignored"));
+    writeFileSync(join(dir, "trace", "src", "image.bin"), `\0${named("actionTypes.binary")}`);
+    writeFileSync(join(dir, "trace", "stale", "lend.ts"), `\n${named("actionTypes.lendItem")}`);
     writeFileSync(join(dir, "trace", "ontology", "traced.oont.yaml"), TRACED);
-    writeFileSync(join(dir, "trace", "ontology", "untraced.oont.yaml"), UNTRACED);
-    writeFileSync(join(dir, "trace", "broken.oont.yaml"), BROKEN);
+    writeFileSync(join(dir, "trace", "untraced.oont.yaml"), UNTRACED);
   });
 
-  it("REQ-052 checkTrace: exits 0 when every path exists under --root", async () => {
-    const result = await runAsync(["trace", "--root", "trace", join("trace", "ontology", "traced.oont.yaml")]);
-    expect(result).toEqual({ code: 0, out: "1 file checked: 0 errors, 0 warnings\n", err: "" });
+  it("REQ-052 checkTrace: exits 0 when each action type is named in its code and a test", async () => {
+    const result = await runAsync(["trace", "--code", join("trace", "src"), join("trace", "ontology")]);
+    expect(result).toEqual({ code: 0, out: "1 file checked against 2 code files: 0 errors, 0 warnings\n", err: "" });
   });
 
-  it("REQ-052 checkTrace: resolves paths from the current directory without --root", async () => {
-    const result = await runAsync(["trace", join("trace", "ontology", "traced.oont.yaml")]);
-    expect(result.code).toBe(1);
-    expect(result.out).toContain('error: x-implementedBy of actionTypes.borrowItem: "src/borrow.ts" does not exist.');
-  });
-
-  it("REQ-052 checkTrace: warns on a missing field, and fails on it only with --strict", async () => {
-    const file = join("trace", "ontology", "untraced.oont.yaml");
-    const lenient = await runAsync(["trace", "--root", "trace", file]);
-    expect(lenient.code).toBe(0);
+  it("REQ-052 checkTrace: warns about an action type without code or tests, and fails on it only with --strict", async () => {
+    const file = join("trace", "untraced.oont.yaml");
+    const lenient = await runAsync(["trace", "--code", join("trace", "src"), file]);
+    expect(lenient.code).toBe(1);
     expect(lenient.out).toBe(
-      `${file}: warning: actionTypes.borrowItem has no x-implementedBy.\n` +
-        `${file}: warning: actionTypes.borrowItem has no x-tests.\n` +
-        "1 file checked: 0 errors, 2 warnings\n",
+      `${file}: warning: actionTypes.returnItem has no implementation: no code has an Ontology: comment that names it.\n` +
+        `${file}: warning: actionTypes.returnItem has no tests: no test file has an Ontology: comment that names it.\n` +
+        "trace/src/borrow.test.ts:1: error: actionTypes.borrowItem is not in the ontology.\n" +
+        "trace/src/borrow.ts:1: error: actionTypes.borrowItem is not in the ontology.\n" +
+        "1 file checked against 2 code files: 2 errors, 2 warnings\n",
     );
-    expect((await runAsync(["trace", "--strict", "--root", "trace", file])).code).toBe(1);
+    const both = await runAsync(["trace", "--code", join("trace", "src"), "trace"]);
+    expect(both.code).toBe(0);
+    expect(both.out).toContain("2 warnings");
+    expect((await runAsync(["trace", "--strict", "--code", join("trace", "src"), "trace"])).code).toBe(1);
   });
 
-  it("REQ-052 checkTrace: walks directories and writes json", async () => {
-    const result = await runAsync(["trace", "--root", "trace", "--format", "json", "trace"]);
+  it("REQ-052 checkTrace: reports a comment naming an unknown element as an error, with its file and line", async () => {
+    const result = await runAsync(["trace", "--code", join("trace", "src"), "--code", join("trace", "stale"), join("trace", "ontology")]);
     expect(result.code).toBe(1);
-    const report = JSON.parse(result.out);
-    expect(report.summary).toEqual({ files: 3, errors: 1, warnings: 2 });
-    expect(report.files[0]).toEqual({
-      path: join("trace", "broken.oont.yaml"),
-      problems: [
-        {
-          severity: "error",
-          element: "actionTypes.borrowItem",
-          field: "x-implementedBy",
-          path: "src/gone.ts",
-          message: 'x-implementedBy of actionTypes.borrowItem: "src/gone.ts" does not exist.',
-        },
-      ],
+    expect(result.out).toContain("trace/stale/lend.ts:2: error: actionTypes.lendItem is not in the ontology.\n");
+  });
+
+  it("REQ-052 checkTrace: writes json with the files that implement and test each element", async () => {
+    const result = await runAsync(["trace", "--format", "json", "--code", join("trace", "src"), join("trace", "ontology")]);
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.out)).toEqual({
+      files: [{ path: join("trace", "ontology", "traced.oont.yaml"), problems: [] }],
+      code: [],
+      elements: { "actionTypes.borrowItem": { implementedBy: ["trace/src/borrow.ts"], tests: ["trace/src/borrow.test.ts"] } },
+      summary: { files: 1, codeFiles: 2, errors: 0, warnings: 0 },
     });
   });
 
-  it("REQ-051 checkTrace: exits 2 for a missing path, a missing root or a file that is not an Object Ontology", async () => {
+  it("REQ-051, REQ-052 checkTrace: exits 2 without --code, for a missing path or a file that is not an Object Ontology", async () => {
     for (const args of [
       ["trace"],
-      ["trace", "missing.oont.yaml"],
-      ["trace", "--root", "no-such-dir", "clean.oont.yaml"],
-      ["trace", "--root", "clean.oont.yaml", "clean.oont.yaml"],
-      ["trace", "plain.yaml"],
-      ["trace", "--format", "xml", "clean.oont.yaml"],
+      ["trace", "clean.oont.yaml"],
+      ["trace", "--code", ".", "missing.oont.yaml"],
+      ["trace", "--code", "no-such-dir", "clean.oont.yaml"],
+      ["trace", "--code", ".", "plain.yaml"],
+      ["trace", "--code", ".", "--format", "xml", "clean.oont.yaml"],
+      ["trace", "--root", ".", "--code", ".", "clean.oont.yaml"],
     ]) {
       expect((await runAsync(args)).code, args.join(" ")).toBe(2);
     }
   });
+
   it("REQ-051, REQ-052 checkTrace: exits 2 for a file that cannot be read as an Object Ontology, and points to oont validate", async () => {
     mkdirSync(join(dir, "broken"), { recursive: true });
     writeFileSync(join(dir, "broken", "yaml.oont.yaml"), "objectOntology: 1\nname: [unclosed\n");
     writeFileSync(join(dir, "broken", "json.oont.json"), '{"objectOntology": 1,');
     writeFileSync(join(dir, "broken", "list.oont.yaml"), "- objectOntology\n");
     for (const file of ["broken/yaml.oont.yaml", "broken/json.oont.json", "broken/list.oont.yaml"]) {
-      const result = await runAsync(["trace", file]);
+      const result = await runAsync(["trace", "--code", join("trace", "src"), file]);
       expect(result.code, file).toBe(2);
       expect(result.out, file).toBe("");
       expect(result.err, file).toContain(`${file} cannot be read as an Object Ontology; run oont validate for details.`);
     }
-    expect((await runAsync(["trace", "clean.oont.yaml"])).code).toBe(0);
   });
 });
 
@@ -341,8 +343,8 @@ describe("oont --help and --version", () => {
     expect(help.code).toBe(0);
     expect(help.out).toContain("oont validate <path>...");
     expect(help.out).toContain("oont export tools");
-    expect(help.out).toContain("oont trace    <path>... [--root <dir>]");
-    expect(help.out).toContain("oont coverage <path>... [--root <dir>]");
+    expect(help.out).toContain("oont trace    <path>... --code <path>...");
+    expect(help.out).toContain("oont coverage <path>... --code <path>...");
     const version = await runAsync(["--version"]);
     expect(version.code).toBe(0);
     expect(version.out).toBe(`${JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")).version}\n`);

@@ -23,8 +23,8 @@ export type { CliIo } from "./args";
 
 const USAGE = `Usage:
   oont validate <path>... [--format text|json] [--strict]
-  oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
-  oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
+  oont trace    <path>... --code <path>... [--format text|json] [--strict]
+  oont coverage <path>... --code <path>... [--format text|json] [--strict]
   oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
                 [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
@@ -39,15 +39,17 @@ validate  Checks *.oont.yaml, *.oont.yml and *.oont.json files. A directory is
           searched recursively, skipping node_modules and dot directories.
           Exit code 0: no errors (with --strict: no warnings either),
           1: errors (with --strict: or warnings), 2: usage or file problems.
-trace     Checks that every path in x-implementedBy and x-tests exists under
-          --root (default: the current directory). A missing field on an
-          action type is a warning; a missing, absolute or outside path is an
-          error. Files and directories are found as validate finds them, and
-          the exit codes are the same.
+trace     Checks the ontologies against the Ontology: comments in the code
+          under --code (e.g. "// Ontology: actionTypes.borrowItem"). Every
+          action type needs a comment in its code and one in a test file
+          (*.test.*, *.spec.*, test/ ...); a missing one is a warning. A
+          comment naming an element of no ontology is an error. Ontologies
+          are found as validate finds them, and the exit codes are the same.
 coverage  Checks that each validation's requirement IDs are named, with the
-          action type's API name, on a line of its x-tests files (for example
-          a test named "REQ-002 borrowItem: rejects ..."). A missing name is a
-          warning. Options and exit codes are as for trace.
+          action type's API name, on a line of the test files whose
+          Ontology: comments name the action (for example a test named
+          "REQ-002 borrowItem: rejects ..."). A missing name is a warning.
+          Options and exit codes are as for trace.
 commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           skipped). A commit that changes a --code path needs an Ontology:
           trailer: "none", or elements (actionTypes.x, ...) that were in
@@ -194,6 +196,7 @@ const EXPORTERS: Record<string, (ontology: ObjectOntology) => string | Promise<s
   turtle: objectOntologyToTurtle,
 };
 
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-041, REQ-042, REQ-043, REQ-051)
 async function exportCommand(args: readonly string[], io: CliIo): Promise<number> {
   const { values, positionals } = parse(args, { output: { type: "string", short: "o" } });
   const [kind, file, ...extra] = positionals;
