@@ -142,6 +142,9 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
       if (action.sideEffects.length > 0) {
         out.push("Side effects:", ...action.sideEffects.map((s) => `  - ${s}`));
       }
+      if (action.trigger) {
+        out.push(`Trigger (${action.trigger.kind}): ${action.trigger.description}`);
+      }
     }
   }
 

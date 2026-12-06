@@ -4,6 +4,7 @@ import {
   PARAMETER_TYPES,
   PROPERTY_TYPES,
   RULE_OPS,
+  TRIGGER_KINDS,
   type ObjectOntology,
   type OoActionType,
   type OoCardinality,
@@ -22,6 +23,8 @@ import {
   type OoRule,
   type OoRuleOp,
   type OoSeverity,
+  type OoTrigger,
+  type OoTriggerKind,
   type SourceRange,
 } from "./model";
 import { defaultNamespace, isValidApiName } from "./iris";
@@ -613,9 +616,11 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       "rules",
       "validations",
       "sideEffects",
+      "trigger",
       "requirements",
     ]);
     const requirements = reader.requirementRefs(fields.get("requirements"), `action type ${entry.key}`);
+    const trigger = readTrigger(reader, fields.get("trigger"), entry.key);
     const validations = reader.sequence(fields.get("validations"), "validations").flatMap((item): OoValidation[] => {
       if (isScalar(item) && item.value !== null) {
         return [{ description: String(item.value), requirements: [] }];
@@ -643,11 +648,35 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       rules: readRules(reader, fields.get("rules"), entry.key),
       validations,
       sideEffects: reader.stringList(fields.get("sideEffects"), "sideEffects"),
+      ...(trigger ? { trigger } : {}),
       requirements,
       ...withExtensions(reader, fields),
     });
   }
   return out;
+}
+
+// Ontology: actionTypes.diagnoseDocument (REQ-007)
+function readTrigger(reader: Reader, entry: Entry | undefined, action: string): OoTrigger | undefined {
+  if (!entry || entry.value === null) {
+    return undefined;
+  }
+  if (!isMap(entry.value)) {
+    reader.report(entry.value, `A trigger of ${action} must be a mapping with kind and description.`);
+    return undefined;
+  }
+  const fields = reader.fields(entry.value, `the trigger of ${action}`, ["kind", "description"]);
+  const kind = reader.string(fields.get("kind"), "kind");
+  const description = reader.string(fields.get("description"), "description");
+  if (kind === undefined || !(TRIGGER_KINDS as readonly string[]).includes(kind)) {
+    reader.report(fields.get("kind")?.value ?? entry.value, `A trigger of ${action} needs kind: one of ${TRIGGER_KINDS.join(", ")}.`);
+    return undefined;
+  }
+  if (description === undefined) {
+    reader.report(fields.get("description")?.value ?? entry.value, `A trigger of ${action} needs a description.`);
+    return undefined;
+  }
+  return { kind: kind as OoTriggerKind, description, ...withExtensions(reader, fields) };
 }
 
 function readObjects(reader: Reader, node: Node | null): { records: OoObjectRecord[]; nodes: Node[] } {

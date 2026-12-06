@@ -48,4 +48,17 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     };
     expect(validate(bad)).toBe(false);
   });
+
+  it("REQ-007 diagnoseDocument: accepts a trigger with kind and description, and rejects other shapes", () => {
+    const withTrigger = (trigger: unknown) => ({
+      objectOntology: 1,
+      name: "Booking",
+      actionTypes: { releaseNoShow: { parameters: { bookingId: { type: "string" } }, trigger } },
+    });
+    expect(validate(withTrigger({ kind: "schedule", description: "Every minute.", "x-note": 1 }))).toBe(true);
+    expect(validate(withTrigger({ kind: "cron", description: "Every minute." }))).toBe(false);
+    expect(validate(withTrigger({ kind: "event" }))).toBe(false);
+    expect(validate(withTrigger({ kind: "event", description: "On cancel.", every: "1m" }))).toBe(false);
+    expect(validate(withTrigger("every minute"))).toBe(false);
+  });
 });

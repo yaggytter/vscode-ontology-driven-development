@@ -31,6 +31,8 @@ export interface ActionView {
   rules: string[];
   validations: string[];
   sideEffects: string[];
+  /** "schedule · Every minute" when the action has a trigger (REQ-007); absent when a user runs it. */
+  trigger?: string;
   affectedTypeIds: string[];
   /** "REQ-001 Title" per requirement the action realizes (P1 F1); absent when there are none. */
   requirements?: string[];
@@ -70,6 +72,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
       (v) => `${v.expr ? `${v.description} (${v.expr})` : v.description}${v.requirements.length ? ` [${v.requirements.join(", ")}]` : ""}`,
     ),
     sideEffects: action.sideEffects,
+    ...(action.trigger ? { trigger: `${action.trigger.kind} · ${action.trigger.description}` } : {}),
     affectedTypeIds: actionAffectedTypes(ontology, action).map((name) => typeIri(ns, name)),
     ...(action.requirements.length ? { requirements: action.requirements.map(requirementLine) } : {}),
   }));

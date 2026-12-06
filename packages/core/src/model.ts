@@ -143,6 +143,17 @@ export interface OoValidation {
   requirements: string[];
 }
 
+export const TRIGGER_KINDS = ["event", "schedule"] as const;
+export type OoTriggerKind = (typeof TRIGGER_KINDS)[number];
+
+/** What runs an action type when no user does (REQ-007). */
+export interface OoTrigger {
+  kind: OoTriggerKind;
+  /** One line: when it runs. */
+  description: string;
+  extensions?: Record<string, unknown>;
+}
+
 export interface OoActionType {
   apiName: string;
   displayName?: string;
@@ -151,6 +162,8 @@ export interface OoActionType {
   rules: OoRule[];
   validations: OoValidation[];
   sideEffects: string[];
+  /** Absent when a user (or an agent) runs the action. */
+  trigger?: OoTrigger;
   /** `x-` extension fields (P1 F2), keyed as written. Absent when there are none. */
   extensions?: Record<string, unknown>;
   /** Requirement IDs this element realizes (P1 F1); empty when none are written. */

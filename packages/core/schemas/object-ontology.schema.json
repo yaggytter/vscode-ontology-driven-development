@@ -467,6 +467,31 @@
               "type": "string"
             }
           },
+          "trigger": {
+            "description": "What runs the action when no user does (REQ-007). Omit it for an action that a user or an agent runs.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "description"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "event",
+                  "schedule"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "patternProperties": {
+              "^x-[A-Za-z0-9][A-Za-z0-9_.-]*$": {
+                "description": "Extension field (F2). Ignored by tools that do not know it; kept on edit."
+              }
+            }
+          },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
           }

@@ -37,6 +37,13 @@ describe("renderActionDetails", () => {
   it("omits empty sections", () => {
     const el = renderActionDetails(ACTION, strings);
     expect(el.textContent).not.toContain("actionSideEffectsLabel");
+    expect(el.textContent).not.toContain("actionTriggerLabel");
+  });
+
+  it("REQ-007 selectElement: shows the trigger of an action that a user does not run", () => {
+    const el = renderActionDetails({ ...ACTION, trigger: "schedule · Every minute" }, strings);
+    expect(el.textContent).toContain("actionTriggerLabel");
+    expect(el.textContent).toContain("schedule · Every minute");
   });
 });
 

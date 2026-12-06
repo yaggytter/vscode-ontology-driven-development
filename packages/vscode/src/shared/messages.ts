@@ -137,6 +137,7 @@ export interface UiStrings {
   actionRulesLabel: string;
   actionValidationsLabel: string;
   actionSideEffectsLabel: string;
+  actionTriggerLabel: string;
   actionRequiredLabel: string;
   actionExportToolsLabel: string;
 }

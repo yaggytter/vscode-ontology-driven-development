@@ -100,6 +100,9 @@ function describeAction(ontology: ObjectOntology, action: OoActionType): string 
   if (action.sideEffects.length > 0) {
     lines.push(`Side effects: ${action.sideEffects.join(" ")}`);
   }
+  if (action.trigger) {
+    lines.push(`Trigger (${action.trigger.kind}): ${action.trigger.description}`);
+  }
   return lines.join("\n");
 }
 
