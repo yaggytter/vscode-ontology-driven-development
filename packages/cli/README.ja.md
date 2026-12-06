@@ -22,8 +22,8 @@ oont --help
 | コマンド | 確かめること・書き出すもの |
 | --- | --- |
 | `oont validate <path>... [--strict]` | 形式、参照、要件 ID。 |
-| `oont trace <path>... [--root <dir>] [--strict]` | すべてのアクション型に `x-implementedBy` と `x-tests` があり、パスが実在する。 |
-| `oont coverage <path>... [--root <dir>] [--strict]` | 各 validation の要件が、アクション名と一緒にそのアクションのテストに書かれている。 |
+| `oont trace <path>... --code <path>... [--strict]` | すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされ、コメントで名指しした要素が実在する。 |
+| `oont coverage <path>... --code <path>... [--strict]` | 各 validation の要件が、アクション名と一緒にそのアクションのテストに書かれている。 |
 | `oont commits <range> --ontology <file> --code <path>...` | コードを変えたコミットの `Ontology:`・`Requirements:` トレーラーが、すでにオントロジーにあるものを指している。 |
 | `oont review-context <base>..<head> --ontology <file>` | 変更をオントロジーに照らしてレビューするための Markdown。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle。 |

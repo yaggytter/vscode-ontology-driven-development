@@ -21,8 +21,8 @@ The library behind it, with the parser, the checks and the exports, is [`@yaggyt
 
 ```text
 oont validate <path>... [--format text|json] [--strict]
-oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
-oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
+oont trace    <path>... --code <path>... [--format text|json] [--strict]
+oont coverage <path>... --code <path>... [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [-o <out>]
@@ -35,7 +35,7 @@ oont --version
 | Command | What it does |
 | --- | --- |
 | `validate` | Checks one or more files or directories and prints the diagnostics. |
-| `trace` | Checks that the paths in `x-implementedBy` and `x-tests` exist. |
+| `trace` | Checks that every action type is named by `Ontology:` comments in its code and its tests. |
 | `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
@@ -156,70 +156,80 @@ The diagnostic codes are listed in the [format reference](object-ontology-format
 
 ## `oont trace`
 
-Checks that the ontology points to real code and tests: the `x-implementedBy` and `x-tests` fields that ontology-driven development uses for traceability.
+Checks the trace from the ontology to the code. The ontology holds no file paths: the code names the ontology in comments, and `oont trace` reads them.
+
+```ts
+// Ontology: actionTypes.borrowItem (REQ-001, REQ-002)
+export function borrowItem(item: Item, member: Member): void {
+```
 
 ```sh
-oont trace --strict ontology                 # paths relative to the current directory
-oont trace --root .. --format json ontology  # paths relative to the parent directory
+oont trace --strict ontology --code src
+oont trace --format json ontology --code src --code test   # with the files of each element
 ```
 
 ### Options
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--root <dir>` | the current directory | The directory that paths in `x-implementedBy` and `x-tests` are relative to. Usually the repository root. |
+| `--code <path>` | required | A file or directory to read comments from. Repeat it for several. Directories are searched recursively, skipping `node_modules`, dot directories, `*.oont.*` files and files that are not text. |
 | `--format text` | yes | One line per problem, then a summary line. |
 | `--format json` | | A JSON report on standard output. |
 | `--strict` | off | Treat warnings as failures (exit code 1). |
 
-Files and directories are found as `oont validate` finds them.
+Ontology files and directories are found as `oont validate` finds them.
+
+### Which comments count
+
+A line counts when its first text is a comment marker (`//`, `#`, `/*`, `*`, `--`, `<!--` or `;`) followed by `Ontology:`. Every `<section>.<apiName>` on that line is an element it names (`objectTypes`, `interfaces`, `linkTypes` or `actionTypes`); other text, such as requirement IDs, is ignored. `Ontology:` in the middle of a line, as in a string, does not count.
+
+A comment in a test file traces the element to its tests; any other comment traces it to its implementation. A file is a test file when its path has a `test`, `tests`, `__tests__` or `spec` directory, or its name matches `*.test.*`, `*.spec.*`, `*_test.*`, `test_*`, `*Test.*` or `*Tests.*`.
 
 ### What is checked
 
 | Problem | Severity |
 | --- | --- |
-| An action type has no `x-implementedBy`, or no `x-tests`. | warning |
-| A path in `x-implementedBy` or `x-tests` does not exist under `--root`. | error |
-| A path is absolute, or leaves `--root` (`../…`). | error |
-| The field is neither a path nor a list of paths. | error |
+| An action type is named by no comment outside test files (no implementation). | warning |
+| An action type is named by no comment in a test file (no tests). | warning |
+| A comment names an element that none of the checked ontologies has. | error |
 
-Paths are checked on object types, interfaces, link types and action types, but only action types must have the fields. A path may name a file or a directory. Only existence is checked: `oont trace` does not read the files, and it does not tell whether the tests really exercise the action.
+Object types, interfaces and link types may be named in comments, but they need not be. `oont trace` reads the files as text; it does not tell whether the tests really exercise the action.
 
 ```text
-$ oont trace ontology
-ontology/lending.oont.yaml: warning: actionTypes.returnItem has no x-tests.
-ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "src/lending/borrow.ts" does not exist.
-1 file checked: 1 error, 1 warning
+$ oont trace ontology --code src
+ontology/lending.oont.yaml: warning: actionTypes.returnItem has no tests: no test file has an Ontology: comment that names it.
+src/lending/lend.ts:12: error: actionTypes.lendItem is not in the ontology.
+1 file checked against 24 code files: 1 error, 1 warning
 ```
 
-The JSON report lists `files[].problems[]` with `severity`, `element`, `field`, `path` (when the problem is about one path) and `message`, followed by `summary` with `files`, `errors` and `warnings`.
+The JSON report has `files[].problems[]` for the ontologies (`severity`, `kind`, `element`, `message`), `code[]` for comments naming unknown elements (with `path` and `line`), `elements` with the `implementedBy` and `tests` files of each element that a comment names, and `summary` with `files`, `codeFiles`, `errors` and `warnings`. Use `elements` to find the code of an element.
 
 ## `oont coverage`
 
-Checks that each validation (rejection condition) of an action type has a test. A test counts when one line of a file in the action type's `x-tests` contains both the validation's requirement ID and the action type's API name, as whole words. Ontology-driven development names tests that way, for example `REQ-002 borrowItem: rejects an item that is already lent`.
+Checks that each validation (rejection condition) of an action type has a test. A test counts when one line of a test file that names the action type in an `Ontology:` comment contains both the validation's requirement ID and the action type's API name, as whole words. Ontology-driven development names tests that way, for example `REQ-002 borrowItem: rejects an item that is already lent`.
 
 ```sh
-oont coverage --strict ontology
+oont coverage --strict ontology --code src
 ```
 
-The options (`--root`, `--format`, `--strict`) and the way files are found are the same as for `oont trace`. A directory in `x-tests` is searched recursively.
+The options (`--code`, `--format`, `--strict`), the way files are found and the test file names are the same as for `oont trace`.
 
 ### What is checked
 
 | Problem | Severity |
 | --- | --- |
-| No line of the action type's `x-tests` names a requirement of the validation together with the action type. One warning per requirement. | warning |
+| No line of the action type's test files names a requirement of the validation together with the action type. One warning per requirement. | warning |
 | A validation has no `requirements`. | warning |
 
-Action types without `x-tests`, and action types with any `x-tests` path that does not exist, are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
+Action types that no test file names are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
 
 ```text
-$ oont coverage ontology
+$ oont coverage ontology --code src
 ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
-1 file checked: 0 errors, 1 warning
+1 file checked against 24 code files: 0 errors, 1 warning
 ```
 
-The JSON report is shaped like the one of `oont trace`; each problem has `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`.
+The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace`.
 
 ## `oont commits`
 
@@ -373,16 +383,16 @@ oont export tools docs/ontology/room-booking.oont.yaml -o agent/tools.json
 git diff --exit-code agent/tools.json
 ```
 
-To check that every action type points to existing code and tests, add `oont trace --strict` with the repository root as the current directory (or `--root`):
+To check that every action type is named by comments in its code and tests:
 
 ```sh
-oont trace --strict docs/ontology
+oont trace --strict docs/ontology --code src
 ```
 
 To check that every validation has a test named after its requirement and action:
 
 ```sh
-oont coverage --strict docs/ontology
+oont coverage --strict docs/ontology --code src
 ```
 
 On pull requests, `oont commits` checks that the ontology came first. Check out with `fetch-depth: 0`, then:

@@ -211,7 +211,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
     <li><span class="no">02</span><div class="body"><span class="t">要件に番号を振る</span>
       <p>要件一覧のテンプレートを <code>ontology/requirements.md</code> にコピーします。新しいプロジェクトなら、依頼された内容に番号を振ります。既存のプロジェクトなら、すでに約束していること（利用者向けの文書、機能一覧、ポリシー、テスト名）から要件を抜き出します。最初は15〜30件が目安です。</p></div></li>
     <li><span class="no">03</span><div class="body"><span class="t">最初のオントロジーを書く</span>
-      <p>名詞はオブジェクト型、関係はリンク型、動詞はアクション型、業務ルールは validation にします。各要素に、実現する要件の ID を付けます。既存のプロジェクトでは、コードで確かめた挙動だけを書き、<code>x-implementedBy</code> と <code>x-tests</code> に今あるファイルを書きます。</p>
+      <p>名詞はオブジェクト型、関係はリンク型、動詞はアクション型、業務ルールは validation にします。各要素に、実現する要件の ID を付けます。既存のプロジェクトでは、コードで確かめた挙動だけを書き、今ある入口とテストのファイルに <code>// Ontology:</code> コメントを書きます。</p>
 <pre><code>oont validate --strict ontology
 # 1 file checked: 0 errors, 0 warnings</code></pre></div></li>
     <li><span class="no">04</span><div class="body"><span class="t">人と一緒にレビューする</span>
@@ -325,8 +325,6 @@ requirements:
 actionTypes:
   borrowItem:
     requirements: [REQ-001, REQ-002]
-    x-implementedBy: [src/lending/borrowItem.ts]
-    x-tests: [src/lending/borrowItem.test.ts]
     validations:
       - description: 貸出できるのは、貸出中でない品物だけ。
         requirements: [REQ-002]
@@ -385,9 +383,9 @@ Requirements: REQ-002</code></pre>
       <thead><tr><th>ゲート</th><th>確かめること</th><th>方法</th></tr></thead>
       <tbody>
         <tr><td><strong>G1</strong> <span class="tag now">今すぐ</span></td><td>オントロジーの形が正しく、参照がすべて解決し、どの要件もいずれかの要素が実現している。</td><td><code>oont validate --strict ontology</code></td></tr>
-        <tr><td><strong>G2</strong> <span class="tag now">今すぐ</span></td><td>どのアクション型にも実装とテストの場所が書かれ、そのファイルが実在する。</td><td>リポジトリのルートで <code>oont trace --strict ontology</code>。PR の最新のコミットで実行する（オントロジーのコミットは、あとのコミットで足すファイルを指すことがあるため）。</td></tr>
+        <tr><td><strong>G2</strong> <span class="tag now">今すぐ</span></td><td>どのアクション型も、そのコードとテストの <code>// Ontology:</code> コメントで名指しされ、コメントで名指しした要素が実在する。</td><td><code>oont trace --strict ontology --code src</code>。PR の最新のコミットで実行する（オントロジーのコミットは、それを名指しするコードより先に来るため）。</td></tr>
         <tr><td><strong>G3</strong> <span class="tag now">今すぐ</span></td><td>オントロジーが先だった。コードを変えたコミットの <code>Ontology:</code> トレーラーで名指しした要素が、<em>そのコミットより前に</em>オントロジーにあり、<code>Requirements:</code> の ID が要件台帳にある。</td><td><code>oont commits &lt;base&gt;..&lt;head&gt; --ontology ontology/app.oont.yaml --code src</code>。挙動を変えないコミットは <code>Ontology: none</code> と書く。トレーラーを付け始める前の履歴は <code>--since</code> で外す。</td></tr>
-        <tr><td><strong>G4</strong> <span class="tag now">今すぐ</span></td><td>validation が実現する要件が、そのアクションのテストに、アクション名と一緒に書かれている。</td><td><code>oont coverage --strict ontology</code>。テスト名は <code>REQ-002 borrowItem: rejects …</code> のように付ける。</td></tr>
+        <tr><td><strong>G4</strong> <span class="tag now">今すぐ</span></td><td>validation が実現する要件が、そのアクションのテストに、アクション名と一緒に書かれている。</td><td><code>oont coverage --strict ontology --code src</code>。テスト名は <code>REQ-002 borrowItem: rejects …</code> のように付ける。</td></tr>
         <tr><td><strong>G5</strong> <span class="tag now">今すぐ</span></td><td>リポジトリに置いたエージェント用のツール定義とコンテキスト要約が、オントロジーと一致している。</td><td><code>oont export tools</code> / <code>summary</code> のあと <code>git diff --exit-code</code>。</td></tr>
         <tr><td><strong>G6</strong> <span class="tag now">今すぐ</span></td><td>validation に書いた挙動が成り立っている。</td><td>プロジェクトのテストコマンド（テスト名に要件と要素を含める）。</td></tr>
         <tr><td><strong>G7</strong> <span class="tag now">今すぐ</span></td><td>差分が、名指しした要素に書かれたとおりのことをし、書かれていないことをしていない。</td><td><code>oont review-context</code> で材料を作り、作者とは別のエージェントが、スキルの<a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md">レビュー手順</a>に従ってレビューする。第5章を参照。</td></tr>
@@ -416,7 +414,7 @@ jobs:
         run: oont validate --strict ontology
 
       - name: G2 traceability
-        run: oont trace --strict ontology
+        run: oont trace --strict ontology --code src
 
       - name: G3 ontology first
         run: |
@@ -424,7 +422,7 @@ jobs:
             --ontology "$ONTOLOGY" --code src
 
       - name: G4 validation coverage
-        run: oont coverage --strict ontology
+        run: oont coverage --strict ontology --code src
 
       - name: G5 generated artifacts are in sync
         run: |

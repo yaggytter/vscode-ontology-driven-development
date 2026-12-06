@@ -272,7 +272,7 @@ Now work through the to-do list. Add these two actions at the end of the file, u
     displayName: Release no-show booking
     description: Run by the system every minute.
     requirements: [REQ-006]
-    x-trigger: { kind: schedule, every: 1m }
+    trigger: { kind: schedule, description: Every minute. }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
@@ -281,7 +281,7 @@ Now work through the to-do list. Add these two actions at the end of the file, u
       - Notify the organizer that the booking was released.
 ```
 
-`x-trigger` is an extension field. The tools ignore it, but it keeps a note for whoever implements the scheduler. See [`x-` extension fields](../reference/object-ontology-format.md#x--extension-fields).
+`trigger` says that the system runs this action, not a user: `kind: schedule` for set times or intervals, `kind: event` for when something happens. Action types without it are run by a user or an agent. See [Trigger](../reference/object-ontology-format.md#trigger).
 
 Validate again:
 

@@ -36,8 +36,6 @@ actionTypes:
   borrowItem:
     description: A member borrows an available item.
     requirements: [REQ-001, REQ-002]
-    x-implementedBy: [src/lending/borrowItem.ts]
-    x-tests: [src/lending/borrowItem.test.ts]
     parameters:
       item: { type: objectRef, objectType: Item, required: true }
       member: { type: objectRef, objectType: Member, required: true }

@@ -211,7 +211,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
     <li><span class="no">02</span><div class="body"><span class="t">Number the requirements</span>
       <p>Copy the requirements template to <code>ontology/requirements.md</code>. In a new project, number what the user asks for. In an existing project, derive the requirements from what it already promises: user documentation, feature lists, policies and test names. Aim for 15–30 to start.</p></div></li>
     <li><span class="no">03</span><div class="body"><span class="t">Write the first ontology</span>
-      <p>Nouns become object types, relations become link types, verbs become action types, business rules become validations. Put every requirement ID on the elements that realize it. In an existing project, write only behavior you confirmed in the code, and set <code>x-implementedBy</code> and <code>x-tests</code> to today's files.</p>
+      <p>Nouns become object types, relations become link types, verbs become action types, business rules become validations. Put every requirement ID on the elements that realize it. In an existing project, write only behavior you confirmed in the code, and put <code>// Ontology:</code> comments in today's entry points and test files.</p>
 <pre><code>oont validate --strict ontology
 # 1 file checked: 0 errors, 0 warnings</code></pre></div></li>
     <li><span class="no">04</span><div class="body"><span class="t">Review it with people</span>
@@ -325,8 +325,6 @@ requirements:
 actionTypes:
   borrowItem:
     requirements: [REQ-001, REQ-002]
-    x-implementedBy: [src/lending/borrowItem.ts]
-    x-tests: [src/lending/borrowItem.test.ts]
     validations:
       - description: Only an available item can be borrowed.
         requirements: [REQ-002]
@@ -385,9 +383,9 @@ Requirements: REQ-002</code></pre>
       <thead><tr><th>Gate</th><th>What it proves</th><th>How</th></tr></thead>
       <tbody>
         <tr><td><strong>G1</strong> <span class="tag now">NOW</span></td><td>The ontology is well-formed, every reference resolves, and every requirement is realized by some element.</td><td><code>oont validate --strict ontology</code></td></tr>
-        <tr><td><strong>G2</strong> <span class="tag now">NOW</span></td><td>Every action type says where it is implemented and tested, and those files exist.</td><td><code>oont trace --strict ontology</code> from the repository root. Run it on the head of the pull request: the ontology commit may name files that a later commit adds.</td></tr>
+        <tr><td><strong>G2</strong> <span class="tag now">NOW</span></td><td>Every action type is named by <code>// Ontology:</code> comments in its code and its tests, and every element a comment names exists.</td><td><code>oont trace --strict ontology --code src</code>. Run it on the head of the pull request: the ontology commit comes before the code that names it.</td></tr>
         <tr><td><strong>G3</strong> <span class="tag now">NOW</span></td><td>The ontology came first: every element a code commit names in its <code>Ontology:</code> trailer was already in the ontology <em>before that commit</em>, and its <code>Requirements:</code> IDs are in the registry.</td><td><code>oont commits &lt;base&gt;..&lt;head&gt; --ontology ontology/app.oont.yaml --code src</code>. A commit with no behavior change says <code>Ontology: none</code>. <code>--since</code> skips history from before the trailers.</td></tr>
-        <tr><td><strong>G4</strong> <span class="tag now">NOW</span></td><td>Each requirement that a validation realizes is named, with its action, in a test of that action.</td><td><code>oont coverage --strict ontology</code>, with tests named like <code>REQ-002 borrowItem: rejects …</code>.</td></tr>
+        <tr><td><strong>G4</strong> <span class="tag now">NOW</span></td><td>Each requirement that a validation realizes is named, with its action, in a test of that action.</td><td><code>oont coverage --strict ontology --code src</code>, with tests named like <code>REQ-002 borrowItem: rejects …</code>.</td></tr>
         <tr><td><strong>G5</strong> <span class="tag now">NOW</span></td><td>Agent tool definitions and the context summary checked into the repository match the ontology.</td><td><code>oont export tools</code> / <code>summary</code>, then <code>git diff --exit-code</code>.</td></tr>
         <tr><td><strong>G6</strong> <span class="tag now">NOW</span></td><td>The behavior described by the validations holds.</td><td>The project's test command (tests named after requirements and elements).</td></tr>
         <tr><td><strong>G7</strong> <span class="tag now">NOW</span></td><td>The diff does what the named elements say, and nothing they do not say.</td><td><code>oont review-context</code> writes the material; an agent other than the author reviews it with the skill's <a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md">review guide</a>. See section 5.</td></tr>
@@ -416,7 +414,7 @@ jobs:
         run: oont validate --strict ontology
 
       - name: G2 traceability
-        run: oont trace --strict ontology
+        run: oont trace --strict ontology --code src
 
       - name: G3 ontology first
         run: |
@@ -424,7 +422,7 @@ jobs:
             --ontology "$ONTOLOGY" --code src
 
       - name: G4 validation coverage
-        run: oont coverage --strict ontology
+        run: oont coverage --strict ontology --code src
 
       - name: G5 generated artifacts are in sync
         run: |

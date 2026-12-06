@@ -21,8 +21,8 @@ oont --help
 
 ```text
 oont validate <path>... [--format text|json] [--strict]
-oont trace    <path>... [--root <dir>] [--format text|json] [--strict]
-oont coverage <path>... [--root <dir>] [--format text|json] [--strict]
+oont trace    <path>... --code <path>... [--format text|json] [--strict]
+oont coverage <path>... --code <path>... [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [-o <out>]
@@ -35,7 +35,7 @@ oont --version
 | コマンド | すること |
 | --- | --- |
 | `validate` | ファイルやディレクトリを検証し、診断を表示します。 |
-| `trace` | `x-implementedBy` と `x-tests` のパスが存在するかを確かめます。 |
+| `trace` | すべてのアクション型が、そのコードとテストの `Ontology:` コメントで名指しされているかを確かめます。 |
 | `coverage` | 各 validation の要件が、そのアクション名と一緒にアクションのテストに書かれているかを確かめます。 |
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
 | `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
@@ -158,70 +158,80 @@ $ oont validate room-booking.oont.yaml --format json
 
 ## `oont trace`
 
-オントロジーが実在するコードとテストを指しているかを確かめます。対象は、オントロジー駆動開発でトレースに使う `x-implementedBy` と `x-tests` です。
+オントロジーからコードへのトレースを確かめます。オントロジーにはファイルのパスを書きません。コードの側がコメントでオントロジーを指し、`oont trace` がそれを読みます。
+
+```ts
+// Ontology: actionTypes.borrowItem (REQ-001, REQ-002)
+export function borrowItem(item: Item, member: Member): void {
+```
 
 ```sh
-oont trace --strict ontology                 # パスはカレントディレクトリからの相対パス
-oont trace --root .. --format json ontology  # パスは親ディレクトリからの相対パス
+oont trace --strict ontology --code src
+oont trace --format json ontology --code src --code test   # 要素ごとのファイルの一覧も出す
 ```
 
 ### オプション
 
 | オプション | 既定 | 意味 |
 | --- | --- | --- |
-| `--root <dir>` | カレントディレクトリ | `x-implementedBy` と `x-tests` のパスの基準になるディレクトリ。ふつうはリポジトリのルート。 |
-| `--format text` | ○ | 問題を1件1行で出し、最後に集計を1行出します。 |
-| `--format json` | | JSON のレポートを標準出力に書きます。 |
-| `--strict` | オフ | 警告も失敗（終了コード 1）として扱います。 |
+| `--code <path>` | 必須 | コメントを読むファイルかディレクトリ。複数あれば繰り返す。ディレクトリは再帰的に探し、`node_modules`、ドットで始まるディレクトリ、`*.oont.*` のファイル、テキストでないファイルは読まない。 |
+| `--format text` | ○ | 問題を1件1行で出し、最後に集計の行を出す。 |
+| `--format json` | | JSON のレポートを標準出力に出す。 |
+| `--strict` | オフ | 警告も失敗にする（終了コード 1）。 |
 
-ファイルとディレクトリの探し方は `oont validate` と同じです。
+オントロジーのファイルとディレクトリの探し方は `oont validate` と同じです。
+
+### 数えるコメント
+
+行の最初の文字列がコメント記号（`//`、`#`、`/*`、`*`、`--`、`<!--`、`;`）で、その直後に `Ontology:` がある行を数えます。その行の `<section>.<apiName>`（section は `objectTypes`・`interfaces`・`linkTypes`・`actionTypes`）が、名指しした要素です。要件 ID などほかの文字列は無視します。文字列の中のように、行の途中にある `Ontology:` は数えません。
+
+テストのファイルのコメントはテストへのトレース、それ以外のコメントは実装へのトレースです。パスに `test`・`tests`・`__tests__`・`spec` のディレクトリを含むか、名前が `*.test.*`・`*.spec.*`・`*_test.*`・`test_*`・`*Test.*`・`*Tests.*` に一致するファイルを、テストのファイルとみなします。
 
 ### 検査すること
 
 | 問題 | 重大度 |
 | --- | --- |
-| アクション型に `x-implementedBy` か `x-tests` がない。 | 警告 |
-| `x-implementedBy` か `x-tests` に書いたパスが、`--root` の下に存在しない。 | エラー |
-| パスが絶対パスか、`--root` の外（`../…`）を指している。 | エラー |
-| 値がパスでもパスのリストでもない。 | エラー |
+| アクション型が、テスト以外のどのファイルのコメントにも名指しされていない（実装がない）。 | 警告 |
+| アクション型が、どのテストのファイルのコメントにも名指しされていない（テストがない）。 | 警告 |
+| コメントで名指しした要素が、検査したどのオントロジーにもない。 | エラー |
 
-パスはオブジェクト型・インターフェイス・リンク型・アクション型のすべてで確かめますが、フィールドが必須なのはアクション型だけです。パスはファイルでもディレクトリでもかまいません。確かめるのは存在だけです。`oont trace` はファイルの中身を読まないので、テストが本当にそのアクションを検査しているかは分かりません。
+オブジェクト型・インターフェース・リンク型もコメントで名指しできますが、必須ではありません。`oont trace` はファイルを文字列として読むだけで、テストが本当にそのアクションを確かめているかは分かりません。
 
 ```text
-$ oont trace ontology
-ontology/lending.oont.yaml: warning: actionTypes.returnItem has no x-tests.
-ontology/lending.oont.yaml: error: x-implementedBy of actionTypes.borrowItem: "src/lending/borrow.ts" does not exist.
-1 file checked: 1 error, 1 warning
+$ oont trace ontology --code src
+ontology/lending.oont.yaml: warning: actionTypes.returnItem has no tests: no test file has an Ontology: comment that names it.
+src/lending/lend.ts:12: error: actionTypes.lendItem is not in the ontology.
+1 file checked against 24 code files: 1 error, 1 warning
 ```
 
-JSON のレポートには、`files[].problems[]` として `severity`、`element`、`field`、`path`（1つのパスについての問題のとき）、`message` が並び、最後の `summary` に `files`、`errors`、`warnings` が入ります。
+JSON のレポートには、オントロジーごとの `files[].problems[]`（`severity`、`kind`、`element`、`message`）、未知の要素を名指ししたコメントの `code[]`（`path` と `line` 付き）、コメントで名指しされた要素ごとの実装とテストのファイルの `elements`（`implementedBy` と `tests`）、`files`・`codeFiles`・`errors`・`warnings` を持つ `summary` が入ります。要素のコードを探すには `elements` を使います。
 
 ## `oont coverage`
 
-アクション型の validation（拒否条件）ごとにテストがあるかを確かめます。アクション型の `x-tests` のファイルのどこかの行に、validation の要件 ID とアクション型の API 名が単語として一緒に書かれていれば、テストがあるとみなします。オントロジー駆動開発では、`REQ-002 borrowItem: rejects an item that is already lent` のようにテストに名前を付けます。
+アクション型の validation（拒否条件）ごとにテストがあるかを確かめます。そのアクション型を `Ontology:` コメントで名指しするテストのファイルのどこかの行に、validation の要件 ID とアクション型の API 名が単語として一緒に書かれていれば、テストがあるとみなします。オントロジー駆動開発では、`REQ-002 borrowItem: rejects an item that is already lent` のようにテストに名前を付けます。
 
 ```sh
-oont coverage --strict ontology
+oont coverage --strict ontology --code src
 ```
 
-オプション（`--root`、`--format`、`--strict`）とファイルの探し方は `oont trace` と同じです。`x-tests` にディレクトリを書いたときは、その中を再帰的に探します。
+オプション（`--code`、`--format`、`--strict`）、ファイルの探し方、テストのファイルの判定は `oont trace` と同じです。
 
 ### 検査すること
 
 | 問題 | 重大度 |
 | --- | --- |
-| アクション型の `x-tests` のどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
+| アクション型のテストのファイルのどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
 | validation に `requirements` がない。 | 警告 |
 
-`x-tests` がないアクション型と、`x-tests` のパスが1つでも存在しないアクション型は対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
+どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
 
 ```text
-$ oont coverage ontology
+$ oont coverage ontology --code src
 ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
-1 file checked: 0 errors, 1 warning
+1 file checked against 24 code files: 0 errors, 1 warning
 ```
 
-JSON のレポートの形は `oont trace` と同じです。各問題には `severity`、`element`、`validation`（何番目か）、`requirement`（あるとき）、`message` が入ります。
+JSON のレポートには、`severity`、`element`、`validation`（番号）、`requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ `summary` が入ります。
 
 ## `oont commits`
 
@@ -375,16 +385,16 @@ oont export tools docs/ontology/room-booking.oont.yaml -o agent/tools.json
 git diff --exit-code agent/tools.json
 ```
 
-すべてのアクション型が実在するコードとテストを指しているかも確かめるには、リポジトリのルートをカレントディレクトリにして（または `--root` を付けて）`oont trace --strict` を足します。
+すべてのアクション型が、そのコードとテストのコメントで名指しされているかも確かめるには、次を足します。
 
 ```sh
-oont trace --strict docs/ontology
+oont trace --strict docs/ontology --code src
 ```
 
 すべての validation に、要件とアクションの名前を付けたテストがあるかを確かめるには、次を足します。
 
 ```sh
-oont coverage --strict docs/ontology
+oont coverage --strict docs/ontology --code src
 ```
 
 プルリクエストでは、`oont commits` でオントロジーが先にコミットされたかを確かめます。`fetch-depth: 0` でチェックアウトしてから、次を実行します。

@@ -272,7 +272,7 @@ $ echo $?
     displayName: 空予約を解放する
     description: システムが1分ごとに実行する。
     requirements: [REQ-006]
-    x-trigger: { kind: schedule, every: 1m }
+    trigger: { kind: schedule, description: 1分ごと。 }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
@@ -281,7 +281,7 @@ $ echo $?
       - 予約者に、予約を解放したことを通知する
 ```
 
-`x-trigger` は拡張フィールドです。ツールは無視しますが、定期実行の仕組みを実装する人へのメモとして残ります。[`x-` 拡張フィールド](../reference/object-ontology-format.md#x--拡張フィールド)をご覧ください。
+`trigger` は、このアクションを利用者ではなくシステムが実行することを表します。決まった時刻や間隔なら `kind: schedule`、何かが起きたときなら `kind: event` です。`trigger` のないアクション型は、利用者かエージェントが実行します。[trigger](../reference/object-ontology-format.md#trigger) をご覧ください。
 
 もう一度検証します。
 

@@ -54,7 +54,8 @@ actionTypes:
 
 - A reference to an ID that is not in the registry is an error (`requirement-undefined`). A requirement that no element realizes is a warning (`requirement-unreferenced`), which works as a to-do list while you build the ontology.
 - The Inspector and the Actions panel show each element's requirements. The SPARQL example **9. Requirements and the elements that realize them** lists them all, and the LLM context summary gets a `## Requirements` section.
-- Keys starting with `x-` are extension fields. Tools ignore them, so you can keep notes for later phases, such as `x-trigger: { kind: schedule, every: 1m }`.
+- An action type that the system runs, not a user, says when in `trigger`, such as `trigger: { kind: schedule, description: Every minute. }`.
+- Keys starting with `x-` are extension fields. Tools ignore them, so you can try out a note before proposing it as a regular field.
 
 Run **ODD: Create Sample Ontology...** and pick **Meeting Room Booking (Object Ontology)** to see a complete example. The [format reference](docs/en/reference/object-ontology-format.md) covers every field.
 
@@ -71,8 +72,8 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | Command | What it does |
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | Checks files or whole directories. Exit code 0 means no errors, 1 means errors (or warnings with `--strict`), 2 means a usage or file problem. |
-| `oont trace <path>... [--root <dir>] [--strict]` | Checks that every action type has `x-implementedBy` and `x-tests`, and that the paths in them exist. Same exit codes. |
-| `oont coverage <path>... [--root <dir>] [--strict]` | Checks that each validation's requirement is named, together with its action, in a line of the action's `x-tests`. |
+| `oont trace <path>... --code <path>... [--strict]` | Checks that every action type is named by `// Ontology:` comments in its code and its tests, and that every element a comment names exists. Same exit codes. |
+| `oont coverage <path>... --code <path>... [--strict]` | Checks that each validation's requirement is named, together with its action, in a line of the action's test files. |
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | Checks that each code commit's `Ontology:` trailer names elements that were in the ontology before the commit, with `Requirements:` IDs from its registry. |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, and the diffs. It calls no LLM. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |

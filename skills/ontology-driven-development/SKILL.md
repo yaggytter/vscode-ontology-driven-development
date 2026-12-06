@@ -31,11 +31,11 @@ The ontology is the only input for implementation. Requirements and prompts are 
 Leave evidence that each implementation came from the ontology. A reviewer must be able to check it without asking you.
 
 1. **Order in history:** the ontology change is committed before the code that implements it. Use a separate commit, or a separate pull request when the ontology needs review first.
-2. **Trace in the ontology:** each implemented element has `x-implementedBy` and `x-tests` that point to the code and tests.
-3. **Trace in the code:**
-   - Each implementation entry point carries a one-line comment that names its element, for example `// Ontology: actionTypes.reserveRoom (REQ-001, REQ-002)`. Use the path form `<section>.<apiName>`.
+2. **Trace in the code:** the code points to the ontology, never the other way round. The ontology holds no file paths.
+   - Each implementation entry point carries a one-line comment that names its element, for example `// Ontology: actionTypes.reserveRoom (REQ-001, REQ-002)`. Use the path form `<section>.<apiName>`, and start the line with the comment marker.
+   - Each test file of an action type carries the same kind of comment, for example `// Ontology: actionTypes.reserveRoom`. The trace command treats a comment in a test file (`*.test.*`, `*.spec.*`, `test/`, …) as the action's tests, and any other comment as its implementation.
    - Each validation test has the requirement ID and the element in its name, for example `REQ-002 reserveRoom: rejects an overlapping booking`.
-4. **Trace in the commits:** each commit that implements or changes behavior has these trailers:
+3. **Trace in the commits:** each commit that implements or changes behavior has these trailers:
 
    ```text
    Ontology: actionTypes.reserveRoom, objectTypes.Booking
@@ -44,7 +44,7 @@ Leave evidence that each implementation came from the ontology. A reviewer must 
 
    Name elements as `<section>.<apiName>`, separated by commas. A commit that changes code without changing behavior (refactoring, tests, dependencies) says `Ontology: none`, optionally followed by the reason. The commits command checks these trailers: in a commit that changes code, every named element and requirement must already be in the ontology of the previous commit.
 
-5. **Trace report:** when you finish, put this table in the pull request description (or in your final report when there is no pull request).
+4. **Trace report:** when you finish, put this table in the pull request description (or in your final report when there is no pull request).
 
    | Element | Requirements | Ontology commit | Implemented in | Tests |
    | --- | --- | --- | --- | --- |
@@ -63,8 +63,8 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | Ontology file | `ontology/<project>.oont.yaml` |
 | Requirements list (bodies, open questions) | `ontology/requirements.md` |
 | Check command | `oont validate --strict ontology` |
-| Trace command | `oont trace --strict ontology`, from the repository root |
-| Coverage command | `oont coverage --strict ontology`, from the repository root |
+| Trace command | `oont trace --strict ontology --code <code directories>` |
+| Coverage command | `oont coverage --strict ontology --code <code directories>` |
 | Commits command | `oont commits origin/main..HEAD --ontology <ontology file> --code <code directories>` |
 | Test command | the project's usual test command |
 
@@ -78,7 +78,7 @@ Read the ontology. Then, at the start of the task, write down short answers to t
 
 - Which requirements (`REQ-…`, `NFR-…`) does this touch? Is it a new requirement or a change to an existing one?
 - Which object types, link types, action types and validations does it touch?
-- Where do those elements' `x-implementedBy` and `x-tests` point? Start reading code there.
+- Which code and tests name those elements in `Ontology:` comments? Search for the element (for example `grep -rn "actionTypes.reserveRoom" src`), or read `elements` in the trace command's `--format json` output. Start reading code there.
 
 If the behavior fits no element, the ontology is missing a concept. Add it before implementing.
 
@@ -90,7 +90,7 @@ For any change in behavior, do these before touching code:
 2. Add the same ID with a short title to the ontology's `requirements:` registry.
 3. Reference the ID from every element that realizes it: `requirements: [REQ-…]`.
 4. Write each rejection condition as a validation, with a plain-language `description` and an `expr`. Give the validation its own `requirements`.
-5. On each action type you add or change, set `x-implementedBy` (implementation files or directories) and `x-tests` (tests for that action).
+5. If the system runs an action type instead of a user (on a schedule, or when something happens), set its `trigger`.
 6. Run the check command until it reports 0 errors and 0 warnings.
 
 Show the ontology diff to the user and agree on the concepts and operations before implementing. Do this even for small changes.
@@ -105,28 +105,28 @@ Show the ontology diff to the user and agree on the concepts and operations befo
 ### 3. Write tests, then implement
 
 - Start from the ontology as committed, not from the request. Write tests from the action type: for each validation, write one test where it holds and one where it rejects. Name tests as described in [Evidence](#evidence).
-- Add the test files to the action type's `x-tests`.
+- Put an `// Ontology: actionTypes.<apiName>` comment in each test file of the action type.
 - Implement exactly what the action type defines: parameters, rules, validations and side effects. To add a side effect, add it to `sideEffects` first.
-- Mark each implementation entry point with its `// Ontology: …` comment, and set `x-implementedBy`.
+- Mark each implementation entry point with its `// Ontology: …` comment.
 
 ### 4. Check that code and ontology agree
 
 Before reporting the work as done, confirm all of these:
 
 - [ ] The check command reports 0 errors and 0 warnings.
-- [ ] The trace command reports 0 errors and 0 warnings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist, so run it here, not in step 2. CI runs it on the latest commit of the pull request.
+- [ ] The trace command reports 0 errors and 0 warnings. It passes only once every action type is named by `Ontology:` comments in its code and its tests, so run it here, not in step 2. CI runs it on the latest commit of the pull request.
 - [ ] The coverage command reports 0 warnings: each validation has a test named with its requirement ID and action.
 - [ ] The commits command reports 0 errors for the commits of this work.
 - [ ] The project's tests pass.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
 - [ ] Answered open questions are removed, and new ones are recorded.
-- [ ] Every piece of evidence is in place: commit order, `x-implementedBy` and `x-tests`, `// Ontology:` comments, test names, commit trailers.
+- [ ] Every piece of evidence is in place: commit order, `// Ontology:` comments in the code and the tests, test names, commit trailers.
 - [ ] The trace report is written.
 - [ ] A separate agent (a fresh session or subagent, not the author) has reviewed the change against the ontology, following [references/ai-review.md](references/ai-review.md), and every blocking finding is resolved.
 
 ### When the ontology does not need to change
 
-Work that does not change behavior needs no ontology change: refactoring, adding tests, updating dependencies, fixing typos. If files move or get renamed, update `x-implementedBy` and `x-tests`. If you find the code and the ontology disagree, tell the user instead of quietly fixing either one.
+Work that does not change behavior needs no ontology change: refactoring, adding tests, updating dependencies, fixing typos. Moving or renaming files does not touch the ontology: the `Ontology:` comments move with the code. If you find the code and the ontology disagree, tell the user instead of quietly fixing either one.
 
 ## Writing the ontology
 
@@ -138,17 +138,9 @@ Work that does not change behavior needs no ontology change: refactoring, adding
 - **Requirement IDs:** `REQ-` for functional requirements and `NFR-` for cross-cutting quality requirements. Leave gaps between areas (`REQ-010`, `REQ-020`, …). Never reuse a retired ID for a different meaning.
 - **Registry titles are short.** Bodies and acceptance conditions belong in the requirements list.
 - **Example objects** (`objects:`) should come from real cases: real records, real messages, real samples.
-- **`x-` fields** are ignored by the tools. These are the standard ones:
-
-  | Field | On | Meaning |
-  | --- | --- | --- |
-  | `x-implementedBy` | object and action types | Files or directories that implement it. |
-  | `x-tests` | action types | Tests that check it. |
-  | `x-command` | action types | A UI command or route that runs it. |
-  | `x-cli` | action types | A command-line form that runs it. |
-  | `x-trigger` | action types | What runs it when no user does, for example `{ kind: schedule, every: 1m }`. |
-
-  If the project adds other `x-` fields, list them in its CLAUDE.md.
+- **Who runs an action:** without `trigger`, a user or an agent runs it. If the system runs it, write `trigger: { kind: schedule, description: Every minute. }` (or `kind: event` for "when something happens").
+- **Keep implementation details out.** File paths, UI commands, CLI forms and storage locations are not domain knowledge. The code names the ontology in `Ontology:` comments; the ontology does not name the code.
+- **`x-` fields** are notes that the tools ignore. Use them sparingly, for something you are trying out. When one proves useful, propose it as a regular field; when nobody reads it any more, delete it. If the project uses `x-` fields, list them in its CLAUDE.md.
 
 The format in short is in [references/object-ontology-cheatsheet.md](references/object-ontology-cheatsheet.md).
 
@@ -161,5 +153,5 @@ The format in short is in [references/object-ontology-cheatsheet.md](references/
 
 ## Tools
 
-- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... [--root <dir>] [--strict]` checks that every action type has `x-implementedBy` and `x-tests` and that their paths exist, relative to the repository root. `oont coverage <path>... [--root <dir>] [--strict]` checks that each validation's requirement is named with its action in the action's tests. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle.
+- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... --code <path>... [--strict] [--format json]` checks that every action type is named by `Ontology:` comments in its code and its tests, and that every element a comment names exists; the json output lists each element's files. `oont coverage <path>... --code <path>... [--strict]` checks that each validation's requirement is named with its action in the action's test files. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle.
 - **VS Code extension "Ontology-Driven Development":** shows diagnostics while typing, a diagram for review with the business, an Inspector and an Actions panel showing each element's requirements, and local SPARQL. Example: a SPARQL query listing which actions modify a given type gives you the impact of a change.

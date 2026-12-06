@@ -7,7 +7,7 @@ This is a summary for writing `*.oont.yaml` quickly. The full rules are in the [
 - Name the file `*.oont.yaml`, `*.oont.yml` or `*.oont.json`. A plain `.yaml` file is not treated as an ontology.
 - Start the file with `objectOntology: 1`.
 - API names (type, property, link, link end, interface, action and parameter keys) must match `^[A-Za-z][A-Za-z0-9_]*$`.
-- Unknown fields are warnings; keys starting with `x-` are allowed and ignored.
+- Unknown fields are warnings; keys starting with `x-` are allowed and ignored. Keep file paths and other implementation details out: the code names the ontology in `// Ontology: actionTypes.reserveRoom` comments.
 
 ## Skeleton
 
@@ -49,8 +49,6 @@ actionTypes:
   reserveRoom:
     description: Book a room for a time range. Agents read this.
     requirements: [REQ-001, REQ-002]
-    x-implementedBy: [src/booking/reserve.ts]
-    x-tests: [src/booking/reserve.test.ts]
     parameters:
       bookingId: { type: string, required: true }
       room: { type: objectRef, objectType: Room, required: true }
@@ -67,6 +65,14 @@ actionTypes:
         expr: "none(room.bookings, b => b.startsAt < endsAt && startsAt < b.endsAt)"
     sideEffects:
       - The organizer receives a confirmation.
+  releaseNoShow:
+    description: Release a booking nobody checked in to.
+    requirements: [REQ-002]
+    trigger: { kind: schedule, description: Every minute. }   # the system runs it; without trigger, a user does
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: deleteObject, objectType: Booking, object: booking }
 
 objects:                             # examples, not real data
   Room:
@@ -85,7 +91,8 @@ objects:                             # examples, not real data
 | Interface | `displayName`, `description`, `extends`, `properties`, `requirements`. Implementing types must have all its properties. |
 | Link type | `from`, `to` (required), `displayName`, `description`, `foreignKey` (`Type.property`), `requirements` |
 | Link end | `objectType`, `name` (required), `cardinality` (`one` or `many`, default `many`), `displayName` |
-| Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `requirements` |
+| Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `requirements` |
+| Trigger | `kind` (required): `event` or `schedule`; `description` (required): when it runs. Omit `trigger` for an action that a user or an agent runs. |
 | Parameter | `type` (required): a property type or `objectRef`; `objectType` (for `objectRef`), `required`, `displayName`, `description`, `enum` |
 | Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. |
 | Validation | A plain string, or `{ description (required), expr, requirements }`. The tools do not evaluate `expr`. |
