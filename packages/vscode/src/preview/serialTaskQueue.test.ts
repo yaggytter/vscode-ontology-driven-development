@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SerialTaskQueue } from "./serialTaskQueue";
 
+// Ontology: actionTypes.moveNode
+
 describe("SerialTaskQueue", () => {
   it("runs overlapping persistence tasks in submission order", async () => {
     const queue = new SerialTaskQueue();

@@ -1,86 +1,131 @@
 import type { ObjectOntology, OoSeverity } from "./model";
 
 /**
- * Traceability check (gate G2 of ontology-driven development): every action
- * type names the code that implements it and the tests that check it, and
- * every path an element lists in `x-implementedBy` or `x-tests` exists.
+ * Traceability check (gate G2 of ontology-driven development). The ontology
+ * holds no code paths; the code points back at the ontology with comments
+ * such as `// Ontology: actionTypes.borrowItem (REQ-001)`. A comment in a
+ * test file traces an element to its tests; any other comment, to its
+ * implementation. Every action type needs both, and every element a comment
+ * names must exist.
  *
- * Paths are relative to a root directory chosen by the caller. This module
- * does no I/O; the caller passes `exists`, so it stays usable outside Node.
+ * This module does no I/O; the caller passes the files' paths and texts.
  */
 
-export type TraceField = "x-implementedBy" | "x-tests";
+/** A file under the code paths. `path` uses `/` and is what reports show. */
+export interface CodeFile {
+  path: string;
+  text: string;
+  /** Whether it is a test file; when absent, `isTestPath(path)` decides. */
+  isTest?: boolean;
+}
+
+/** One `Ontology:` comment: the elements it names, as `<section>.<apiName>`. */
+export interface OntologyComment {
+  path: string;
+  /** 1-based. */
+  line: number;
+  elements: string[];
+}
+
+/** Where an element is implemented and tested, as sorted file paths. */
+export interface ElementTrace {
+  implementedBy: string[];
+  tests: string[];
+}
+
+export type TraceProblemKind = "noImplementation" | "noTests" | "unknownElement";
 
 export interface TraceProblem {
-  /** `warning` for a missing field on an action type, `error` for a bad path. */
+  /** `warning` for an action type without code or tests, `error` for a comment naming an unknown element. */
   severity: OoSeverity;
+  kind: TraceProblemKind;
   /** The element, as `<section>.<apiName>`, e.g. `actionTypes.borrowItem`. */
   element: string;
-  field: TraceField;
-  /** The path as written, when the problem is about one path. */
+  /** The file and line of the comment, for `unknownElement`. */
   path?: string;
+  line?: number;
   message: string;
 }
 
-/** Whether a path, already normalized and relative to the root, exists. */
-export type PathExists = (path: string) => boolean;
-
-const TRACE_FIELDS: readonly TraceField[] = ["x-implementedBy", "x-tests"];
 const SECTIONS = ["objectTypes", "interfaces", "linkTypes", "actionTypes"] as const;
 
-export type NormalizedPath = { ok: true; path: string } | { ok: false; reason: string };
+/** A line whose first non-blank text is a comment marker followed by `Ontology:`. */
+const COMMENT_PATTERN = /^\s*(?:\/\/+|#+|\/\*+|\*+|--+|<!--|;+)\s*Ontology:(.*)$/;
+const ELEMENT_PATTERN = /\b(objectTypes|interfaces|linkTypes|actionTypes)\.([A-Za-z][A-Za-z0-9_]*)/g;
+const TEST_DIRECTORIES = new Set(["test", "tests", "__tests__", "spec"]);
+const TEST_FILE_PATTERNS: readonly RegExp[] = [/\.(?:test|spec)\.[^.]+$/, /_test\.[^.]+$/, /^test_/, /Tests?\.[^.]+$/];
 
-/** Normalizes `a/./b/../c` to `a/c` without touching the file system; rejects empty, absolute and outside paths. */
-export function normalizeRelativePath(path: string): NormalizedPath {
-  if (path.trim() === "") {
-    return { ok: false, reason: "is empty" };
-  }
-  if (/^[\\/]/.test(path) || /^[A-Za-z]:/.test(path)) {
-    return { ok: false, reason: "must be relative to the root" };
-  }
-  const segments: string[] = [];
-  for (const segment of path.split(/[\\/]+/)) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === "..") {
-      if (segments.length === 0) return { ok: false, reason: "points outside the root" };
-      segments.pop();
-    } else {
-      segments.push(segment);
-    }
-  }
-  return segments.length === 0 ? { ok: false, reason: "is the root itself" } : { ok: true, path: segments.join("/") };
+/** Whether a path names a test file: in a test directory, or named like one. */
+export function isTestPath(path: string): boolean {
+  const segments = path.split(/[\\/]+/);
+  const name = segments[segments.length - 1] ?? "";
+  return segments.slice(0, -1).some((segment) => TEST_DIRECTORIES.has(segment)) || TEST_FILE_PATTERNS.some((pattern) => pattern.test(name));
 }
 
-/** A trace field as a list of paths; a single string is one path; `undefined` for anything else. */
-function tracePaths(value: unknown): readonly string[] | undefined {
-  if (value === undefined) return [];
-  if (typeof value === "string") return [value];
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value as string[];
-  return undefined;
-}
-
-function checkField(element: string, field: TraceField, value: unknown, required: boolean, exists: PathExists): TraceProblem[] {
-  const paths = tracePaths(value);
-  if (paths === undefined) {
-    return [{ severity: "error", element, field, message: `${field} of ${element} must be a path or a list of paths.` }];
-  }
-  if (paths.length === 0) {
-    return required ? [{ severity: "warning", element, field, message: `${element} has no ${field}.` }] : [];
-  }
-  return paths.flatMap((path): TraceProblem[] => {
-    const normalized = normalizeRelativePath(path);
-    const reason = !normalized.ok ? normalized.reason : exists(normalized.path) ? undefined : "does not exist";
-    return reason === undefined ? [] : [{ severity: "error", element, field, path, message: `${field} of ${element}: "${path}" ${reason}.` }];
+/** The `Ontology:` comments of a file, with the elements each one names. */
+export function ontologyComments(file: CodeFile): OntologyComment[] {
+  return file.text.split(/\r?\n/).flatMap((text, index): OntologyComment[] => {
+    const match = COMMENT_PATTERN.exec(text);
+    if (!match) return [];
+    const elements = [...new Set(Array.from(match[1].matchAll(ELEMENT_PATTERN), (m) => `${m[1]}.${m[2]}`))];
+    return elements.length === 0 ? [] : [{ path: file.path, line: index + 1, elements }];
   });
 }
 
+/** The implementation and test files that name each element, keyed by element. */
+export function traceElements(files: readonly CodeFile[]): Map<string, ElementTrace> {
+  const sets = new Map<string, { implementedBy: Set<string>; tests: Set<string> }>();
+  for (const file of files) {
+    const side = (file.isTest ?? isTestPath(file.path)) ? "tests" : "implementedBy";
+    for (const comment of ontologyComments(file)) {
+      for (const element of comment.elements) {
+        const entry = sets.get(element) ?? { implementedBy: new Set<string>(), tests: new Set<string>() };
+        entry[side].add(file.path);
+        sets.set(element, entry);
+      }
+    }
+  }
+  const sorted = [...sets.entries()].sort(([a], [b]) => a.localeCompare(b));
+  return new Map(sorted.map(([element, entry]) => [element, { implementedBy: [...entry.implementedBy].sort(), tests: [...entry.tests].sort() }]));
+}
+
+function elementsOf(ontology: ObjectOntology): string[] {
+  return SECTIONS.flatMap((section) => ontology[section].map((element) => `${section}.${element.apiName}`));
+}
+
+/** Warnings for each action type that no implementation comment, or no test comment, names. */
 // Ontology: actionTypes.checkTrace (REQ-052)
-export function checkTrace(ontology: ObjectOntology, exists: PathExists): TraceProblem[] {
-  return SECTIONS.flatMap((section) =>
-    ontology[section].flatMap((element) =>
-      TRACE_FIELDS.flatMap((field) =>
-        checkField(`${section}.${element.apiName}`, field, element.extensions?.[field], section === "actionTypes", exists),
-      ),
+export function checkTrace(ontology: ObjectOntology, files: readonly CodeFile[]): TraceProblem[] {
+  const traces = traceElements(files);
+  return ontology.actionTypes.flatMap((action): TraceProblem[] => {
+    const element = `actionTypes.${action.apiName}`;
+    const trace = traces.get(element);
+    const problems: TraceProblem[] = [];
+    if (!trace || trace.implementedBy.length === 0) {
+      problems.push({ severity: "warning", kind: "noImplementation", element, message: `${element} has no implementation: no code has an Ontology: comment that names it.` });
+    }
+    if (!trace || trace.tests.length === 0) {
+      problems.push({ severity: "warning", kind: "noTests", element, message: `${element} has no tests: no test file has an Ontology: comment that names it.` });
+    }
+    return problems;
+  });
+}
+
+/** Errors for each comment that names an element found in none of the ontologies. */
+export function checkTraceComments(ontologies: readonly ObjectOntology[], files: readonly CodeFile[]): TraceProblem[] {
+  const known = new Set(ontologies.flatMap(elementsOf));
+  return files.flatMap((file) =>
+    ontologyComments(file).flatMap((comment) =>
+      comment.elements
+        .filter((element) => !known.has(element))
+        .map((element): TraceProblem => ({
+          severity: "error",
+          kind: "unknownElement",
+          element,
+          path: comment.path,
+          line: comment.line,
+          message: `${element} is not in the ontology.`,
+        })),
     ),
   );
 }

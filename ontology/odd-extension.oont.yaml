@@ -3,7 +3,7 @@ name: Ontology-Driven Development for VS Code
 description: このリポジトリ自身のオントロジー。拡張機能と oont CLI の利用者が扱うもの（オントロジーの文書、図、図からの編集、SPARQL、エクスポート、検証の実行）と、それを変えてよい操作を定義する。挙動を変えるときは、コードより先にここを直す。要件の本文は requirements.md にある。
 namespace: "urn:object-ontology:odd-extension#"
 
-# 実装とテストの場所は x-implementedBy / x-tests に書く（ツールは無視する）。
+# 実装とテストは、コードの // Ontology: コメントからたどる（oont trace）。オントロジーにはコードのパスを書かない。
 # 答えの出ていない問いは requirements.md の「確認事項」に書く。
 
 requirements:
@@ -13,6 +13,7 @@ requirements:
   REQ-004: { title: x- 拡張フィールドを壊さない, source: requirements.md }
   REQ-005: { title: Semantic Web の形式を読み込む, source: requirements.md }
   REQ-006: { title: Turtle のテキスト編集を補助する, source: requirements.md }
+  REQ-007: { title: アクション型に、利用者以外が実行するきっかけを書ける, source: requirements.md }
   REQ-010: { title: オントロジーを図でプレビューする, source: requirements.md }
   REQ-011: { title: Inspector に要素の詳細と要件を表示する, source: requirements.md }
   REQ-012: { title: アクションパネルにアクション型の定義を表示する, source: requirements.md }
@@ -45,8 +46,6 @@ objectTypes:
     displayName: オントロジー文書
     description: 利用者が開いているオントロジーのファイル、または無題の文書。Object Ontology と Semantic Web（RDF/OWL/SKOS）の2つの方式がある。図から編集できるのは Turtle と Object Ontology の YAML だけ。JSON-LD で URL を指す @context や @import は取りに行かず、パースエラーにする。
     requirements: [REQ-001, REQ-005, REQ-006, NFR-001]
-    x-implementedBy: [packages/core/src/detect.ts, packages/core/src/parse.ts, packages/vscode/src/rdf/parse.ts, packages/vscode/src/language]
-    x-tests: [packages/core/src/parse.test.ts, packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/edit/renameEntity.test.ts]
     primaryKey: documentUri
     titleProperty: fileName
     properties:
@@ -66,7 +65,6 @@ objectTypes:
     displayName: 診断
     description: 文書の誤りや注意点。拡張機能では「問題」パネルに、CLI では1件1行で出る。同じ入力からは、拡張機能と CLI が同じ診断を出す。
     requirements: [REQ-002, REQ-003, REQ-004]
-    x-implementedBy: [packages/core/src/validate.ts, packages/vscode/src/language/objectOntology.ts, packages/vscode/src/language/diagnostics.ts]
     primaryKey: diagnosticId
     titleProperty: message
     properties:
@@ -81,7 +79,6 @@ objectTypes:
     displayName: 図のプレビュー
     description: 文書を図で表示する Webview パネル。Inspector、アクションパネル、SPARQL パネルを含む。 1つの文書に開くパネルは1つ。
     requirements: [REQ-010, REQ-011, REQ-012, REQ-031, NFR-002, NFR-003]
-    x-implementedBy: [packages/vscode/src/preview/previewPanel.ts, packages/vscode/webview]
     primaryKey: previewId
     properties:
       previewId: { type: string }
@@ -94,8 +91,6 @@ objectTypes:
     displayName: 図のレイアウト
     description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。
     requirements: [REQ-013]
-    x-implementedBy: [packages/vscode/src/preview/layoutStore.ts]
-    x-storage: workspaceState (ontologyDrivenDevelopment.layouts)
     primaryKey: layoutId
     properties:
       layoutId: { type: string }
@@ -142,11 +137,10 @@ objectTypes:
     displayName: CLI の検証の実行
     description: oont validate、oont trace、oont commits、oont coverage の1回の実行。
     requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054]
-    x-implementedBy: [packages/cli/src/cli.ts]
     primaryKey: runId
     properties:
       runId: { type: string }
-      command: { type: string, enum: [validate, trace, commits, coverage], description: validate は形式と要件の診断、trace は x-implementedBy と x-tests の検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査。 }
+      command: { type: string, enum: [validate, trace, commits, coverage], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -158,7 +152,6 @@ objectTypes:
     displayName: サンプルオントロジー
     description: 拡張機能に同梱するサンプル。packages/vscode/samples にある。
     requirements: [REQ-060, NFR-002]
-    x-implementedBy: [packages/vscode/src/util/samples.ts, packages/vscode/samples]
     primaryKey: sampleFile
     titleProperty: label
     properties:
@@ -201,11 +194,9 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: システムが実行する。文書を開いたときと編集したときに、その文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。
-    requirements: [REQ-002, REQ-003, REQ-004]
-    x-trigger: { kind: documentEvent, on: [open, change], debounced: true }
-    x-implementedBy: [packages/core/src/validate.ts, packages/vscode/src/language/objectOntology.ts, packages/vscode/src/language/diagnostics.ts]
-    x-tests: [packages/core/src/requirements.test.ts, packages/core/src/extensions.test.ts, packages/core/src/schema.test.ts, packages/vscode/src/sampleDiagnostics.test.ts]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007]
+    trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       diagnosticId: { type: string, required: true }
@@ -223,9 +214,6 @@ actionTypes:
     displayName: 図でプレビューを開く
     description: 文書を図で表示する。その文書のパネルがすでにあれば、新しく作らずに前面に出す。文書の読み込みでネットワークに接続しない（JSON-LD の URL の @context も取りに行かない）。
     requirements: [REQ-010, REQ-005, NFR-001]
-    x-command: ontologyDrivenDevelopment.openPreview
-    x-implementedBy: [packages/vscode/src/preview/previewPanel.ts]
-    x-tests: [packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/test/extension.test.ts, packages/vscode/src/test/objectOntology.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       previewId: { type: string, required: true }
@@ -245,8 +233,6 @@ actionTypes:
     displayName: 図の表示を切り替える
     description: スキーマビューとトリプルビュー、自動レイアウトのアルゴリズムを切り替える。
     requirements: [REQ-010]
-    x-implementedBy: [packages/vscode/src/preview/previewPanel.ts, packages/vscode/webview/main.ts, packages/vscode/webview/graph/layoutOptions.ts]
-    x-tests: [packages/vscode/webview/graph/layoutOptions.test.ts, packages/vscode/webview/graph/layoutPersistence.test.ts]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       view: { type: string, enum: [schema, triples] }
@@ -259,10 +245,8 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。
-    requirements: [REQ-011, REQ-012]
-    x-implementedBy: [packages/vscode/webview/panels/inspector.ts, packages/vscode/webview/panels/actions.ts]
-    x-tests: [packages/vscode/webview/panels/inspector.test.ts, packages/vscode/webview/panels/inspectorRequirements.test.ts, packages/vscode/webview/panels/actions.test.ts]
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger も表示する。
+    requirements: [REQ-011, REQ-012, REQ-007]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
@@ -275,8 +259,6 @@ actionTypes:
     displayName: ノードを動かす
     description: ドラッグしたノードの位置を、文書とビューごとに保存する。書き込みは順番に行い、オントロジーのファイルには書かない。
     requirements: [REQ-013]
-    x-implementedBy: [packages/vscode/src/preview/layoutStore.ts]
-    x-tests: [packages/vscode/src/preview/serialTaskQueue.test.ts]
     parameters:
       layout: { type: objectRef, objectType: DiagramLayout, required: true }
       nodeCount: { type: integer, required: true, description: 保存後に位置を持つノードの数。 }
@@ -287,9 +269,6 @@ actionTypes:
     displayName: 図を書き出す
     description: 保存済みのレイアウトを JSON で、または現在の図を PNG で書き出す。
     requirements: [REQ-013, REQ-014]
-    x-command: ontologyDrivenDevelopment.exportLayout
-    x-implementedBy: [packages/vscode/src/extension.ts, packages/vscode/src/preview/previewPanel.ts]
-    x-tests: [packages/vscode/src/test/extension.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
@@ -302,23 +281,6 @@ actionTypes:
     displayName: 図から編集する
     description: 図の操作から変更候補をメモリ上で作り、再パースして意図した変更だけが起きたと確かめてから、ソース文書に反映する。どれかの条件を満たさなければ拒否し、文書は変えない。Object Ontology では YAML の該当箇所だけを差し替えるので、コメントと x- フィールドは残る。テキストの直接編集と F2 の名前変更はこのアクションではない。
     requirements: [REQ-020, REQ-021, REQ-022, REQ-004]
-    x-implementedBy:
-      - packages/vscode/src/preview/editHandlers.ts
-      - packages/vscode/src/preview/objectOntologyEditHandlers.ts
-      - packages/vscode/src/edit
-      - packages/vscode/src/objectOntology/edit/operations.ts
-    x-tests:
-      - packages/vscode/src/edit/addClass.test.ts
-      - packages/vscode/src/edit/addProperty.test.ts
-      - packages/vscode/src/edit/addRelation.test.ts
-      - packages/vscode/src/edit/deleteStatement.test.ts
-      - packages/vscode/src/edit/editComment.test.ts
-      - packages/vscode/src/edit/editLiteral.test.ts
-      - packages/vscode/src/edit/setPropertyType.test.ts
-      - packages/vscode/src/edit/verify.test.ts
-      - packages/vscode/src/util/languages.test.ts
-      - packages/vscode/src/objectOntology/edit/operations.test.ts
-      - packages/vscode/src/objectOntology/edit/extensionsPreserved.test.ts
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       editId: { type: string, required: true }
@@ -358,9 +320,6 @@ actionTypes:
     displayName: 編集用の形式に変換する
     description: 図から編集できない文書を、編集できる形式の新しい無題の文書に変換する。Turtle 以外の Semantic Web 形式は Turtle に、Object Ontology の JSON は YAML にする。元のファイルは変更しない。
     requirements: [REQ-023]
-    x-command: [ontologyDrivenDevelopment.convertToTurtle, ontologyDrivenDevelopment.convertObjectOntologyToYaml]
-    x-implementedBy: [packages/vscode/src/edit/convertToTurtle.ts, packages/vscode/src/objectOntology/commands.ts]
-    x-tests: [packages/vscode/src/test/extension.test.ts, packages/vscode/src/test/objectOntology.test.ts]
     parameters:
       source: { type: objectRef, objectType: OntologyDocument, required: true }
       documentUri: { type: string, required: true, description: 新しい無題の文書の URI。 }
@@ -385,8 +344,6 @@ actionTypes:
     displayName: SPARQL を実行する
     description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。文書にパースエラーがあっても、読めた分のトリプルに対して実行する（Object Ontology が読めなければ空のモデル）。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
     requirements: [REQ-030, REQ-031, REQ-032, NFR-001]
-    x-implementedBy: [packages/vscode/src/sparql/engine.ts, packages/vscode/src/preview/sparqlHandler.ts, packages/vscode/src/sparql/sampleQueries.ts, packages/vscode/src/objectOntology/sampleQueries.ts]
-    x-tests: [packages/vscode/src/sparql/engine.test.ts, packages/vscode/src/rdf/parse.test.ts, packages/vscode/src/sparql/sampleQueries.test.ts, packages/vscode/src/sparql/resourceResolution.test.ts, packages/vscode/src/objectOntology/projection.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       queryId: { type: string, required: true }
@@ -406,12 +363,8 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, NFR-001]
-    x-command: [ontologyDrivenDevelopment.exportAgentTools, ontologyDrivenDevelopment.exportContextSummary, ontologyDrivenDevelopment.exportObjectOntologyTurtle]
-    x-cli: "oont export tools|summary|turtle <file> [-o <out>]"
-    x-implementedBy: [packages/core/src/export, packages/vscode/src/objectOntology/commands.ts, packages/cli/src/cli.ts, packages/cli/src/files.ts]
-    x-tests: [packages/core/src/export/export.test.ts, packages/vscode/src/objectOntology/exportTurtleRoundTrip.test.ts, packages/cli/src/cli.test.ts]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
@@ -434,9 +387,6 @@ actionTypes:
     displayName: CLI で検証する
     description: oont validate。指定したファイルとディレクトリの Object Ontology を検証し、診断を出す。ディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。ファイルだけを読み、ネットワークに接続しない。
     requirements: [REQ-050, REQ-051, REQ-002, REQ-003, NFR-001]
-    x-cli: "oont validate <path>... [--format text|json] [--strict]"
-    x-implementedBy: [packages/cli/src/cli.ts, packages/cli/src/files.ts, packages/core/src/validate.ts]
-    x-tests: [packages/cli/src/cli.test.ts]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }
@@ -458,15 +408,12 @@ actionTypes:
 
   checkTrace:
     displayName: CLI でトレースを検査する
-    description: oont trace。指定したファイルとディレクトリの Object Ontology について、x-implementedBy と x-tests のパスを root からの相対パスとして確かめる。ファイルの探し方は oont validate と同じ。アクション型にどちらかがなければ警告、書いたパスが存在しない・絶対パス・root の外・文字列でない、のどれかはエラー。ファイルの存在を見るだけで、ネットワークに接続しない。
+    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。テストのファイル（カレントディレクトリの中ならそこからの、外なら --code からの相対パスで判定する）のコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。*.oont.* のファイルとテキストでないファイルは、直接指定しても読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-052, REQ-051, NFR-001]
-    x-cli: "oont trace <path>... [--root <dir>] [--format text|json] [--strict]"
-    x-implementedBy: [packages/core/src/trace.ts, packages/cli/src/rootChecks.ts, packages/cli/src/files.ts]
-    x-tests: [packages/core/src/trace.test.ts, packages/cli/src/cli.test.ts]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }
-      root: { type: string, description: パスを解決する基準のディレクトリ。省略時はカレントディレクトリ。 }
+      code: { type: "string[]", required: true, description: Ontology コメントを探すコードとテストのパス。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
     rules:
@@ -474,9 +421,9 @@ actionTypes:
         objectType: ValidationRun
         set: { runId: $runId, command: trace, outputFormat: $outputFormat, strict: $strict }
     validations:
-      - description: 指定したパスと root がすべて存在すること。満たさなければ終了コード 2。
+      - description: 1つ以上の --code が指定され、指定したパスと --code のパスがすべて存在すること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-052]
-        expr: "all(paths, p => exists(p)) && (root == null || isDirectory(root))"
+        expr: "count(code) > 0 && all(paths, p => exists(p)) && all(code, c => exists(c))"
       - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-052]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
@@ -490,9 +437,6 @@ actionTypes:
     displayName: CLI でオントロジー先行を検査する
     description: oont commits。Git のコミット範囲の各コミット（マージを除く）について、Ontology と Requirements のトレーラーを検査する。--code のパスを変えるコミットにはトレーラーが必要で、書いた要素は1つ前のコミットの時点の --ontology にあること。コードを変えないコミットは、トレーラーがあれば、そのコミット自身の時点で確かめる。要素を書いたら Requirements も必要で、その ID は同じ時点の要件台帳にあること。ローカルの git だけを使い、ネットワークに接続しない。
     requirements: [REQ-053, REQ-051, NFR-001]
-    x-cli: "oont commits <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]"
-    x-implementedBy: [packages/core/src/commits.ts, packages/cli/src/commits.ts, packages/cli/src/git.ts, packages/cli/src/cli.ts]
-    x-tests: [packages/core/src/commits.test.ts, packages/cli/src/commits.test.ts]
     parameters:
       range: { type: string, required: true, description: git rev-list に渡すコミット範囲。 }
       ontology: { type: string, required: true, description: リポジトリ内のオントロジーのファイル。 }
@@ -516,15 +460,12 @@ actionTypes:
 
   checkCoverage:
     displayName: CLI でバリデーションのテストを検査する
-    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型の x-tests のどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。x-tests のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。なければ警告。要件を持たないバリデーションも警告。x-tests がないアクション型と、x-tests のパスが1つでも存在しないアクション型は対象外（oont trace が報告する）。ファイルの探し方、--root、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型を Ontology コメントで名指しするテストのファイルのどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。要件を持たないバリデーションも警告。テストへのトレースがないアクション型は対象外（oont trace が報告する）。ファイルの探し方、--code、テストのファイルの判定、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-054, REQ-051, NFR-001]
-    x-cli: "oont coverage <path>... [--root <dir>] [--format text|json] [--strict]"
-    x-implementedBy: [packages/core/src/coverage.ts, packages/cli/src/rootChecks.ts, packages/cli/src/files.ts]
-    x-tests: [packages/core/src/coverage.test.ts, packages/cli/src/coverage.test.ts]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }
-      root: { type: string, description: パスを解決する基準のディレクトリ。省略時はカレントディレクトリ。 }
+      code: { type: "string[]", required: true, description: Ontology コメントを探すコードとテストのパス。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
     rules:
@@ -532,9 +473,9 @@ actionTypes:
         objectType: ValidationRun
         set: { runId: $runId, command: coverage, outputFormat: $outputFormat, strict: $strict }
     validations:
-      - description: 指定したパスと root がすべて存在すること。満たさなければ終了コード 2。
+      - description: 1つ以上の --code が指定され、指定したパスと --code のパスがすべて存在すること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-054]
-        expr: "all(paths, p => exists(p)) && (root == null || isDirectory(root))"
+        expr: "count(code) > 0 && all(paths, p => exists(p)) && all(code, c => exists(c))"
       - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-054]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
@@ -548,9 +489,6 @@ actionTypes:
     displayName: AI レビューの材料を書き出す
     description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。
     requirements: [REQ-055, REQ-051, NFR-001]
-    x-cli: "oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]"
-    x-implementedBy: [packages/core/src/reviewContext.ts, packages/cli/src/reviewContext.ts, packages/cli/src/git.ts, skills/ontology-driven-development/references/ai-review.md]
-    x-tests: [packages/core/src/reviewContext.test.ts, packages/cli/src/reviewContext.test.ts]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
@@ -571,9 +509,6 @@ actionTypes:
     displayName: サンプルオントロジーを作成する
     description: 同梱のサンプルを選び、無題の文書として開く。保存しなくても図と診断が使える。
     requirements: [REQ-060]
-    x-command: ontologyDrivenDevelopment.newSample
-    x-implementedBy: [packages/vscode/src/util/samples.ts]
-    x-tests: [packages/vscode/src/test/extension.test.ts, packages/vscode/src/objectOntology/samples.test.ts, packages/vscode/src/sampleDiagnostics.test.ts]
     parameters:
       sample: { type: objectRef, objectType: SampleOntology, required: true }
       documentUri: { type: string, required: true }

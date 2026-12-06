@@ -4,6 +4,15 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [0.8.0] — Trace from the code, and a formal trigger field
+
+**Breaking for `oont trace` and `oont coverage`:** they no longer read `x-implementedBy` and `x-tests`, and they need `--code`.
+
+- **`oont trace` reads the code, not paths in the ontology** — the ontology no longer lists the files that implement and test it. Instead, the code names the ontology in comments such as `// Ontology: actionTypes.borrowItem (REQ-001)`. `oont trace <path>... --code <path>...` warns about an action type that no comment in its code, or no comment in a test file, names, and reports a comment that names an element missing from the ontology as an error, with its file and line. `--format json` lists the implementation and test files of each element. `--root` is gone. To migrate, move each `x-implementedBy` and `x-tests` entry into an `// Ontology:` comment in that file, delete the fields, and add `--code` to your commands.
+- **`oont coverage`** reads the test files whose `Ontology:` comments name the action, under `--code`, instead of `x-tests`.
+- **`trigger` on action types** — an action type that the system runs, not a user, can say when: `trigger: { kind: schedule | event, description }`. It replaces the `x-trigger` notes used so far. The Actions panel, the LLM context summary and the agent tool descriptions show it; the Turtle projection does not. The JSON Schema accepts it, and the Meeting Room Booking sample uses it.
+- **Docs and the skill** — the ontology-driven development skill, the format reference and the CLI reference describe the comments and `trigger`, and advise keeping file paths and other implementation details out of the ontology.
+
 ## [0.7.3] — No network access while reading JSON-LD
 
 The extension's behavior changes only for JSON-LD documents with a remote context. Core and the CLI are unchanged apart from the version.

@@ -14,6 +14,8 @@ import {
   type EditPlan,
 } from "./operations";
 
+// Ontology: actionTypes.editFromDiagram
+
 const NS = "urn:object-ontology:fleet#";
 
 const DOC = `objectOntology: 1

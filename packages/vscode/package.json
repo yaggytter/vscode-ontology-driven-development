@@ -2,7 +2,7 @@
   "name": "ontology-driven-development",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "publisher": "AkihiroYAGASAKI",
   "author": {
     "name": "yaggytter",
@@ -353,7 +353,7 @@
   "dependencies": {
     "@comunica/query-sparql-rdfjs": "^4.5.0",
     "@vscode/l10n": "^0.0.18",
-    "@yaggytter/object-ontology-core": "0.7.3",
+    "@yaggytter/object-ontology-core": "0.8.0",
     "cytoscape": "^3.34.0",
     "cytoscape-dagre": "^4.0.0",
     "cytoscape-fcose": "^2.2.0",

@@ -6,6 +6,8 @@ import { objectOntologyToSchemaModel } from "./toSchemaModel";
 import { detectObjectOntology, OBJECT_ONTOLOGY_FILE_PATTERN } from "@yaggytter/object-ontology-core";
 import { runSparqlQuery } from "../sparql/engine";
 
+// Ontology: actionTypes.createSample
+
 /**
  * Every bundled Object Ontology sample must be a clean, complete teaching
  * example: no diagnostics at all (not even warnings), at least one link and

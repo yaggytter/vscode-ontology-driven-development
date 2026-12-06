@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { connectionGroupText } from "./inspector";
 
+// Ontology: actionTypes.selectElement
+
 describe("connectionGroupText", () => {
   it("fills the group index, total, and size placeholders", () => {
     expect(

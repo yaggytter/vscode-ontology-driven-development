@@ -9,6 +9,8 @@ import { objectOntologyToSchemaModel } from "../../src/objectOntology/toSchemaMo
 import { buildActionViews } from "../../src/objectOntology/actionView";
 import type { UiStrings } from "../../src/shared/messages";
 
+// Ontology: actionTypes.selectElement
+
 /** P1 spec 4.7: the Inspector (and the Actions panel) list an element's requirements. */
 const strings = new Proxy({ requirementsLabel: "Requirements" } as Partial<UiStrings>, {
   get: (target, prop) => (target as Record<string, string>)[prop as string] ?? String(prop),

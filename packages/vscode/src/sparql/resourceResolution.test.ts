@@ -7,6 +7,8 @@ import { resolveMatchedResources } from "./resourceResolution";
 import { runSparqlQuery } from "./engine";
 import type { SparqlResult } from "./resultModel";
 
+// Ontology: actionTypes.runSparqlQuery
+
 // Paths below are relative to the extension package, whatever the cwd.
 const PACKAGE_ROOT = join(__dirname, "..", "..");
 

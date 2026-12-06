@@ -1,84 +1,133 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename, isAbsolute, relative, resolve } from "node:path";
 import {
   checkCoverage,
   checkTrace,
-  normalizeRelativePath,
+  checkTraceComments,
+  isTestPath,
+  OBJECT_ONTOLOGY_FILE_PATTERN,
   parseObjectOntology,
+  traceElements,
+  type CodeFile,
   type ObjectOntology,
   type OoSeverity,
 } from "@yaggytter/object-ontology-core";
 import { EXIT_FAILED, EXIT_OK, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
-import { displayPath, filesToCheck, readOrThrow, resolveRoot, walk } from "./files";
+import { displayPath, filesToCheck, readOrThrow, statOrThrow, walk } from "./files";
 
 /**
- * `oont trace` and `oont coverage`: checks of an ontology against the files
- * under a root directory. Both read files only; nothing goes over the network.
+ * `oont trace` and `oont coverage`: checks of ontologies against the
+ * `Ontology:` comments in the code under `--code`. Both read files only;
+ * nothing goes over the network.
  */
 
-interface RootProblem {
+interface Problem {
   severity: OoSeverity;
   message: string;
 }
 
 interface CheckedFile {
   path: string;
-  problems: RootProblem[];
+  problems: Problem[];
 }
 
-type RootCheck = (ontology: ObjectOntology, root: string) => RootProblem[];
+/** A problem with a comment in the code, located by file and line. */
+interface CodeProblem extends Problem {
+  path?: string;
+  line?: number;
+}
 
-function runRootCheck(command: string, args: readonly string[], io: CliIo, check: RootCheck): number {
-  const { values, positionals } = parse(args, { ...REPORT_OPTIONS, root: { type: "string" } });
+interface Inputs {
+  format: "text" | "json";
+  strict: boolean;
+  ontologies: { path: string; ontology: ObjectOntology }[];
+  code: CodeFile[];
+}
+
+function readInputs(command: string, args: readonly string[], io: CliIo): Inputs {
+  const { values, positionals } = parse(args, { ...REPORT_OPTIONS, code: { type: "string", multiple: true } });
   const format = reportFormat(values.format);
-  const root = resolveRoot(values.root as string | undefined, io);
-  const checked = filesToCheck(command, positionals, io).map((absolute): CheckedFile => {
+  const codePaths = (values.code as string[] | undefined) ?? [];
+  // Ontology: actionTypes.checkTrace, actionTypes.checkCoverage (REQ-051): no --code, or a missing path, ends with exit code 2.
+  if (codePaths.length === 0) {
+    throw new UsageError(`${command} needs at least one --code <path>.`);
+  }
+  const ontologies = filesToCheck(command, positionals, io).map((absolute) => {
     const path = displayPath(absolute, io);
     const { ontology, document } = parseObjectOntology(readOrThrow(absolute, path));
     // Ontology: actionTypes.checkTrace, actionTypes.checkCoverage (REQ-051): a file that is not valid YAML or JSON is refused, not checked in part.
     if (!ontology || document.errors.length > 0) {
       throw new UsageError(`${path} cannot be read as an Object Ontology; run oont validate for details.`);
     }
-    return { path, problems: check(ontology, root) };
+    return { path, ontology };
   });
-
-  const count = (severity: OoSeverity): number => checked.reduce((sum, file) => sum + file.problems.filter((p) => p.severity === severity).length, 0);
-  const errors = count("error");
-  const warnings = count("warning");
-  io.stdout(format === "json" ? jsonReport(checked, errors, warnings) : textReport(checked, errors, warnings));
-  const failed = errors > 0 || (values.strict === true && warnings > 0);
-  return failed ? EXIT_FAILED : EXIT_OK;
+  return { format, strict: values.strict === true, ontologies, code: readCode(codePaths, io) };
 }
 
-function textReport(files: readonly CheckedFile[], errors: number, warnings: number): string {
-  const lines = files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`));
-  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}`);
-  return `${lines.join("\n")}\n`;
+interface FoundFile {
+  absolute: string;
+  /** The path that decides whether it is a test file: from the cwd when inside it, else from the --code directory. */
+  judgedBy: string;
 }
 
-function jsonReport(files: readonly CheckedFile[], errors: number, warnings: number): string {
-  return `${JSON.stringify({ files, summary: { files: files.length, errors, warnings } }, null, 2)}\n`;
+function insideOf(base: string, absolute: string): string | undefined {
+  const path = relative(base, absolute);
+  return path && !path.startsWith("..") && !isAbsolute(path) ? path : undefined;
+}
+
+/** Text files under the --code paths, once each, skipping Object Ontology files and files with NUL bytes. */
+function readCode(codePaths: readonly string[], io: CliIo): CodeFile[] {
+  const found = codePaths.flatMap((path): FoundFile[] => {
+    const absolute = resolve(io.cwd, path);
+    const files = statOrThrow(absolute, path).isDirectory() ? walk(absolute, () => true) : [absolute];
+    return files
+      .filter((file) => !OBJECT_ONTOLOGY_FILE_PATTERN.test(basename(file)))
+      .map((file) => ({ absolute: file, judgedBy: insideOf(io.cwd, file) ?? insideOf(absolute, file) ?? basename(file) }));
+  });
+  const unique = [...new Map(found.map((file) => [file.absolute, file])).values()];
+  return unique.flatMap(({ absolute, judgedBy }): CodeFile[] => {
+    const text = readFileSync(absolute, "utf8");
+    return text.includes("\0") ? [] : [{ path: displayPath(absolute, io).split("\\").join("/"), text, isTest: isTestPath(judgedBy) }];
+  });
+}
+
+function count(problems: readonly Problem[], severity: OoSeverity): number {
+  return problems.filter((p) => p.severity === severity).length;
+}
+
+function finish(io: CliIo, inputs: Inputs, files: readonly CheckedFile[], code: readonly CodeProblem[], extra: Record<string, unknown>): number {
+  const all = [...files.flatMap((f) => f.problems), ...code];
+  const errors = count(all, "error");
+  const warnings = count(all, "warning");
+  if (inputs.format === "json") {
+    const summary = { files: files.length, codeFiles: inputs.code.length, errors, warnings };
+    io.stdout(`${JSON.stringify({ files, ...extra, summary }, null, 2)}\n`);
+  } else {
+    const lines = [
+      ...files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`)),
+      ...code.map((p) => `${p.path ?? ""}:${p.line ?? 0}: ${p.severity}: ${p.message}`),
+      `${plural(files.length, "file")} checked against ${plural(inputs.code.length, "code file")}: ${plural(errors, "error")}, ${plural(warnings, "warning")}`,
+    ];
+    io.stdout(`${lines.join("\n")}\n`);
+  }
+  return errors > 0 || (inputs.strict && warnings > 0) ? EXIT_FAILED : EXIT_OK;
 }
 
 // Ontology: actionTypes.checkTrace (REQ-052, REQ-051)
 export function traceCommand(args: readonly string[], io: CliIo): number {
-  return runRootCheck("trace", args, io, (ontology, root) => checkTrace(ontology, (path) => existsSync(join(root, path))));
-}
-
-/** The texts of the files at x-tests paths under `root`, directories searched; `undefined` if a path is invalid or missing. */
-function testTexts(root: string, paths: readonly string[]): string[] | undefined {
-  const files: string[] = [];
-  for (const path of paths) {
-    const normalized = normalizeRelativePath(path);
-    if (!normalized.ok) return undefined;
-    const absolute = join(root, normalized.path);
-    if (!existsSync(absolute)) return undefined;
-    files.push(...(statSync(absolute).isDirectory() ? walk(absolute, () => true) : [absolute]));
-  }
-  return files.map((file) => readFileSync(file, "utf8"));
+  const inputs = readInputs("trace", args, io);
+  const files = inputs.ontologies.map(({ path, ontology }) => ({ path, problems: checkTrace(ontology, inputs.code) }));
+  const code = checkTraceComments(
+    inputs.ontologies.map((o) => o.ontology),
+    inputs.code,
+  );
+  const elements = Object.fromEntries(traceElements(inputs.code));
+  return finish(io, inputs, files, code, { code, elements });
 }
 
 // Ontology: actionTypes.checkCoverage (REQ-054, REQ-051)
 export function coverageCommand(args: readonly string[], io: CliIo): number {
-  return runRootCheck("coverage", args, io, (ontology, root) => checkCoverage(ontology, (paths) => testTexts(root, paths)));
+  const inputs = readInputs("coverage", args, io);
+  const files = inputs.ontologies.map(({ path, ontology }) => ({ path, problems: checkCoverage(ontology, inputs.code) }));
+  return finish(io, inputs, files, [], {});
 }

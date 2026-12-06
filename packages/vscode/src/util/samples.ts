@@ -34,6 +34,7 @@ function languageFor(file: string): string {
   return path.extname(file) === ".rdf" ? "rdfxml" : "turtle";
 }
 
+// Ontology: actionTypes.createSample (REQ-060)
 export async function createSampleOntology(extensionUri: vscode.Uri): Promise<void> {
   const pick = await vscode.window.showQuickPick(
     SAMPLES.map((s) => ({ label: vscode.l10n.t(s.label), description: s.file, detail: vscode.l10n.t(s.detail), sample: s })),

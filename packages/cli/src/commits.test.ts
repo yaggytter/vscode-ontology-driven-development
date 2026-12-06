@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main, type CliIo } from "./cli";
 
+// Ontology: actionTypes.checkCommits
+
 /** REQ-053: `oont commits` checks Ontology:/Requirements: trailers against the Git history. */
 const BEFORE = `objectOntology: 1
 name: Lending

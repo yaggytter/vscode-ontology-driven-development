@@ -144,7 +144,9 @@ actionTypes:
       Run by the system. Releases a booking with no check-in 15 minutes after
       the start time.
     requirements: [REQ-006]
-    x-trigger: { kind: schedule, every: 1m }
+    trigger:
+      kind: schedule
+      description: Every minute, for bookings with no check-in 15 minutes after the start time.
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:

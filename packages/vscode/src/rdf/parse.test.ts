@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { detectFormatFromExtension, detectFormatFromLanguageId, parseOntology } from "./parse";
 
+// Ontology: actionTypes.openPreview, actionTypes.runSparqlQuery
+
 describe("format detection", () => {
   it("REQ-005 openPreview, REQ-030 runSparqlQuery: recognizes ontology files by extension and rejects unknown ones", () => {
     expect(detectFormatFromExtension("foo.ttl")).toBe("turtle");

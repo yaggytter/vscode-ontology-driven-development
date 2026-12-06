@@ -54,7 +54,8 @@ actionTypes:
 
 - 台帳にない ID を参照するとエラー（`requirement-undefined`）、どの要素も実現していない要件は警告（`requirement-unreferenced`）になります。警告は、オントロジーを作っている間の「残りの作業の一覧」として使えます。
 - Inspector とアクションパネルに各要素の要件が表示されます。SPARQL のサンプル **9. 要件と、それを実現する要素** で一覧でき、LLM 向けの要約には `## Requirements` 節が付きます。
-- `x-` で始まるキーは拡張フィールドです。ツールは無視するので、`x-trigger: { kind: schedule, every: 1m }` のように、後の工程のためのメモを残せます。
+- 利用者ではなくシステムが実行するアクション型は、`trigger: { kind: schedule, description: 1分ごと。 }` のように、そのきっかけを `trigger` に書きます。
+- `x-` で始まるキーは拡張フィールドです。ツールは無視するので、正式なフィールドとして提案する前のメモを試しに書いておけます。
 
 **ODD: サンプルオントロジーを作成...** で **会議室予約（Object Ontology）** を選ぶと、完全な例を見られます。すべてのフィールドは[形式リファレンス](docs/ja/reference/object-ontology-format.md)で説明しています。
 
@@ -71,8 +72,8 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | コマンド | すること |
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | ファイルやディレクトリをまとめて検証します。終了コードは、エラーなしが 0、エラーあり（`--strict` なら警告も）が 1、使い方やファイルの問題が 2 です。 |
-| `oont trace <path>... [--root <dir>] [--strict]` | すべてのアクション型に `x-implementedBy` と `x-tests` があり、そのパスが実在するかを確かめます。終了コードは validate と同じです。 |
-| `oont coverage <path>... [--root <dir>] [--strict]` | 各 validation の要件が、そのアクション名と一緒に、アクションの `x-tests` のどこかの行に書かれているかを確かめます。 |
+| `oont trace <path>... --code <path>... [--strict]` | すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされているか、コメントで名指しした要素が実在するかを確かめます。終了コードは validate と同じです。 |
+| `oont coverage <path>... --code <path>... [--strict]` | 各 validation の要件が、そのアクション名と一緒に、アクションのテストのファイルのどこかの行に書かれているかを確かめます。 |
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | コードを変えたコミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあり、`Requirements:` の ID が要件台帳にあるかを確かめます。 |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | エージェントや人がレビューするための材料（コミットとトレーラー、名指しされた要素の定義、その要件、差分）を Markdown で書き出します。LLM は呼びません。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |

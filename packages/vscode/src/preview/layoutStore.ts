@@ -61,6 +61,7 @@ export async function setDocumentLayout(
   await enqueueDocumentLayoutUpdate(context, documentUri, () => ({ ...layout }));
 }
 
+// Ontology: actionTypes.moveNode (REQ-013)
 export async function mergeDocumentLayout(
   context: vscode.ExtensionContext,
   documentUri: vscode.Uri,
@@ -69,6 +70,7 @@ export async function mergeDocumentLayout(
   await enqueueDocumentLayoutUpdate(context, documentUri, (current) => ({ ...current, ...layout }));
 }
 
+// Ontology: actionTypes.exportDiagram (REQ-013)
 export async function exportActiveLayout(context: vscode.ExtensionContext): Promise<void> {
   const document = vscode.window.activeTextEditor?.document;
   if (!document) {

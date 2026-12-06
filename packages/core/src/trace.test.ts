@@ -1,74 +1,128 @@
 import { describe, expect, it } from "vitest";
 import { parseObjectOntology } from "./parse";
-import { checkTrace, type TraceProblem } from "./trace";
+import { checkTrace, checkTraceComments, isTestPath, ontologyComments, traceElements, type CodeFile } from "./trace";
+import type { ObjectOntology } from "./model";
 
-/** REQ-052: checks x-implementedBy and x-tests (gate G2). */
-const HEAD = "objectOntology: 1\nname: Lending\nnamespace: urn:test:lending#\n";
-const FILES = new Set(["src/borrow.ts", "src/borrow.test.ts", "src/item.ts", "src/lending"]);
-const exists = (path: string): boolean => FILES.has(path);
+// Ontology: actionTypes.checkTrace
 
-function problems(body: string): TraceProblem[] {
-  const { ontology } = parseObjectOntology(HEAD + body);
-  if (!ontology) throw new Error("test ontology did not parse");
-  return checkTrace(ontology, exists);
+/** REQ-052: traces each action type to code and tests through Ontology: comments (gate G2). */
+const ONTOLOGY = `objectOntology: 1
+name: Lending
+namespace: urn:test:lending#
+objectTypes:
+  Item:
+    primaryKey: id
+    properties: { id: string }
+actionTypes:
+  borrowItem:
+    parameters:
+      itemId: { type: string }
+  returnItem:
+    parameters:
+      itemId: { type: string }
+`;
+
+function ontology(text = ONTOLOGY): ObjectOntology {
+  const parsed = parseObjectOntology(text).ontology;
+  if (!parsed) throw new Error("test ontology did not parse");
+  return parsed;
 }
 
-function action(fields: string): string {
-  return `actionTypes:\n  borrowItem:\n${fields}    parameters:\n      itemId: { type: string }\n`;
-}
+// Comment lines are built with this so that they do not count as comments of this test file.
+const comment = (marker: string, rest: string): string => `${marker} Ontology: ${rest}`;
 
-describe("checkTrace", () => {
-  it("REQ-052 checkTrace: accepts an action type whose code and tests exist", () => {
-    expect(problems(action('    x-implementedBy: [src/borrow.ts, src/lending]\n    x-tests: src/borrow.test.ts\n'))).toEqual([]);
+describe("isTestPath", () => {
+  it("REQ-052 checkTrace: recognizes test files by directory and by name", () => {
+    const tests = ["src/borrow.test.ts", "src/borrow.spec.js", "pkg/borrow_test.go", "tests/test_borrow.py", "src/test/java/BorrowTest.java", "a/__tests__/b.ts", "x/BorrowTests.cs"];
+    const code = ["src/borrow.ts", "src/testing.ts", "src/latest.ts", "src/contest/a.ts"];
+    expect(tests.filter(isTestPath)).toEqual(tests);
+    expect(code.filter(isTestPath)).toEqual([]);
   });
+});
 
-  it("REQ-052 checkTrace: warns when an action type has no x-implementedBy or x-tests", () => {
-    expect(problems(action(""))).toEqual([
-      { severity: "warning", element: "actionTypes.borrowItem", field: "x-implementedBy", message: "actionTypes.borrowItem has no x-implementedBy." },
-      { severity: "warning", element: "actionTypes.borrowItem", field: "x-tests", message: "actionTypes.borrowItem has no x-tests." },
+describe("ontologyComments", () => {
+  it("REQ-052 checkTrace: reads the elements named after a comment marker at the start of a line", () => {
+    const text = [
+      comment("//", "actionTypes.borrowItem (REQ-001)"),
+      `  ${comment("#", "actionTypes.returnItem, objectTypes.Item: prose")}`,
+      comment(" *", "linkTypes.loanItem"),
+      comment("<!--", "interfaces.Named -->"),
+      comment("--", "actionTypes.borrowItem actionTypes.borrowItem"),
+      comment("//", "none"),
+      `const s = "${comment("//", "actionTypes.notAComment")}";`,
+      "Ontology: actionTypes.commitTrailer",
+    ].join("\n");
+    expect(ontologyComments({ path: "a.ts", text })).toEqual([
+      { path: "a.ts", line: 1, elements: ["actionTypes.borrowItem"] },
+      { path: "a.ts", line: 2, elements: ["actionTypes.returnItem", "objectTypes.Item"] },
+      { path: "a.ts", line: 3, elements: ["linkTypes.loanItem"] },
+      { path: "a.ts", line: 4, elements: ["interfaces.Named"] },
+      { path: "a.ts", line: 5, elements: ["actionTypes.borrowItem"] },
     ]);
   });
+});
 
-  it("REQ-052 checkTrace: reports a listed path that does not exist as an error", () => {
-    expect(problems(action("    x-implementedBy: [src/gone.ts]\n    x-tests: [src/borrow.test.ts]\n"))).toEqual([
+describe("checkTrace", () => {
+  const borrowCode: CodeFile = { path: "src/borrow.ts", text: `${comment("//", "actionTypes.borrowItem")}\nexport {};\n` };
+  const borrowTest: CodeFile = { path: "src/borrow.test.ts", text: `${comment("//", "actionTypes.borrowItem")}\n` };
+  const returnBoth: CodeFile = { path: "src/return.ts", text: `${comment("//", "actionTypes.returnItem")}\n` };
+  const returnTest: CodeFile = { path: "test/return.ts", text: `${comment("//", "actionTypes.returnItem")}\n` };
+
+  it("REQ-052 checkTrace: accepts action types named by an implementation comment and a test comment", () => {
+    expect(checkTrace(ontology(), [borrowCode, borrowTest, returnBoth, returnTest])).toEqual([]);
+  });
+
+  it("REQ-052 checkTrace: warns when an action type has no implementation or no tests", () => {
+    expect(checkTrace(ontology(), [borrowCode, returnTest])).toEqual([
       {
-        severity: "error",
+        severity: "warning",
+        kind: "noTests",
         element: "actionTypes.borrowItem",
-        field: "x-implementedBy",
-        path: "src/gone.ts",
-        message: 'x-implementedBy of actionTypes.borrowItem: "src/gone.ts" does not exist.',
+        message: "actionTypes.borrowItem has no tests: no test file has an Ontology: comment that names it.",
+      },
+      {
+        severity: "warning",
+        kind: "noImplementation",
+        element: "actionTypes.returnItem",
+        message: "actionTypes.returnItem has no implementation: no code has an Ontology: comment that names it.",
       },
     ]);
   });
 
-  it("REQ-052 checkTrace: checks paths on object types without requiring them", () => {
-    const body = `objectTypes:
-  Item:
-    x-implementedBy: [src/item.ts]
-    primaryKey: id
-    properties: { id: string }
-  Member:
-    primaryKey: id
-    properties: { id: string }
-  Loan:
-    x-implementedBy: src/loan.ts
-    primaryKey: id
-    properties: { id: string }
-`;
-    expect(problems(body).map((p) => [p.severity, p.element, p.path])).toEqual([["error", "objectTypes.Loan", "src/loan.ts"]]);
+  it("REQ-052 checkTrace: does not require comments for object types", () => {
+    expect(checkTrace(ontology(), [borrowCode, borrowTest, returnBoth, returnTest]).some((p) => p.element.startsWith("objectTypes."))).toBe(false);
   });
 
-  it("REQ-052 checkTrace: rejects absolute paths, paths outside the root and non-string values", () => {
-    const fields = "    x-implementedBy: [/etc/passwd, 'C:\\src\\a.ts', src/../../other.ts]\n    x-tests: [42]\n";
-    expect(problems(action(fields)).map((p) => p.message)).toEqual([
-      'x-implementedBy of actionTypes.borrowItem: "/etc/passwd" must be relative to the root.',
-      'x-implementedBy of actionTypes.borrowItem: "C:\\src\\a.ts" must be relative to the root.',
-      'x-implementedBy of actionTypes.borrowItem: "src/../../other.ts" points outside the root.',
-      "x-tests of actionTypes.borrowItem must be a path or a list of paths.",
+  it("REQ-052 checkTrace: lets the caller decide which files are tests", () => {
+    const decided: CodeFile[] = [
+      { ...borrowCode, path: "/home/spec/src/borrow.ts", isTest: false },
+      { ...borrowTest, path: "/home/spec/src/borrow.test.ts", isTest: true },
+    ];
+    expect(Object.fromEntries(traceElements(decided))).toEqual({
+      "actionTypes.borrowItem": { implementedBy: ["/home/spec/src/borrow.ts"], tests: ["/home/spec/src/borrow.test.ts"] },
+    });
+  });
+
+  it("REQ-052 checkTrace: lists implementation and test files per element, sorted", () => {
+    const extra: CodeFile = { path: "src/a.ts", text: `${comment("//", "actionTypes.borrowItem, objectTypes.Item")}\n` };
+    expect(Object.fromEntries(traceElements([borrowTest, borrowCode, extra]))).toEqual({
+      "actionTypes.borrowItem": { implementedBy: ["src/a.ts", "src/borrow.ts"], tests: ["src/borrow.test.ts"] },
+      "objectTypes.Item": { implementedBy: ["src/a.ts"], tests: [] },
+    });
+  });
+});
+
+describe("checkTraceComments", () => {
+  it("REQ-052 checkTrace: reports a comment that names an element of no ontology as an error", () => {
+    const file: CodeFile = { path: "src/a.ts", text: `\n${comment("//", "actionTypes.borrowItem, actionTypes.lendItem")}\n` };
+    expect(checkTraceComments([ontology()], [file])).toEqual([
+      { severity: "error", kind: "unknownElement", element: "actionTypes.lendItem", path: "src/a.ts", line: 2, message: "actionTypes.lendItem is not in the ontology." },
     ]);
   });
 
-  it("REQ-052 checkTrace: normalizes ./ and inner .. before asking whether a path exists", () => {
-    expect(problems(action("    x-implementedBy: [./src/lib/../borrow.ts]\n    x-tests: [src/borrow.test.ts]\n"))).toEqual([]);
+  it("REQ-052 checkTrace: accepts an element that any of the ontologies has", () => {
+    const other = ontology("objectOntology: 1\nname: Other\nactionTypes:\n  lendItem:\n    parameters:\n      itemId: { type: string }\n");
+    const file: CodeFile = { path: "src/a.ts", text: comment("//", "actionTypes.borrowItem, actionTypes.lendItem") };
+    expect(checkTraceComments([ontology(), other], [file])).toEqual([]);
   });
 });

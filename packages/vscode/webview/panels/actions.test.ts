@@ -6,6 +6,8 @@ import type { UiStrings } from "../../src/shared/messages";
 import type { ActionView } from "../../src/objectOntology/actionView";
 import type { SchemaModel } from "../../src/rdf/schemaModel";
 
+// Ontology: actionTypes.selectElement
+
 const strings = new Proxy({ actionRequiredLabel: "required" } as Partial<UiStrings>, {
   get: (target, prop) => (target as Record<string, string>)[prop as string] ?? String(prop),
 }) as UiStrings;
@@ -35,6 +37,13 @@ describe("renderActionDetails", () => {
   it("omits empty sections", () => {
     const el = renderActionDetails(ACTION, strings);
     expect(el.textContent).not.toContain("actionSideEffectsLabel");
+    expect(el.textContent).not.toContain("actionTriggerLabel");
+  });
+
+  it("REQ-007 selectElement: shows the trigger of an action that a user does not run", () => {
+    const el = renderActionDetails({ ...ACTION, trigger: "schedule · Every minute" }, strings);
+    expect(el.textContent).toContain("actionTriggerLabel");
+    expect(el.textContent).toContain("schedule · Every minute");
   });
 });
 

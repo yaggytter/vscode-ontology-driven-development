@@ -100,6 +100,9 @@ function describeAction(ontology: ObjectOntology, action: OoActionType): string 
   if (action.sideEffects.length > 0) {
     lines.push(`Side effects: ${action.sideEffects.join(" ")}`);
   }
+  if (action.trigger) {
+    lines.push(`Trigger (${action.trigger.kind}): ${action.trigger.description}`);
+  }
   return lines.join("\n");
 }
 
@@ -108,6 +111,7 @@ function toolName(apiName: string): string {
   return apiName.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
 }
 
+// Ontology: actionTypes.exportOntology (REQ-040)
 export function buildAgentTools(ontology: ObjectOntology): AgentToolsDocument {
   return {
     source: { ontology: ontology.name, format: "object-ontology/1" },

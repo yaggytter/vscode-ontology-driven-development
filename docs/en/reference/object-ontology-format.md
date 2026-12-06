@@ -176,6 +176,7 @@ actionTypes:
 | `rules` | list | No | The changes the action makes. |
 | `validations` | list | No | Conditions that must hold, or the action is rejected. |
 | `sideEffects` | list of strings | No | Effects outside the ontology, such as notifications. |
+| `trigger` | mapping | No | What runs the action when no user does. See [Trigger](#trigger). |
 | `requirements` | list of IDs | No | Requirements this action realizes. |
 | `x-*` | any | No | Extension fields. |
 
@@ -225,6 +226,25 @@ validations:
 | `x-*` | any | No | Extension fields. |
 
 The string form cannot carry `requirements` or `x-` fields. Use the mapping form when you need them.
+
+### Trigger
+
+An action type without `trigger` is run by a user or an AI agent. When the system runs it instead, say when:
+
+```yaml
+releaseNoShow:
+  trigger:
+    kind: schedule
+    description: Every minute, for bookings with no check-in 15 minutes after the start time.
+```
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `kind` | string | Yes | `schedule` (at set times or intervals) or `event` (when something happens). |
+| `description` | string | Yes | When it runs, in one line. |
+| `x-*` | any | No | Extension fields. |
+
+A missing or unknown `kind`, and a missing or empty `description`, are errors. A `trigger:` with no value counts as absent. The trigger appears in the Actions panel, the LLM context summary and the agent tool descriptions. It is not written to the RDF projection.
 
 ## Example objects
 
@@ -313,15 +333,16 @@ A key that starts with `x-` is an extension field. Tools that do not know it ign
 ```yaml
 Booking:
   x-retention: keep cancelled and released bookings for 1 year
-releaseNoShow:
-  x-trigger: { kind: schedule, every: 1m }
+Room:
+  x-source: facilities database
 ```
 
 - Keys match `^x-[A-Za-z0-9][A-Za-z0-9_.-]*$`. Values can be any YAML value: a scalar, a list or a mapping.
 - Allowed in every mapping with fixed fields: the top level, object types, interfaces, link types, link sides (`from` / `to`), properties (mapping form), action types, parameters, rules, validations (mapping form) and registry entries (mapping form).
 - Not allowed as names inside `objectTypes:`, `properties:` and other mappings that list names, and not allowed in `objects:`.
 - They raise no diagnostics, are kept when you edit from the diagram, and are not written to the summary, the tool definitions or the RDF projection.
-- When an `x-` field proves useful, propose it as a regular field.
+- Use them sparingly. When an `x-` field proves useful, propose it as a regular field (`trigger` started as `x-trigger`); when nobody reads it any more, delete it.
+- Keep implementation details such as file paths out of the ontology. The code names the ontology in `// Ontology:` comments, which `oont trace` reads; see the [CLI reference](cli.md#oont-trace).
 
 ## JSON Schema
 

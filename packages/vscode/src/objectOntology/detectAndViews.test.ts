@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { detectObjectOntology } from "@yaggytter/object-ontology-core";
+
+// Ontology: actionTypes.selectElement
 import { buildActionViews } from "./actionView";
 import {
   defaultNamespace,
@@ -79,6 +81,12 @@ describe("buildActionViews", () => {
       expect.objectContaining({ id: "vehicles", type: "Vehicle[]", required: false }),
       expect.objectContaining({ id: "note", type: "string", description: "Free text" }),
     ]);
+    expect(view.trigger).toBeUndefined();
+  });
+
+  it("REQ-007 selectElement: describes the trigger as kind and description", () => {
+    const ontology = parseObjectOntology(DOC.replace("    sideEffects: [Driver is notified]\n", "    sideEffects: [Driver is notified]\n    trigger: { kind: event, description: When a shipment is booked. }\n")).ontology!;
+    expect(buildActionViews(ontology)[0].trigger).toBe("event · When a shipment is booked.");
   });
 });
 

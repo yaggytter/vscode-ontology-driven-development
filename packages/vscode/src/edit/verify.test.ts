@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { verifyProposedText } from "./verify";
 import { planAndVerifyDeleteStatement } from "./deleteStatement";
 
+// Ontology: actionTypes.editFromDiagram
+
 /** The checks every diagram edit passes before it is written back (editFromDiagram). */
 const BASE = "http://example.org/doc";
 const VALID = `@prefix ex: <http://example.org/> .

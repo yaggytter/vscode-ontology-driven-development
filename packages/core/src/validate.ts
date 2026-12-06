@@ -10,6 +10,7 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
  * and example objects must fit their types. Shape errors are reported by the
  * parser; this only sees well-formed elements.
  */
+// Ontology: actionTypes.diagnoseDocument (REQ-002, REQ-003, REQ-004)
 export function validateOntology(ontology: ObjectOntology, document: Document, objectNodes: readonly Node[]): OoDiagnostic[] {
   const diagnostics: OoDiagnostic[] = [];
   const at = (path: YamlPath, message: string, severity: OoSeverity = "error"): void => {

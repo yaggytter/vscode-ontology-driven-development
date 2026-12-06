@@ -6,6 +6,8 @@ import { objectOntologyToSchemaModel } from "./toSchemaModel";
 import { OBJECT_ONTOLOGY_SAMPLE_QUERIES } from "./sampleQueries";
 import { runSparqlQuery } from "../sparql/engine";
 
+// Ontology: actionTypes.runSparqlQuery
+
 const SAMPLES_DIR = join(__dirname, "..", "..", "samples");
 
 function load(text: string): ObjectOntology {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { computeCommentEditableSubjects, planAndVerifyCommentEdit, planCommentEdit } from "./editComment";
 
+// Ontology: actionTypes.editFromDiagram
+
 const BASE = "http://example.org/doc.ttl";
 
 const DOC_NO_COMMENT = `@prefix : <http://example.org/doc.ttl#> .

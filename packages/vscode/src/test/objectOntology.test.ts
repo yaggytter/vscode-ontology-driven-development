@@ -4,6 +4,8 @@ import * as vscode from "vscode";
 import { parseObjectOntology } from "@yaggytter/object-ontology-core";
 import { planAddObjectType, planAddProperty, planSetPropertyType } from "../objectOntology/edit/operations";
 
+// Ontology: actionTypes.openPreview, actionTypes.convertForEditing
+
 const EXTENSION_ID = "AkihiroYAGASAKI.ontology-driven-development";
 const SAMPLES_DIR = path.join(__dirname, "..", "..", "..", "samples");
 

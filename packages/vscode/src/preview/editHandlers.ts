@@ -53,6 +53,7 @@ async function existingEntityIris(document: vscode.TextDocument): Promise<string
   return buildSchemaModel(parsed.quads).entities.map((e) => e.id);
 }
 
+// Ontology: actionTypes.editFromDiagram (REQ-020, REQ-021)
 export async function handleEditLabel(
   panel: vscode.WebviewPanel,
   document: vscode.TextDocument,

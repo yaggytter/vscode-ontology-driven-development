@@ -29,13 +29,13 @@ Add the checks to CI, so that an unreferenced requirement, a broken reference or
 
 ```yaml
 - run: oont validate --strict ontology
-- run: oont trace --strict ontology   # from the repository root; paths in x-implementedBy and x-tests
-- run: oont coverage --strict ontology   # each validation has a test named with its requirement and action
+- run: oont trace --strict ontology --code src      # each action type is named by Ontology: comments in its code and tests
+- run: oont coverage --strict ontology --code src   # each validation has a test named with its requirement and action
 # on pull requests, with actions/checkout fetch-depth: 0:
 - run: oont commits "$BASE_SHA..$HEAD_SHA" --ontology ontology/<project>.oont.yaml --code src
 ```
 
-Record `oont trace --strict ontology` as the trace command in the project settings. It passes only once the code and tests named in `x-implementedBy` and `x-tests` exist. An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
+Record `oont trace --strict ontology --code <code directories>` as the trace command in the project settings. It passes only once every action type is named by `// Ontology:` comments in its code and in its tests (see Evidence in SKILL.md). An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
 
 `oont commits` checks the `Ontology:` and `Requirements:` trailers of each commit in the pull request (see Evidence in SKILL.md). In an existing project, pass `--since <commit>` with the first commit that carries trailers, so that older history is not checked.
 ## 3. Write the first requirements
@@ -66,7 +66,7 @@ Work through the requirements in this order:
 | Notifications and other effects outside the data | `sideEffects` |
 | Concrete examples | `objects` |
 
-In an existing project, confirm each validation in the code before writing it. For each action type, set `x-implementedBy` and `x-tests` to the files that exist today, and check them with `oont trace`. Put anything you could not confirm in the open questions.
+In an existing project, confirm each validation in the code before writing it. For each action type, add `// Ontology: actionTypes.<apiName>` comments to the entry points and test files that exist today, and check them with `oont trace`. Put anything you could not confirm in the open questions.
 
 Then run the check command until it reports 0 errors and 0 warnings. Export the summary (`oont export summary <file>`) and read it as the agent will; descriptions that read badly there should be rewritten.
 

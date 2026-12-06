@@ -14,6 +14,7 @@ import { documentQuads } from "./documentModel";
  * errors are both surfaced as a failed result with a user-facing message
  * (never a silent failure — see the coding-style error-handling rule).
  */
+// Ontology: actionTypes.runSparqlQuery (REQ-030, REQ-031, NFR-001)
 export async function handleRunSparql(
   panel: vscode.WebviewPanel,
   document: vscode.TextDocument,

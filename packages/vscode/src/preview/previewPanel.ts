@@ -152,6 +152,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionRulesLabel: vscode.l10n.t("Effects"),
     actionValidationsLabel: vscode.l10n.t("Rejected unless"),
     actionSideEffectsLabel: vscode.l10n.t("Side effects"),
+    actionTriggerLabel: vscode.l10n.t("Trigger"),
     actionRequiredLabel: vscode.l10n.t("required"),
     actionExportToolsLabel: vscode.l10n.t("Export as agent tools"),
   };
@@ -176,6 +177,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
   };
 }
 
+// Ontology: actionTypes.openPreview (REQ-010, REQ-005, NFR-001)
 export async function openPreview(
   context: vscode.ExtensionContext,
   document: vscode.TextDocument | undefined,

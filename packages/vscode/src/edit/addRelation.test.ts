@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseOntology } from "../rdf/parse";
 import { planAddRelation, planAndVerifyAddRelation } from "./addRelation";
 
+// Ontology: actionTypes.editFromDiagram
+
 const BASE = "http://ex.org/onto#";
 
 const DOC = `@prefix : <http://ex.org/onto#> .

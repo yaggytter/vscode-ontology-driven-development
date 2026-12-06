@@ -9,6 +9,8 @@ import { planAndVerifyAddProperty } from "../edit/addProperty";
 import { planAndVerifySetPropertyType } from "../edit/setPropertyType";
 import { planAndVerifyDeleteStatement } from "../edit/deleteStatement";
 
+// Ontology: actionTypes.openPreview, actionTypes.exportDiagram, actionTypes.convertForEditing, actionTypes.createSample
+
 const EXTENSION_ID = "AkihiroYAGASAKI.ontology-driven-development";
 const SAMPLES_DIR = path.join(__dirname, "..", "..", "..", "samples");
 

@@ -43,6 +43,7 @@ async function refresh(document: vscode.TextDocument, collection: vscode.Diagnos
   collection.set(document.uri, diagnostics);
 }
 
+// Ontology: actionTypes.diagnoseDocument (REQ-002)
 export function register(_context: vscode.ExtensionContext): vscode.Disposable {
   const collection = vscode.languages.createDiagnosticCollection("ontologyDrivenDevelopment");
   const timers = new Map<string, ReturnType<typeof setTimeout>>();

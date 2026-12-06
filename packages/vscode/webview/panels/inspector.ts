@@ -82,6 +82,7 @@ export function renderEmptySelection(container: HTMLElement, strings: UiStrings)
   );
 }
 
+// Ontology: actionTypes.selectElement (REQ-011)
 export function renderEntitySelection(
   container: HTMLElement,
   strings: UiStrings,

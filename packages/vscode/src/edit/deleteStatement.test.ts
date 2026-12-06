@@ -8,6 +8,8 @@ import {
   planDeleteStatement,
 } from "./deleteStatement";
 
+// Ontology: actionTypes.editFromDiagram
+
 const BASE = "http://ex.org/onto#";
 
 describe("planDeleteStatement", () => {
