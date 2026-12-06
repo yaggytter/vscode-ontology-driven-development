@@ -77,7 +77,7 @@ The [format reference](object-ontology-format.md#requirement-diagnostics) lists 
 
 ### `oont: command not found`
 
-Install it with `npm install -g @yaggytter/object-ontology-cli` (Node.js 20 or later), and check that npm's global `bin` directory (`npm prefix -g`, then `bin`) is on your `PATH`. If you installed it as a development dependency of a project, run it as `npx oont`. See the [CLI reference](cli.md#install).
+Install it with `npm install -g @yaggytter/object-ontology-cli` (Node.js 22 or later), and check that npm's global `bin` directory (`npm prefix -g`, then `bin`) is on your `PATH`. If you installed it as a development dependency of a project, run it as `npx oont`. See the [CLI reference](cli.md#install).
 
 ### Exit code 2
 

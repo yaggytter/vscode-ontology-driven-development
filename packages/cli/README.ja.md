@@ -8,7 +8,7 @@
 
 ## インストール
 
-Node.js 20 以上が必要です。
+Node.js 22 以上が必要です。
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli

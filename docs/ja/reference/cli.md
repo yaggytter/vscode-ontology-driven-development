@@ -6,7 +6,7 @@
 
 ## インストール
 
-CLI は npm に **`@yaggytter/object-ontology-cli`**（コマンド名 `oont`）として公開しています。Node.js 20 以上が必要です。
+CLI は npm に **`@yaggytter/object-ontology-cli`**（コマンド名 `oont`）として公開しています。Node.js 22 以上が必要です。
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli

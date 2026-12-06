@@ -49,7 +49,7 @@ Save the file and keep the new line for the next step.
 
 ## Step 4: Validate with the CLI
 
-The same checks run in a terminal, in CI, or from an AI agent, with the `oont` CLI. Install it from npm (Node.js 20 or later):
+The same checks run in a terminal, in CI, or from an AI agent, with the `oont` CLI. Install it from npm (Node.js 22 or later):
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli

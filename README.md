@@ -78,7 +78,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, and the diffs. It calls no LLM. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
 
-The CLI runs locally, with no network access and no telemetry. Install it from npm (Node.js 20 or later):
+The CLI runs locally, with no network access and no telemetry. Install it from npm (Node.js 22 or later):
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli

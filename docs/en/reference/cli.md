@@ -6,7 +6,7 @@
 
 ## Install
 
-The CLI is published to npm as **`@yaggytter/object-ontology-cli`**, with the command `oont`. It needs Node.js 20 or later.
+The CLI is published to npm as **`@yaggytter/object-ontology-cli`**, with the command `oont`. It needs Node.js 22 or later.
 
 ```sh
 npm install -g @yaggytter/object-ontology-cli
