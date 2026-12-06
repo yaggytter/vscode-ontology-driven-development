@@ -4,7 +4,9 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
-## [Unreleased]
+## [0.8.1] — The CLI needs Node.js 22
+
+Core and the VS Code extension are unchanged apart from the version.
 
 - **The `oont` CLI needs Node.js 22 or later** (`engines.node` was `>=20`). Node.js 20 reached end of life in April 2026. The VS Code extension is unaffected.
 - **CI and the release workflow run on Node.js 26** with the current major versions of the GitHub Actions they use.
