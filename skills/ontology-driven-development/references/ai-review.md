@@ -76,7 +76,7 @@ Have a second pass try to **disprove** each blocking finding: re-read the elemen
 The review needs an agent, so it runs where the project allows one. `oont` itself never calls an LLM. A GitHub Actions sketch with Claude Code in headless mode (it needs an API key secret, sends the review context to the model provider, and costs money per run):
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with: { fetch-depth: 0 }
 - run: oont review-context "$BASE_SHA..$HEAD_SHA" --ontology ontology/app.oont.yaml --code src -o review-context.md
 - run: npm install -g @anthropic-ai/claude-code
