@@ -194,7 +194,7 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と description を必須として検査する。
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。
     requirements: [REQ-002, REQ-003, REQ-004, REQ-007]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
@@ -408,7 +408,7 @@ actionTypes:
 
   checkTrace:
     displayName: CLI でトレースを検査する
-    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。テストのファイルのコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリ、*.oont.* のファイル、テキストでないファイルは読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。テストのファイル（カレントディレクトリの中ならそこからの、外なら --code からの相対パスで判定する）のコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。*.oont.* のファイルとテキストでないファイルは、直接指定しても読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-052, REQ-051, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
