@@ -50,6 +50,23 @@ describe("rule description", () => {
     expect(diagnostics("      - { op: deleteObject, objectType: Booking, object: booking, description: [a, b] }\n")).toEqual([
       ["error", "description must be a single value."],
     ]);
+    expect(diagnostics('      - { op: deleteObject, objectType: Booking, object: booking, description: "   " }\n')).toEqual([
+      ["error", "A rule of confirmBooking has an empty description."],
+    ]);
+  });
+
+  it("REQ-008 diagnoseDocument: reports a number or a boolean as a description that is not text", () => {
+    for (const value of ["42", "true"]) {
+      expect(diagnostics(`      - { op: deleteObject, objectType: Booking, object: booking, description: ${value} }\n`)).toEqual([
+        ["error", "A rule of confirmBooking needs a description that is text."],
+      ]);
+    }
+  });
+
+  it("REQ-008 diagnoseDocument: treats a description with no value as absent", () => {
+    const { ontology, diagnostics: found } = parseObjectOntology(withRule("      - { op: deleteObject, objectType: Booking, object: booking, description: }\n"));
+    expect(found).toEqual([]);
+    expect(ontology?.actionTypes[0].rules[0].description).toBeUndefined();
   });
 });
 

@@ -575,6 +575,13 @@ function readParameters(reader: Reader, node: Node | null, actionName: string): 
 
 // Ontology: actionTypes.diagnoseDocument (REQ-008)
 function readRuleDescription(reader: Reader, entry: Entry | undefined, actionName: string): string | undefined {
+  if (!entry || entry.value === null || (isScalar(entry.value) && entry.value.value === null)) {
+    return undefined;
+  }
+  if (isScalar(entry.value) && typeof entry.value.value !== "string") {
+    reader.report(entry.value, `A rule of ${actionName} needs a description that is text.`);
+    return undefined;
+  }
   const description = reader.string(entry, "description");
   if (description !== undefined && description.trim() === "") {
     reader.report(entry?.value ?? null, `A rule of ${actionName} has an empty description.`);

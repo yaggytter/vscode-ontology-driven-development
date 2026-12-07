@@ -71,5 +71,7 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: "Only when nobody checked in." }))).toBe(true);
     expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: "" }))).toBe(false);
     expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: ["a"] }))).toBe(false);
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: "   " }))).toBe(false);
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: 42 }))).toBe(false);
   });
 });
