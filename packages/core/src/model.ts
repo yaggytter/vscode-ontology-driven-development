@@ -130,6 +130,8 @@ export interface OoRule {
   to?: string;
   /** Property API name -> value expression (`$param` or a literal), kept as text. */
   set: Record<string, string>;
+  /** What op and set cannot say, in plain language: a condition, a computed value, an upsert, a cascade (REQ-008). */
+  description?: string;
   /** `x-` extension fields (P1 F2), keyed as written. Absent when there are none. */
   extensions?: Record<string, unknown>;
 }

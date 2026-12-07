@@ -419,6 +419,11 @@
                     ]
                   },
                   "description": "property: value or $parameter"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What op and set cannot say, in plain language: a condition, a computed value, an upsert or a cascade (REQ-008)."
                 }
               },
               "patternProperties": {

@@ -1,4 +1,4 @@
-import type { ObjectOntology, OoActionType, OoParameter, OoPropertyType } from "../model";
+import type { ObjectOntology, OoActionType, OoParameter, OoPropertyType, OoRule } from "../model";
 
 /**
  * Converts action types into tool definitions an LLM agent can call.
@@ -77,20 +77,23 @@ function parameterSchema(ontology: ObjectOntology, parameter: OoParameter): Json
   return parameter.isArray ? { type: "array", items: schema, description: schema.description } : schema;
 }
 
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-008)
+function describeEffect(ontology: ObjectOntology, rule: OoRule): string {
+  if (rule.op === "createLink" || rule.op === "deleteLink") {
+    const link = ontology.linkTypes.find((l) => l.apiName === rule.linkType);
+    const ends = link ? ` (${link.from.objectType} → ${link.to.objectType})` : "";
+    return `${rule.op} ${rule.linkType ?? ""}${ends}`;
+  }
+  const sets = Object.keys(rule.set);
+  return `${rule.op} ${rule.objectType ?? ""}${sets.length ? ` setting ${sets.join(", ")}` : ""}`;
+}
+
 function describeAction(ontology: ObjectOntology, action: OoActionType): string {
   const lines = [action.displayName ?? action.apiName];
   if (action.description) {
     lines.push(action.description);
   }
-  const effects = action.rules.map((rule) => {
-    if (rule.op === "createLink" || rule.op === "deleteLink") {
-      const link = ontology.linkTypes.find((l) => l.apiName === rule.linkType);
-      const ends = link ? ` (${link.from.objectType} → ${link.to.objectType})` : "";
-      return `${rule.op} ${rule.linkType ?? ""}${ends}`;
-    }
-    const sets = Object.keys(rule.set);
-    return `${rule.op} ${rule.objectType ?? ""}${sets.length ? ` setting ${sets.join(", ")}` : ""}`;
-  });
+  const effects = action.rules.map((rule) => `${describeEffect(ontology, rule)}${rule.description ? ` (${rule.description})` : ""}`);
   if (effects.length > 0) {
     lines.push(`Effects: ${effects.join("; ")}.`);
   }
