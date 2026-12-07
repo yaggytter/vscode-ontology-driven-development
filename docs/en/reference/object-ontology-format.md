@@ -202,7 +202,7 @@ actionTypes:
 | `linkType` | link ops | The link type created or deleted. |
 | `from`, `to` | link ops | The parameters that identify the two ends. |
 | `set` | `createObject`, `modifyObject` | `property: value`. A value that starts with `$` is a parameter, such as `$startsAt`. Other values are literals. |
-| `description` | all | What `op` and `set` cannot say, in one line: a condition ("only when every required part is filled"), a computed value ("one more than the current version"), an upsert, a cascade or one object per item. Optional; when present, a non-empty string. The tools do not interpret it. It appears after its rule in the summary, the tool definitions and the Actions panel, and as the rule's `rdfs:comment` in Turtle. |
+| `description` | all | What `op` and `set` cannot say, in one line: a condition ("only when every required part is filled"), a computed value ("one more than the current version"), an upsert, a cascade or one object per item. Optional; when present, text that is not only spaces (a number, a boolean or an empty value is an error; `description:` with no value counts as absent). The tools do not interpret it. It appears after its rule in the summary, the tool definitions and the Actions panel, and as the rule's `rdfs:comment` in Turtle. |
 | `x-*` | all | Extension fields. |
 
 The tools check that rules refer to existing parameters, object types, link types and properties.
