@@ -21,13 +21,14 @@ actionTypes:
   confirmBooking:
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
+      nextVersion: { type: integer, required: true }
     rules:
 ${rule}      - { op: deleteObject, objectType: Booking, object: booking }
 `;
 }
 
 const DESCRIBED = withRule(
-  "      - { op: modifyObject, objectType: Booking, object: booking, set: { version: '2' }, description: Raise the version by one. }\n",
+  "      - { op: modifyObject, objectType: Booking, object: booking, set: { version: $nextVersion }, description: One more than the current version. }\n",
 );
 
 function diagnostics(rule: string): [string, string][] {
@@ -39,7 +40,7 @@ describe("rule description", () => {
     const { ontology, diagnostics: found } = parseObjectOntology(DESCRIBED);
     expect(found).toEqual([]);
     const [described, plain] = ontology?.actionTypes[0].rules ?? [];
-    expect(described.description).toBe("Raise the version by one.");
+    expect(described.description).toBe("One more than the current version.");
     expect(plain.description).toBeUndefined();
   });
 
@@ -47,9 +48,11 @@ describe("rule description", () => {
     const empty = parseObjectOntology(withRule('      - { op: deleteObject, objectType: Booking, object: booking, description: "" }\n'));
     expect(empty.diagnostics.map((d) => [d.severity, d.message])).toEqual([["error", "A rule of confirmBooking has an empty description."]]);
     expect(empty.ontology?.actionTypes[0].rules).toHaveLength(2);
-    expect(diagnostics("      - { op: deleteObject, objectType: Booking, object: booking, description: [a, b] }\n")).toEqual([
-      ["error", "description must be a single value."],
-    ]);
+    for (const value of ["[a, b]", "{ a: b }"]) {
+      expect(diagnostics(`      - { op: deleteObject, objectType: Booking, object: booking, description: ${value} }\n`)).toEqual([
+        ["error", "A rule of confirmBooking needs a description that is text."],
+      ]);
+    }
     expect(diagnostics('      - { op: deleteObject, objectType: Booking, object: booking, description: "   " }\n')).toEqual([
       ["error", "A rule of confirmBooking has an empty description."],
     ]);
@@ -75,14 +78,14 @@ describe("rule description in exports", () => {
   if (!ontology) throw new Error("test ontology did not parse");
 
   it("REQ-008 exportOntology: writes the description after its rule in the summary", () => {
-    expect(buildContextSummary(ontology)).toContain("  - modifyObject Booking (sets version) — Raise the version by one.");
+    expect(buildContextSummary(ontology)).toContain("  - modifyObject Booking (sets version) — One more than the current version.");
   });
 
   it("REQ-008 exportOntology: writes the description after its rule in the tool description", () => {
-    expect(buildAgentTools(ontology).tools[0].description).toContain("modifyObject Booking setting version (Raise the version by one.); deleteObject Booking.");
+    expect(buildAgentTools(ontology).tools[0].description).toContain("modifyObject Booking setting version (One more than the current version.); deleteObject Booking.");
   });
 
   it("REQ-008 exportOntology: writes the description as the rule's rdfs:comment in Turtle", async () => {
-    expect(await objectOntologyToTurtle(ontology)).toMatch(/rdfs:comment "Raise the version by one\."/);
+    expect(await objectOntologyToTurtle(ontology)).toMatch(/rdfs:comment "One more than the current version\."/);
   });
 });
