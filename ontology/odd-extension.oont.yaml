@@ -14,6 +14,7 @@ requirements:
   REQ-005: { title: Semantic Web の形式を読み込む, source: requirements.md }
   REQ-006: { title: Turtle のテキスト編集を補助する, source: requirements.md }
   REQ-007: { title: アクション型に、利用者以外が実行するきっかけを書ける, source: requirements.md }
+  REQ-008: { title: ルールに、その意味を平文で書ける, source: requirements.md }
   REQ-010: { title: オントロジーを図でプレビューする, source: requirements.md }
   REQ-011: { title: Inspector に要素の詳細と要件を表示する, source: requirements.md }
   REQ-012: { title: アクションパネルにアクション型の定義を表示する, source: requirements.md }
@@ -194,8 +195,8 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。
-    requirements: [REQ-002, REQ-003, REQ-004, REQ-007]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空でない文字列であることを検査する。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -245,8 +246,8 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger も表示する。
-    requirements: [REQ-011, REQ-012, REQ-007]
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger と、ルールの description も表示する。
+    requirements: [REQ-011, REQ-012, REQ-007, REQ-008]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
@@ -363,8 +364,8 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, NFR-001]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
