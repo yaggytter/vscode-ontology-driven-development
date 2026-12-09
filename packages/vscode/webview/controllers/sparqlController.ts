@@ -21,6 +21,8 @@ export interface SparqlControllerDeps {
   post: (message: WebviewToHostMessage) => void;
   /** Allocates a unique id for an outgoing request. */
   nextRequestId: () => string;
+  /** Called after a result changed what matched, e.g. to offer matches as exploration roots. */
+  onMatchesChange?: () => void;
 }
 
 export interface SparqlController {
@@ -33,6 +35,8 @@ export interface SparqlController {
    * called after any full element rebuild, which drops cytoscape classes.
    */
   reapply: () => void;
+  /** IRIs the last successful query matched. */
+  matchedIris: () => readonly string[];
 }
 
 /**
@@ -109,6 +113,7 @@ export function createSparqlController(deps: SparqlControllerDeps): SparqlContro
       if (!message.ok || !message.result) {
         effect = NO_EFFECT;
         reapply();
+        deps.onMatchesChange?.();
         panel?.showError(message.errorMessage ?? "Query failed.");
         return;
       }
@@ -118,8 +123,10 @@ export function createSparqlController(deps: SparqlControllerDeps): SparqlContro
       };
       panel?.showResult(message.result);
       reapply();
+      deps.onMatchesChange?.();
     },
 
     reapply,
+    matchedIris: () => effect.matchedIris,
   };
 }

@@ -21,6 +21,12 @@ export interface OntologyNode {
   label: string;
   comment?: string;
   isBlankNode: boolean;
+  /**
+   * The node's `rdf:type` IRIs, in document order; absent when it has none.
+   * Types are not drawn as edges — the triples view's exploration shows them
+   * as type chips on the card instead.
+   */
+  types?: string[];
 }
 
 export interface OntologyEdge {
@@ -84,6 +90,11 @@ export function buildGraphModel(quads: Quad[], preferredLanguage?: string): Onto
 
     if (quad.predicate.value === RDF_TYPE && quad.object.termType === "NamedNode") {
       applyTypeAnnotation(subject, quad.object.value);
+      if (!subject.types) {
+        subject.types = [quad.object.value];
+      } else if (!subject.types.includes(quad.object.value)) {
+        subject.types.push(quad.object.value);
+      }
       continue;
     }
 

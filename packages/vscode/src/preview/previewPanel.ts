@@ -3,7 +3,14 @@ import * as path from "node:path";
 import { randomBytes } from "node:crypto";
 import { buildPositionIndex } from "../rdf/positionIndex";
 import { getDocumentLayout, mergeDocumentLayout } from "./layoutStore";
-import type { DocumentKindName, HostToWebviewMessage, UiStrings, ViewMode, WebviewToHostMessage } from "../shared/messages";
+import type {
+  DocumentKindName,
+  HostToWebviewMessage,
+  LayoutNamespace,
+  UiStrings,
+  ViewMode,
+  WebviewToHostMessage,
+} from "../shared/messages";
 import { isEditableLanguage } from "../util/languages";
 import { loadDocumentModel, resolveDocumentKind } from "./documentModel";
 import { handleObjectOntologyEdit, isObjectOntologyEditMessage } from "./objectOntologyEditHandlers";
@@ -30,7 +37,7 @@ interface PanelState {
 }
 
 /** Namespaces saved node positions by view mode — see WebviewToHostNodeMoved. */
-function layoutKey(viewMode: ViewMode, nodeId: string): string {
+function layoutKey(viewMode: LayoutNamespace, nodeId: string): string {
   return `${viewMode}:${nodeId}`;
 }
 
@@ -126,13 +133,31 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     sparqlConstructHeading: vscode.l10n.t("Constructed triples"),
     sparqlSamplesLabel: vscode.l10n.t("Examples:"),
     sparqlSamplesPlaceholder: vscode.l10n.t("Pick an example query..."),
-    compactTriplesLabel: vscode.l10n.t("Compact"),
-    compactTriplesHint: vscode.l10n.t(
-      "Fold standard-vocabulary nodes (xsd:string, rdfs:Resource, ...) into the nodes that point at them.",
-    ),
-    compactTriplesActiveHint: vscode.l10n.t(
-      "Compact view: {0} standard-vocabulary nodes and {1} edges folded into node labels. Click to show them.",
-    ),
+    triplesExploreLabel: vscode.l10n.t("Explore"),
+    triplesAllLabel: vscode.l10n.t("All"),
+    triplesModeLabel: vscode.l10n.t("How to draw the triples"),
+    schemaStatementsLabel: vscode.l10n.t("Schema statements"),
+    schemaStatementsHint: vscode.l10n.t("Also draw rdfs:domain, rdfs:range, rdfs:subClassOf and rdfs:subPropertyOf edges. The Schema view shows them as classes and relations."),
+    explorationBackLabel: vscode.l10n.t("Back"),
+    explorationChooseRootLabel: vscode.l10n.t("Choose start"),
+    explorationStartTitle: vscode.l10n.t("Where do you want to start?"),
+    explorationStartHint: vscode.l10n.t("Pick an element. The diagram shows it and what is one edge away. Click a node to expand it."),
+    explorationFilterPlaceholder: vscode.l10n.t("Filter by name"),
+    explorationSparqlMatchesLabel: vscode.l10n.t("SPARQL matches"),
+    explorationCandidatesLabel: vscode.l10n.t("Most connected"),
+    explorationNoCandidates: vscode.l10n.t("No elements match."),
+    explorationNoInstances: vscode.l10n.t("This document has no example objects to explore. Choose All to see the format's definitions as triples."),
+    explorationConnectionCount: vscode.l10n.t("{0} connections"),
+    explorationConnectionsTitle: vscode.l10n.t("Connections"),
+    explorationSelectHint: vscode.l10n.t("Select a node to see its types, values and connections."),
+    explorationExpandLabel: vscode.l10n.t("Expand (+{0})"),
+    explorationMakeRootLabel: vscode.l10n.t("Start from here"),
+    explorationTypesLabel: vscode.l10n.t("Types"),
+    explorationValuesLabel: vscode.l10n.t("Values"),
+    explorationOutgoingLabel: vscode.l10n.t("Points to"),
+    explorationIncomingLabel: vscode.l10n.t("Pointed at by"),
+    explorationGroupLabel: vscode.l10n.t("+{0} more: {1}"),
+    explorationStatus: vscode.l10n.t("{0} of {1} elements"),
     triplesLargeGraphBanner: vscode.l10n.t(
       "This document draws {0} nodes as raw triples. The Schema view shows the same ontology as classes and relations.",
     ),

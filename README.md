@@ -158,7 +158,8 @@ Continue with the [Getting Started guide](docs/en/getting-started.md), the [ODD 
 
 ### Explore
 
-- Switch between a class-focused **Schema** view and a raw **Triples** view.
+- Switch between a class-focused **Schema** view and a **Triples** view.
+- The Triples view **explores** by default: pick a starting element (from a list of the best connected ones, by name, or from a SPARQL result) and see it with what is one edge away. Click a node to expand it, and **Back** to undo a step. Values show as rows on the card and `rdf:type` as a type chip; schema statements (`rdfs:domain`, `rdfs:range`, `rdfs:subClassOf`, `rdfs:subPropertyOf`) are hidden unless you turn on **Schema statements**. The side list shows the selected node's connections by predicate. For an Object Ontology, exploring shows the example objects. **All** draws every triple at once.
 - Search and focus entities, inspect incoming and outgoing relations, and see entity/relation/property counts.
 - Drag nodes into a useful arrangement; positions are remembered per file and view when you reopen the diagram.
 - Choose the organic `fcose` layout or layered `dagre` layout.

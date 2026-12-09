@@ -8,6 +8,14 @@ import type { ActionView } from "../objectOntology/actionView";
 export type DocumentKindName = "rdf" | "objectOntology";
 
 export type ViewMode = "schema" | "triples";
+/** How the triples view draws: explore from one root, or every triple at once. */
+export type TriplesMode = "explore" | "all";
+/**
+ * Saved node positions are kept apart per drawing: the schema view, the
+ * triples view's "all" drawing, and its exploration. Each has unrelated
+ * layouts, so sharing one would relocate nodes across them.
+ */
+export type LayoutNamespace = ViewMode | "explore";
 
 /**
  * A ready-to-run example query offered by the SPARQL panel's picker. Built
@@ -115,11 +123,32 @@ export interface UiStrings {
   sparqlConstructHeading: string;
   sparqlSamplesLabel: string;
   sparqlSamplesPlaceholder: string;
-  // --- Triples view compaction ---
-  compactTriplesLabel: string;
-  compactTriplesHint: string;
-  /** Template with `{0}` for folded node count and `{1}` for folded edge count. */
-  compactTriplesActiveHint: string;
+  // --- Triples view exploration (REQ-015) ---
+  triplesExploreLabel: string;
+  triplesAllLabel: string;
+  triplesModeLabel: string;
+  schemaStatementsLabel: string;
+  schemaStatementsHint: string;
+  explorationBackLabel: string;
+  explorationChooseRootLabel: string;
+  explorationStartTitle: string;
+  explorationStartHint: string;
+  explorationFilterPlaceholder: string;
+  explorationSparqlMatchesLabel: string;
+  explorationCandidatesLabel: string;
+  explorationNoCandidates: string;
+  explorationNoInstances: string;
+  explorationConnectionCount: string;
+  explorationConnectionsTitle: string;
+  explorationSelectHint: string;
+  explorationExpandLabel: string;
+  explorationMakeRootLabel: string;
+  explorationTypesLabel: string;
+  explorationValuesLabel: string;
+  explorationOutgoingLabel: string;
+  explorationIncomingLabel: string;
+  explorationGroupLabel: string;
+  explorationStatus: string;
   /** Template with `{0}` for the node count; suggests the schema view for large graphs. */
   triplesLargeGraphBanner: string;
   switchToSchemaLabel: string;
@@ -224,9 +253,10 @@ export interface WebviewToHostNodeMoved {
    * The schema and triples views share an id space for class/entity IRIs but
    * have unrelated layouts, so positions are stored per view mode (the host
    * namespaces its DocumentLayout keys by this field) — otherwise dragging a
-   * node in one view silently relocates it in the other.
+   * node in one view silently relocates it in the other. The triples view's
+   * exploration has its own namespace too (see LayoutNamespace).
    */
-  viewMode: ViewMode;
+  viewMode: LayoutNamespace;
 }
 
 export interface WebviewToHostLayoutChanged {

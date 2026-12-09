@@ -509,162 +509,248 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "都市モビリティ拠点",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#MobilityEntity",
         "isBlankNode": false,
         "kind": "class",
         "label": "Mobility Entity",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Infrastructure",
         "isBlankNode": false,
         "kind": "class",
         "label": "Infrastructure",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Service",
         "isBlankNode": false,
         "kind": "class",
         "label": "Service",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Organization",
         "isBlankNode": false,
         "kind": "class",
         "label": "Organization",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Asset",
         "isBlankNode": false,
         "kind": "class",
         "label": "Asset",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Event",
         "isBlankNode": false,
         "kind": "class",
         "label": "Event",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Stop",
         "isBlankNode": false,
         "kind": "class",
         "label": "Stop",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Hub",
         "isBlankNode": false,
         "kind": "class",
         "label": "Hub",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Route",
         "isBlankNode": false,
         "kind": "class",
         "label": "Route",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Trip",
         "isBlankNode": false,
         "kind": "class",
         "label": "Trip",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Operator",
         "isBlankNode": false,
         "kind": "class",
         "label": "Operator",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Vehicle",
         "isBlankNode": false,
         "kind": "class",
         "label": "Vehicle",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#Bus",
         "isBlankNode": false,
         "kind": "class",
         "label": "Bus",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#SharedBicycle",
         "isBlankNode": false,
         "kind": "class",
         "label": "Shared Bicycle",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#MaintenanceEvent",
         "isBlankNode": false,
         "kind": "class",
         "label": "Maintenance Event",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#AccessibilityFeature",
         "isBlankNode": false,
         "kind": "class",
         "label": "Accessibility Feature",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#servesStop",
         "isBlankNode": false,
         "kind": "property",
         "label": "serves stop",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#tripOnRoute",
         "isBlankNode": false,
         "kind": "property",
         "label": "trip on route",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#operatedBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "operated by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#usesVehicle",
         "isBlankNode": false,
         "kind": "property",
         "label": "uses vehicle",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#startsAt",
         "isBlankNode": false,
         "kind": "property",
         "label": "starts at",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#endsAt",
         "isBlankNode": false,
         "kind": "property",
         "label": "ends at",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#hasFeature",
         "isBlankNode": false,
         "kind": "property",
         "label": "has feature",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#maintainsVehicle",
         "isBlankNode": false,
         "kind": "property",
         "label": "maintains vehicle",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#performedBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "performed by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#identifier",
         "isBlankNode": false,
         "kind": "property",
         "label": "identifier",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -677,12 +763,18 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "display name",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#scheduledDeparture",
         "isBlankNode": false,
         "kind": "property",
         "label": "scheduled departure",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#dateTime",
@@ -695,6 +787,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "capacity",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#integer",
@@ -707,6 +802,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "completed on",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#date",
@@ -719,6 +817,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "latitude",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#decimal",
@@ -731,12 +832,18 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "longitude",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#loopLine",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Loop Line",
+        "types": [
+          "https://example.org/ontology/city-mobility#Route",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/city-mobility#loopLine:https://example.org/ontology/city-mobility#identifier:R-08",
@@ -749,18 +856,27 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Maple Hub",
+        "types": [
+          "https://example.org/ontology/city-mobility#Hub",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#museumStop",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Museum Stop",
+        "types": [
+          "https://example.org/ontology/city-mobility#Stop",
+        ],
       },
       {
         "id": "https://example.org/ontology/city-mobility#civicTransit",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Civic Transit Cooperative",
+        "types": [
+          "https://example.org/ontology/city-mobility#Operator",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/city-mobility#civicTransit:https://example.org/ontology/city-mobility#identifier:OP-02",
@@ -791,6 +907,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Tactile Guide Path",
+        "types": [
+          "https://example.org/ontology/city-mobility#AccessibilityFeature",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/city-mobility#museumStop:https://example.org/ontology/city-mobility#identifier:ST-12",
@@ -815,6 +934,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Bus 42",
+        "types": [
+          "https://example.org/ontology/city-mobility#Bus",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/city-mobility#bus42:https://example.org/ontology/city-mobility#identifier:BUS-42",
@@ -833,6 +955,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Morning Loop Trip",
+        "types": [
+          "https://example.org/ontology/city-mobility#Trip",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/city-mobility#morningTrip:https://example.org/ontology/city-mobility#identifier:T-081",
@@ -851,6 +976,9 @@ exports[`RDF sample golden models > city-mobility.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Bus 42 Safety Inspection",
+        "types": [
+          "https://example.org/ontology/city-mobility#MaintenanceEvent",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/city-mobility#inspection42:https://example.org/ontology/city-mobility#completedOn:2026-08-01",
@@ -1542,6 +1670,9 @@ exports[`RDF sample golden models > community-event.rdf produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Nagi",
+        "types": [
+          "https://example.org/ontology/community-event#Participant",
+        ],
       },
       {
         "id": "_:literal:https://example.org/data/community-event/participants/nagi:https://example.org/ontology/community-event#displayName:Nagi",
@@ -1554,12 +1685,18 @@ exports[`RDF sample golden models > community-event.rdf produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Neighborhood Map Making",
+        "types": [
+          "https://example.org/ontology/community-event#Activity",
+        ],
       },
       {
         "id": "https://example.org/data/community-event/participants/riku",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Riku",
+        "types": [
+          "https://example.org/ontology/community-event#Participant",
+        ],
       },
       {
         "id": "_:literal:https://example.org/data/community-event/participants/riku:https://example.org/ontology/community-event#displayName:Riku",
@@ -1572,12 +1709,18 @@ exports[`RDF sample golden models > community-event.rdf produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Seed Swap Table",
+        "types": [
+          "https://example.org/ontology/community-event#Activity",
+        ],
       },
       {
         "id": "https://example.org/data/community-event/venues/hall-a",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Hall A",
+        "types": [
+          "https://example.org/ontology/community-event#Venue",
+        ],
       },
       {
         "id": "_:literal:https://example.org/data/community-event/activities/map-making:https://example.org/ontology/community-event#startTime:10:00",
@@ -1590,6 +1733,9 @@ exports[`RDF sample golden models > community-event.rdf produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Garden Courtyard",
+        "types": [
+          "https://example.org/ontology/community-event#Venue",
+        ],
       },
       {
         "id": "_:literal:https://example.org/data/community-event/activities/seed-swap:https://example.org/ontology/community-event#startTime:13:30",
@@ -1960,6 +2106,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "Community Services Vocabulary",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#ConceptScheme",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#scheme:http://www.w3.org/2004/02/skos/core#prefLabel:地域サービス",
@@ -1978,6 +2127,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "support",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#support:http://www.w3.org/2004/02/skos/core#prefLabel:支援",
@@ -1996,6 +2148,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "dailyLife",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#dailyLife:http://www.w3.org/2004/02/skos/core#prefLabel:日常生活",
@@ -2014,6 +2169,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "learning",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#learning:http://www.w3.org/2004/02/skos/core#prefLabel:学習",
@@ -2032,6 +2190,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "mealDelivery",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#mealDelivery:http://www.w3.org/2004/02/skos/core#prefLabel:食事配達",
@@ -2050,6 +2211,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "homeVisit",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#homeVisit:http://www.w3.org/2004/02/skos/core#prefLabel:訪問支援",
@@ -2068,6 +2232,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "digitalWorkshop",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#digitalWorkshop:http://www.w3.org/2004/02/skos/core#prefLabel:デジタル講座",
@@ -2086,6 +2253,9 @@ exports[`RDF sample golden models > community-services-skos.ttl produces a stabl
         "isBlankNode": false,
         "kind": "individual",
         "label": "languageExchange",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/vocabulary/community-services#languageExchange:http://www.w3.org/2004/02/skos/core#prefLabel:言語交流",
@@ -2758,96 +2928,144 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "リバーベンド・オープンデータカタログ",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/dcat#Catalog",
         "isBlankNode": false,
         "kind": "class",
         "label": "Catalog",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/dcat#Dataset",
         "isBlankNode": false,
         "kind": "class",
         "label": "Dataset",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#Entity",
         "isBlankNode": false,
         "kind": "class",
         "label": "Entity",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/dcat#Distribution",
         "isBlankNode": false,
         "kind": "class",
         "label": "Distribution",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#Activity",
         "isBlankNode": false,
         "kind": "class",
         "label": "Activity",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#Agent",
         "isBlankNode": false,
         "kind": "class",
         "label": "Agent",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://purl.org/dc/terms/LicenseDocument",
         "isBlankNode": false,
         "kind": "class",
         "label": "License Document",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/dcat#dataset",
         "isBlankNode": false,
         "kind": "property",
         "label": "dataset",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/dcat#distribution",
         "isBlankNode": false,
         "kind": "property",
         "label": "distribution",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://purl.org/dc/terms/publisher",
         "isBlankNode": false,
         "kind": "property",
         "label": "publisher",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://purl.org/dc/terms/license",
         "isBlankNode": false,
         "kind": "property",
         "label": "license",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#wasDerivedFrom",
         "isBlankNode": false,
         "kind": "property",
         "label": "was derived from",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#wasGeneratedBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "was generated by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#used",
         "isBlankNode": false,
         "kind": "property",
         "label": "used",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/ns/prov#wasAssociatedWith",
         "isBlankNode": false,
         "kind": "property",
         "label": "was associated with",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "comment": "A headline figure published in the dataset, so an answer can cite where the number came from.",
@@ -2855,6 +3073,9 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "property",
         "label": "reported total",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#integer",
@@ -2867,24 +3088,39 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Riverbend Transit Office",
+        "types": [
+          "http://www.w3.org/ns/prov#Agent",
+          "http://xmlns.com/foaf/0.1/Organization",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#analyticsTeam",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Riverbend City Analytics Team",
+        "types": [
+          "http://www.w3.org/ns/prov#Agent",
+          "http://xmlns.com/foaf/0.1/Organization",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#sensorVendor",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Cobalt Sensing Co.",
+        "types": [
+          "http://www.w3.org/ns/prov#Agent",
+          "http://xmlns.com/foaf/0.1/Organization",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#openLicense",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Riverbend Open Data License 1.0",
+        "types": [
+          "http://purl.org/dc/terms/LicenseDocument",
+        ],
       },
       {
         "id": "https://example.org/licenses/riverbend-open-1.0",
@@ -2897,6 +3133,9 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Riverbend Internal Use License",
+        "types": [
+          "http://purl.org/dc/terms/LicenseDocument",
+        ],
       },
       {
         "id": "https://example.org/licenses/riverbend-internal",
@@ -2909,6 +3148,9 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "catalog",
+        "types": [
+          "http://www.w3.org/ns/dcat#Catalog",
+        ],
       },
       {
         "id": "_:literal:https://example.org/dataset-catalog#catalog:http://purl.org/dc/terms/title:Riverbend Open Data",
@@ -2921,18 +3163,27 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "rawCounts",
+        "types": [
+          "http://www.w3.org/ns/dcat#Dataset",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#ridershipDaily",
         "isBlankNode": false,
         "kind": "individual",
         "label": "ridershipDaily",
+        "types": [
+          "http://www.w3.org/ns/dcat#Dataset",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#ridershipMonthly",
         "isBlankNode": false,
         "kind": "individual",
         "label": "ridershipMonthly",
+        "types": [
+          "http://www.w3.org/ns/dcat#Dataset",
+        ],
       },
       {
         "id": "_:literal:https://example.org/dataset-catalog#rawCounts:http://purl.org/dc/terms/title:Raw Turnstile Counts",
@@ -2957,6 +3208,9 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "rawCountsCsv",
+        "types": [
+          "http://www.w3.org/ns/dcat#Distribution",
+        ],
       },
       {
         "id": "_:literal:https://example.org/dataset-catalog#ridershipDaily:http://purl.org/dc/terms/title:Daily Ridership by Station",
@@ -2981,18 +3235,27 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Sensor data cleaning run 2026-04",
+        "types": [
+          "http://www.w3.org/ns/prov#Activity",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#ridershipDailyCsv",
         "isBlankNode": false,
         "kind": "individual",
         "label": "ridershipDailyCsv",
+        "types": [
+          "http://www.w3.org/ns/dcat#Distribution",
+        ],
       },
       {
         "id": "https://example.org/dataset-catalog#ridershipDailyJson",
         "isBlankNode": false,
         "kind": "individual",
         "label": "ridershipDailyJson",
+        "types": [
+          "http://www.w3.org/ns/dcat#Distribution",
+        ],
       },
       {
         "id": "_:literal:https://example.org/dataset-catalog#ridershipMonthly:http://purl.org/dc/terms/title:Monthly Ridership Summary",
@@ -3017,6 +3280,9 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Monthly aggregation 2026-03",
+        "types": [
+          "http://www.w3.org/ns/prov#Activity",
+        ],
       },
       {
         "id": "_:literal:https://example.org/dataset-catalog#ridershipMonthly:https://example.org/dataset-catalog#reportedTotal:1284300",
@@ -3029,6 +3295,9 @@ exports[`RDF sample golden models > dataset-catalog.ttl produces a stable graph 
         "isBlankNode": false,
         "kind": "individual",
         "label": "ridershipMonthlyCsv",
+        "types": [
+          "http://www.w3.org/ns/dcat#Distribution",
+        ],
       },
       {
         "id": "_:literal:https://example.org/dataset-catalog#cleaningRun:http://www.w3.org/ns/prov#endedAtTime:2026-04-02T06:00:00Z",
@@ -4520,6 +4789,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "ハーバーシティ配送オペレーション（OWL版）",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "comment": "Anything with a current position on the map.",
@@ -4527,6 +4799,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "class",
         "label": "Trackable",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "comment": "A warehouse where vehicles are based and shipments are loaded.",
@@ -4534,6 +4809,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "class",
         "label": "営業所",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "comment": "A delivery van, truck or cargo bike.",
@@ -4541,18 +4819,27 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "class",
         "label": "車両",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#Driver",
         "isBlankNode": false,
         "kind": "class",
         "label": "ドライバー",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#Customer",
         "isBlankNode": false,
         "kind": "class",
         "label": "顧客",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "comment": "One parcel or pallet to be delivered.",
@@ -4560,18 +4847,27 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "class",
         "label": "出荷",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#DeliveryStop",
         "isBlankNode": false,
         "kind": "class",
         "label": "配達先",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#VehicleStatus",
         "isBlankNode": false,
         "kind": "class",
         "label": "Vehicle Status",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "_:n3-0",
@@ -4584,6 +4880,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "available",
+        "types": [
+          "https://example.org/delivery-ops#VehicleStatus",
+        ],
       },
       {
         "id": "_:n3-1",
@@ -4596,6 +4895,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "on route",
+        "types": [
+          "https://example.org/delivery-ops#VehicleStatus",
+        ],
       },
       {
         "id": "_:n3-2",
@@ -4608,6 +4910,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "maintenance",
+        "types": [
+          "https://example.org/delivery-ops#VehicleStatus",
+        ],
       },
       {
         "id": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil",
@@ -4620,6 +4925,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "class",
         "label": "Shipment Status",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "_:n3-3",
@@ -4632,6 +4940,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "pending",
+        "types": [
+          "https://example.org/delivery-ops#ShipmentStatus",
+        ],
       },
       {
         "id": "_:n3-4",
@@ -4644,6 +4955,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "assigned",
+        "types": [
+          "https://example.org/delivery-ops#ShipmentStatus",
+        ],
       },
       {
         "id": "_:n3-5",
@@ -4656,6 +4970,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "in transit",
+        "types": [
+          "https://example.org/delivery-ops#ShipmentStatus",
+        ],
       },
       {
         "id": "_:n3-6",
@@ -4668,6 +4985,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "delayed",
+        "types": [
+          "https://example.org/delivery-ops#ShipmentStatus",
+        ],
       },
       {
         "id": "_:n3-7",
@@ -4680,66 +5000,108 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "delivered",
+        "types": [
+          "https://example.org/delivery-ops#ShipmentStatus",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#basedAt",
         "isBlankNode": false,
         "kind": "property",
         "label": "based at",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#drivenBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "driven by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+          "http://www.w3.org/2002/07/owl#InverseFunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#deliveredTo",
         "isBlankNode": false,
         "kind": "property",
         "label": "delivered to",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#shipsFrom",
         "isBlankNode": false,
         "kind": "property",
         "label": "ships from",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#carriedBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "carried by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#carries",
         "isBlankNode": false,
         "kind": "property",
         "label": "carries",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#hasStop",
         "isBlankNode": false,
         "kind": "property",
         "label": "has stop",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#vehicleStatus",
         "isBlankNode": false,
         "kind": "property",
         "label": "vehicle status",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#shipmentStatus",
         "isBlankNode": false,
         "kind": "property",
         "label": "shipment status",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#identifier",
         "isBlankNode": false,
         "kind": "property",
         "label": "identifier",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -4752,12 +5114,19 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "property",
         "label": "name",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#lat",
         "isBlankNode": false,
         "kind": "property",
         "label": "latitude",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#double",
@@ -4770,30 +5139,49 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "property",
         "label": "longitude",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#plate",
         "isBlankNode": false,
         "kind": "property",
         "label": "plate",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#capacityKg",
         "isBlankNode": false,
         "kind": "property",
         "label": "capacity (kg)",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#loadKg",
         "isBlankNode": false,
         "kind": "property",
         "label": "load (kg)",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#onShift",
         "isBlankNode": false,
         "kind": "property",
         "label": "on shift",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#boolean",
@@ -4806,18 +5194,28 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "property",
         "label": "email",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#weightKg",
         "isBlankNode": false,
         "kind": "property",
         "label": "weight (kg)",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#promisedBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "promised by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#dateTime",
@@ -4830,24 +5228,36 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "property",
         "label": "ETA",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#delayReason",
         "isBlankNode": false,
         "kind": "property",
         "label": "delay reason",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#address",
         "isBlankNode": false,
         "kind": "property",
         "label": "address",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/delivery-ops#sequence",
         "isBlankNode": false,
         "kind": "property",
         "label": "sequence",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#integer",
@@ -4860,6 +5270,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "D-01",
+        "types": [
+          "https://example.org/delivery-ops#Depot",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#D-01:https://example.org/delivery-ops#identifier:D-01",
@@ -4890,6 +5303,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "D-02",
+        "types": [
+          "https://example.org/delivery-ops#Depot",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#D-02:https://example.org/delivery-ops#identifier:D-02",
@@ -4920,6 +5336,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "DR-01",
+        "types": [
+          "https://example.org/delivery-ops#Driver",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#DR-01:https://example.org/delivery-ops#identifier:DR-01",
@@ -4944,6 +5363,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "DR-02",
+        "types": [
+          "https://example.org/delivery-ops#Driver",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#DR-02:https://example.org/delivery-ops#identifier:DR-02",
@@ -4968,6 +5390,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "DR-03",
+        "types": [
+          "https://example.org/delivery-ops#Driver",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#DR-03:https://example.org/delivery-ops#identifier:DR-03",
@@ -4992,6 +5417,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "V-101",
+        "types": [
+          "https://example.org/delivery-ops#Vehicle",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#V-101:https://example.org/delivery-ops#identifier:V-101",
@@ -5034,6 +5462,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "V-102",
+        "types": [
+          "https://example.org/delivery-ops#Vehicle",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#V-102:https://example.org/delivery-ops#identifier:V-102",
@@ -5076,6 +5507,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "V-201",
+        "types": [
+          "https://example.org/delivery-ops#Vehicle",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#V-201:https://example.org/delivery-ops#identifier:V-201",
@@ -5118,6 +5552,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "C-01",
+        "types": [
+          "https://example.org/delivery-ops#Customer",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#C-01:https://example.org/delivery-ops#identifier:C-01",
@@ -5142,6 +5579,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "C-02",
+        "types": [
+          "https://example.org/delivery-ops#Customer",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#C-02:https://example.org/delivery-ops#identifier:C-02",
@@ -5166,6 +5606,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "ST-01",
+        "types": [
+          "https://example.org/delivery-ops#DeliveryStop",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#ST-01:https://example.org/delivery-ops#identifier:ST-01",
@@ -5190,6 +5633,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "ST-02",
+        "types": [
+          "https://example.org/delivery-ops#DeliveryStop",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#ST-02:https://example.org/delivery-ops#identifier:ST-02",
@@ -5214,6 +5660,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "ST-03",
+        "types": [
+          "https://example.org/delivery-ops#DeliveryStop",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#ST-03:https://example.org/delivery-ops#identifier:ST-03",
@@ -5238,6 +5687,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "ST-04",
+        "types": [
+          "https://example.org/delivery-ops#DeliveryStop",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#ST-04:https://example.org/delivery-ops#identifier:ST-04",
@@ -5262,6 +5714,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "S-5001",
+        "types": [
+          "https://example.org/delivery-ops#Shipment",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#S-5001:https://example.org/delivery-ops#identifier:S-5001",
@@ -5298,6 +5753,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "S-5002",
+        "types": [
+          "https://example.org/delivery-ops#Shipment",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#S-5002:https://example.org/delivery-ops#identifier:S-5002",
@@ -5328,6 +5786,9 @@ exports[`RDF sample golden models > delivery-ops.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "S-5003",
+        "types": [
+          "https://example.org/delivery-ops#Shipment",
+        ],
       },
       {
         "id": "_:literal:https://example.org/delivery-ops#S-5003:https://example.org/delivery-ops#identifier:S-5003",
@@ -6108,54 +6569,81 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "individual",
         "label": "フィールド調査ノート",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#Researcher",
         "isBlankNode": false,
         "kind": "class",
         "label": "Researcher",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#Site",
         "isBlankNode": false,
         "kind": "class",
         "label": "Survey Site",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#Observation",
         "isBlankNode": false,
         "kind": "class",
         "label": "Observation",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#SpeciesGroup",
         "isBlankNode": false,
         "kind": "class",
         "label": "Species Group",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#recordedBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "recorded by",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#recordedAt",
         "isBlankNode": false,
         "kind": "property",
         "label": "recorded at",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#classifiedAs",
         "isBlankNode": false,
         "kind": "property",
         "label": "classified as",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#observedOn",
         "isBlankNode": false,
         "kind": "property",
         "label": "observed on",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#date",
@@ -6168,6 +6656,9 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "property",
         "label": "count",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#integer",
@@ -6180,6 +6671,9 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "property",
         "label": "note",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -6192,6 +6686,9 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "property",
         "label": "latitude",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#decimal",
@@ -6204,18 +6701,27 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "property",
         "label": "longitude",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#haru",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Haru",
+        "types": [
+          "https://example.org/ontology/field-research#Researcher",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#wetlandEast",
         "isBlankNode": false,
         "kind": "individual",
         "label": "East Wetland",
+        "types": [
+          "https://example.org/ontology/field-research#Site",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/field-research#wetlandEast:https://example.org/ontology/field-research#latitude:35.120",
@@ -6234,18 +6740,27 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "individual",
         "label": "Pollinator",
+        "types": [
+          "https://example.org/ontology/field-research#SpeciesGroup",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#waterBird",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Water Bird",
+        "types": [
+          "https://example.org/ontology/field-research#SpeciesGroup",
+        ],
       },
       {
         "id": "https://example.org/ontology/field-research#observationA",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Morning pollinator survey",
+        "types": [
+          "https://example.org/ontology/field-research#Observation",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/field-research#observationA:https://example.org/ontology/field-research#observedOn:2026-05-18",
@@ -6270,6 +6785,9 @@ exports[`RDF sample golden models > field-research.ttl produces a stable graph a
         "isBlankNode": false,
         "kind": "individual",
         "label": "Shoreline bird survey",
+        "types": [
+          "https://example.org/ontology/field-research#Observation",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/field-research#observationB:https://example.org/ontology/field-research#observedOn:2026-05-18",
@@ -7188,12 +7706,18 @@ exports[`RDF sample golden models > glossary-skos.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "北風フレイト用語集",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#scheme",
         "isBlankNode": false,
         "kind": "individual",
         "label": "scheme",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#ConceptScheme",
+        ],
       },
       {
         "id": "_:literal:https://example.org/glossary-skos#scheme:http://www.w3.org/2004/02/skos/core#prefLabel:Northwind Freight Glossary",
@@ -7212,18 +7736,27 @@ exports[`RDF sample golden models > glossary-skos.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "shipment",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#transport",
         "isBlankNode": false,
         "kind": "individual",
         "label": "transport",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#warehouse",
         "isBlankNode": false,
         "kind": "individual",
         "label": "warehouse",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/glossary-skos#shipment:http://www.w3.org/2004/02/skos/core#prefLabel:Shipment",
@@ -7266,12 +7799,18 @@ exports[`RDF sample golden models > glossary-skos.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "parcel",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#palletLoad",
         "isBlankNode": false,
         "kind": "individual",
         "label": "palletLoad",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/glossary-skos#transport:http://www.w3.org/2004/02/skos/core#prefLabel:Transport",
@@ -7302,12 +7841,18 @@ exports[`RDF sample golden models > glossary-skos.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "lineHaul",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#lastMile",
         "isBlankNode": false,
         "kind": "individual",
         "label": "lastMile",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/glossary-skos#warehouse:http://www.w3.org/2004/02/skos/core#prefLabel:Warehouse",
@@ -7356,6 +7901,9 @@ exports[`RDF sample golden models > glossary-skos.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "crossDock",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/glossary-skos#parcel:http://www.w3.org/2004/02/skos/core#prefLabel:Parcel",
@@ -7500,18 +8048,27 @@ exports[`RDF sample golden models > glossary-skos.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "eta",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#proofOfDelivery",
         "isBlankNode": false,
         "kind": "individual",
         "label": "proofOfDelivery",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "https://example.org/glossary-skos#onTimeRate",
         "isBlankNode": false,
         "kind": "individual",
         "label": "onTimeRate",
+        "types": [
+          "http://www.w3.org/2004/02/skos/core#Concept",
+        ],
       },
       {
         "id": "_:literal:https://example.org/glossary-skos#crossDock:http://www.w3.org/2004/02/skos/core#prefLabel:Cross-Dock",
@@ -8215,12 +8772,18 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "港の朝市",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/ontology/harbor-market#Vendor",
         "isBlankNode": false,
         "kind": "class",
         "label": "Vendor",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#Vendor:https://example.org/ontology/harbor-market#icon:⛺",
@@ -8239,6 +8802,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "class",
         "label": "Stall",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#Stall:https://example.org/ontology/harbor-market#icon:🏪",
@@ -8257,6 +8823,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "class",
         "label": "Product",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#Product:https://example.org/ontology/harbor-market#icon:📦",
@@ -8275,6 +8844,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "class",
         "label": "Market Day",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#MarketDay:https://example.org/ontology/harbor-market#icon:📅",
@@ -8293,6 +8865,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "vendor code",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -8311,18 +8886,27 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "stall number",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/harbor-market#productName",
         "isBlankNode": false,
         "kind": "property",
         "label": "product name",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/harbor-market#unitPrice",
         "isBlankNode": false,
         "kind": "property",
         "label": "unit price",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#decimal",
@@ -8335,6 +8919,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "operates",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#operates:https://example.org/ontology/harbor-market#fromEntityId:vendor",
@@ -8359,18 +8946,27 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "property",
         "label": "offers",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/harbor-market#opensOn",
         "isBlankNode": false,
         "kind": "property",
         "label": "opens on",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/harbor-market#stockCount",
         "isBlankNode": false,
         "kind": "property",
         "label": "stock count",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#stockCount:https://example.org/ontology/harbor-market#relationshipAttributeOf:offers",
@@ -8389,6 +8985,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Blue Sail Foods",
+        "types": [
+          "https://example.org/ontology/harbor-market#Vendor",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#blueSailFoods:https://example.org/ontology/harbor-market#vendorCode:V-104",
@@ -8401,6 +9000,9 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Pier Stall",
+        "types": [
+          "https://example.org/ontology/harbor-market#Stall",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#pierStall:https://example.org/ontology/harbor-market#stallNumber:C-12",
@@ -8413,12 +9015,18 @@ exports[`RDF sample golden models > harbor-market.ttl produces a stable graph an
         "isBlankNode": false,
         "kind": "individual",
         "label": "Sea Salt Crackers",
+        "types": [
+          "https://example.org/ontology/harbor-market#Product",
+        ],
       },
       {
         "id": "https://example.org/ontology/harbor-market#autumnSaturday",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Autumn Saturday Market",
+        "types": [
+          "https://example.org/ontology/harbor-market#MarketDay",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/harbor-market#seaSaltCrackers:https://example.org/ontology/harbor-market#productName:Sea Salt Crackers",
@@ -8780,90 +9388,135 @@ exports[`RDF sample golden models > neighborhood-garden.ttl produces a stable gr
         "isBlankNode": false,
         "kind": "individual",
         "label": "Neighborhood Garden",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#GardenEntity",
         "isBlankNode": false,
         "kind": "class",
         "label": "Garden Entity",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Place",
         "isBlankNode": false,
         "kind": "class",
         "label": "Place",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#LivingThing",
         "isBlankNode": false,
         "kind": "class",
         "label": "Living Thing",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Garden",
         "isBlankNode": false,
         "kind": "class",
         "label": "Garden",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Plot",
         "isBlankNode": false,
         "kind": "class",
         "label": "Plot",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Plant",
         "isBlankNode": false,
         "kind": "class",
         "label": "Plant",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Herb",
         "isBlankNode": false,
         "kind": "class",
         "label": "Herb",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Vegetable",
         "isBlankNode": false,
         "kind": "class",
         "label": "Vegetable",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#Volunteer",
         "isBlankNode": false,
         "kind": "class",
         "label": "Volunteer",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#containsPlot",
         "isBlankNode": false,
         "kind": "property",
         "label": "contains plot",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#plotOf",
         "isBlankNode": false,
         "kind": "property",
         "label": "plot of",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#growsIn",
         "isBlankNode": false,
         "kind": "property",
         "label": "grows in",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#tends",
         "isBlankNode": false,
         "kind": "property",
         "label": "tends",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#plotCode",
         "isBlankNode": false,
         "kind": "property",
         "label": "plot code",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -8876,6 +9529,9 @@ exports[`RDF sample golden models > neighborhood-garden.ttl produces a stable gr
         "isBlankNode": false,
         "kind": "property",
         "label": "area (m²)",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#decimal",
@@ -8888,12 +9544,18 @@ exports[`RDF sample golden models > neighborhood-garden.ttl produces a stable gr
         "isBlankNode": false,
         "kind": "individual",
         "label": "Riverside Garden",
+        "types": [
+          "https://example.org/ontology/neighborhood-garden#Garden",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#sunnyPlot",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Sunny Plot",
+        "types": [
+          "https://example.org/ontology/neighborhood-garden#Plot",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/neighborhood-garden#sunnyPlot:https://example.org/ontology/neighborhood-garden#plotCode:P-01",
@@ -8912,18 +9574,27 @@ exports[`RDF sample golden models > neighborhood-garden.ttl produces a stable gr
         "isBlankNode": false,
         "kind": "individual",
         "label": "Lemon Balm",
+        "types": [
+          "https://example.org/ontology/neighborhood-garden#Herb",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#greenBean",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Green Bean",
+        "types": [
+          "https://example.org/ontology/neighborhood-garden#Vegetable",
+        ],
       },
       {
         "id": "https://example.org/ontology/neighborhood-garden#aoi",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Aoi",
+        "types": [
+          "https://example.org/ontology/neighborhood-garden#Volunteer",
+        ],
       },
     ],
   },
@@ -9727,6 +10398,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "ヴェロ・モジュラー部品カタログ",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "comment": "自転車や別の組立品に取り付けられる部品。",
@@ -9734,6 +10408,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "class",
         "label": "部品",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "comment": "ほかの部品から組み立てられた部品。",
@@ -9741,54 +10418,81 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "class",
         "label": "組立品",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Drivetrain",
         "isBlankNode": false,
         "kind": "class",
         "label": "駆動系",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Chain",
         "isBlankNode": false,
         "kind": "class",
         "label": "チェーン",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Cassette",
         "isBlankNode": false,
         "kind": "class",
         "label": "カセット",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Crankset",
         "isBlankNode": false,
         "kind": "class",
         "label": "クランクセット",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Derailleur",
         "isBlankNode": false,
         "kind": "class",
         "label": "ディレイラー",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Wheelset",
         "isBlankNode": false,
         "kind": "class",
         "label": "ホイールセット",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Frame",
         "isBlankNode": false,
         "kind": "class",
         "label": "フレーム",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#Brand",
         "isBlankNode": false,
         "kind": "class",
         "label": "ブランド",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "comment": "推移的：X の一部の一部は、X の一部でもある。",
@@ -9796,12 +10500,19 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "property",
         "label": "の一部",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#TransitiveProperty",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#hasPart",
         "isBlankNode": false,
         "kind": "property",
         "label": "を含む",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "comment": "対称：A が B に合うなら、B も A に合う。",
@@ -9809,24 +10520,38 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "property",
         "label": "互換",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#SymmetricProperty",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#replaces",
         "isBlankNode": false,
         "kind": "property",
         "label": "の後継",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#madeBy",
         "isBlankNode": false,
         "kind": "property",
         "label": "製造元",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#partNumber",
         "isBlankNode": false,
         "kind": "property",
         "label": "品番",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -9840,6 +10565,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "property",
         "label": "変速段数",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#integer",
@@ -9852,6 +10580,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "property",
         "label": "重量 (g)",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#decimal",
@@ -9864,18 +10595,27 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Lark Cycles",
+        "types": [
+          "https://example.org/product-compatibility#Brand",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#ferroWorks",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ferro Works",
+        "types": [
+          "https://example.org/product-compatibility#Brand",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#trailBike",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Trailfinder Complete Bike",
+        "types": [
+          "https://example.org/product-compatibility#Assembly",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#trailBike:https://example.org/product-compatibility#partNumber:TB-900",
@@ -9888,6 +10628,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge 11 Drivetrain Kit",
+        "types": [
+          "https://example.org/product-compatibility#Assembly",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#drivetrainKit:https://example.org/product-compatibility#partNumber:DK-11",
@@ -9900,6 +10643,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge 11-speed Chain",
+        "types": [
+          "https://example.org/product-compatibility#Chain",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#chainR11:https://example.org/product-compatibility#partNumber:CH-R11",
@@ -9924,12 +10670,18 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge 11-speed Cassette 11-42",
+        "types": [
+          "https://example.org/product-compatibility#Cassette",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#crankR11",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge Crankset 32T",
+        "types": [
+          "https://example.org/product-compatibility#Crankset",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#cassetteR11:https://example.org/product-compatibility#partNumber:CS-R11",
@@ -9954,12 +10706,18 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge 11 Rear Derailleur",
+        "types": [
+          "https://example.org/product-compatibility#Derailleur",
+        ],
       },
       {
         "id": "https://example.org/product-compatibility#wheelsetBoost",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Boost 29 Wheelset",
+        "types": [
+          "https://example.org/product-compatibility#Wheelset",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#crankR11:https://example.org/product-compatibility#partNumber:CR-R11",
@@ -10008,6 +10766,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Trailfinder Frame",
+        "types": [
+          "https://example.org/product-compatibility#Frame",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#frameTrail:https://example.org/product-compatibility#partNumber:FR-TF",
@@ -10026,6 +10787,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge 12-speed Chain",
+        "types": [
+          "https://example.org/product-compatibility#Chain",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#chainR12:https://example.org/product-compatibility#partNumber:CH-R12",
@@ -10050,6 +10814,9 @@ exports[`RDF sample golden models > product-compatibility.ttl produces a stable 
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ridge 12-speed Cassette 10-51",
+        "types": [
+          "https://example.org/product-compatibility#Cassette",
+        ],
       },
       {
         "id": "_:literal:https://example.org/product-compatibility#cassetteR12:https://example.org/product-compatibility#partNumber:CS-R12",
@@ -10745,12 +11512,18 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "タイドウォーター研究グラフ",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/research-kg#coastalInstitute",
         "isBlankNode": false,
         "kind": "individual",
         "label": "coastalInstitute",
+        "types": [
+          "https://schema.org/Organization",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#coastalInstitute:https://schema.org/name:Coastal Systems Institute",
@@ -10769,6 +11542,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "northHarborUniv",
+        "types": [
+          "https://schema.org/Organization",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#northHarborUniv:https://schema.org/name:North Harbor University",
@@ -10787,6 +11563,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "marineDataLab",
+        "types": [
+          "https://schema.org/Organization",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#marineDataLab:https://schema.org/name:Marine Data Lab",
@@ -10805,6 +11584,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "aikoTanabe",
+        "types": [
+          "https://schema.org/Person",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#aikoTanabe:https://schema.org/name:Aiko Tanabe",
@@ -10829,6 +11611,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "marcoVell",
+        "types": [
+          "https://schema.org/Person",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#marcoVell:https://schema.org/name:Marco Vell",
@@ -10847,6 +11632,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "priyaRaman",
+        "types": [
+          "https://schema.org/Person",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#priyaRaman:https://schema.org/name:Priya Raman",
@@ -10865,6 +11653,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "partnerRecordP0103",
+        "types": [
+          "https://schema.org/Person",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#partnerRecordP0103:https://schema.org/name:P. Raman",
@@ -10877,6 +11668,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "tideGaugeSeries",
+        "types": [
+          "https://schema.org/Dataset",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#tideGaugeSeries:https://schema.org/name:Tide Gauge Series 2015–2025",
@@ -10901,6 +11695,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "paperEstuary",
+        "types": [
+          "https://schema.org/ScholarlyArticle",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#paperEstuary:https://schema.org/name:Sediment Drift in Shallow Estuaries",
@@ -10931,6 +11728,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "paperTideModel",
+        "types": [
+          "https://schema.org/ScholarlyArticle",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#paperTideModel:https://schema.org/name:A Lightweight Tide Prediction Model",
@@ -10955,6 +11755,9 @@ exports[`RDF sample golden models > research-kg.ttl produces a stable graph and 
         "isBlankNode": false,
         "kind": "individual",
         "label": "paperFloodRisk",
+        "types": [
+          "https://schema.org/ScholarlyArticle",
+        ],
       },
       {
         "id": "_:literal:https://example.org/research-kg#paperFloodRisk:https://schema.org/name:Coastal Flood Risk from Combined Tide and Surge",
@@ -11377,66 +12180,103 @@ exports[`RDF sample golden models > tool-lending.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "道具の貸し借り",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Ontology",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#Member",
         "isBlankNode": false,
         "kind": "class",
         "label": "Member",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#Tool",
         "isBlankNode": false,
         "kind": "class",
         "label": "Tool",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#Loan",
         "isBlankNode": false,
         "kind": "class",
         "label": "Loan",
+        "types": [
+          "http://www.w3.org/2002/07/owl#Class",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#lendsTo",
         "isBlankNode": false,
         "kind": "property",
         "label": "lends to",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#borrowsFrom",
         "isBlankNode": false,
         "kind": "property",
         "label": "borrows from",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#canReachThrough",
         "isBlankNode": false,
         "kind": "property",
         "label": "can reach through",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#TransitiveProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#collaboratesWith",
         "isBlankNode": false,
         "kind": "property",
         "label": "collaborates with",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#SymmetricProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#loanedTool",
         "isBlankNode": false,
         "kind": "property",
         "label": "loaned tool",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#borrower",
         "isBlankNode": false,
         "kind": "property",
         "label": "borrower",
+        "types": [
+          "http://www.w3.org/2002/07/owl#ObjectProperty",
+          "http://www.w3.org/2002/07/owl#FunctionalProperty",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#dueDate",
         "isBlankNode": false,
         "kind": "property",
         "label": "due date",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#date",
@@ -11449,6 +12289,9 @@ exports[`RDF sample golden models > tool-lending.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "property",
         "label": "tool name",
+        "types": [
+          "http://www.w3.org/2002/07/owl#DatatypeProperty",
+        ],
       },
       {
         "id": "http://www.w3.org/2001/XMLSchema#string",
@@ -11461,36 +12304,54 @@ exports[`RDF sample golden models > tool-lending.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "Mina",
+        "types": [
+          "https://example.org/ontology/tool-lending#Member",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#ren",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Ren",
+        "types": [
+          "https://example.org/ontology/tool-lending#Member",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#sora",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Sora",
+        "types": [
+          "https://example.org/ontology/tool-lending#Member",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#kai",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Kai",
+        "types": [
+          "https://example.org/ontology/tool-lending#Member",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#yui",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Yui",
+        "types": [
+          "https://example.org/ontology/tool-lending#Member",
+        ],
       },
       {
         "id": "https://example.org/ontology/tool-lending#cordlessDrill",
         "isBlankNode": false,
         "kind": "individual",
         "label": "Cordless Drill",
+        "types": [
+          "https://example.org/ontology/tool-lending#Tool",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/tool-lending#cordlessDrill:https://example.org/ontology/tool-lending#toolName:Cordless Drill",
@@ -11503,6 +12364,9 @@ exports[`RDF sample golden models > tool-lending.ttl produces a stable graph and
         "isBlankNode": false,
         "kind": "individual",
         "label": "Loan 2026-A",
+        "types": [
+          "https://example.org/ontology/tool-lending#Loan",
+        ],
       },
       {
         "id": "_:literal:https://example.org/ontology/tool-lending#loan2026A:https://example.org/ontology/tool-lending#dueDate:2026-09-01",

@@ -2,6 +2,7 @@ import type cytoscape from "cytoscape";
 import type {
   DocumentKindName,
   HostToWebviewMessage,
+  LayoutNamespace,
   SparqlSample,
   UiStrings,
   ViewMode,
@@ -16,7 +17,8 @@ import { createCy } from "./graph/cy";
 import { schemaToElements } from "./graph/elements";
 import { schemaStyle } from "./graph/style";
 import { tripleStyle } from "./graph/tripleStyle";
-import { compactTriples } from "./graph/compactTriples";
+import { drawExploration } from "./graph/explorationDrawing";
+import { createExplorationController, type ExplorationSnapshot } from "./controllers/explorationController";
 import { graphLayoutOptions } from "./graph/layoutOptions";
 import { collectViewPositions, restorationPlan, savedLayoutKey } from "./graph/layoutPersistence";
 import { applyDim, clearFocus, setSearchQuery, toggleFocusedNode } from "./graph/focus";
@@ -41,9 +43,10 @@ import { DEFAULT_ZOOM, readableFitZoom, zoomLabel, zoomStep } from "./viewportMo
  * resetZoomLabel chrome string; 5->6 for persisted layout restoration;
  * 6->7 for the SPARQL panel's cached example queries; 7->8 for the triples
  * view's compaction toggle; 8->9 for Object Ontology documents (documentKind
- * and action types).
+ * and action types); 9->10 for the triples view's exploration, which replaced
+ * the compaction toggle.
  */
-const STATE_VERSION = 9;
+const STATE_VERSION = 10;
 
 interface WebviewState {
   stateVersion: number;
@@ -58,7 +61,7 @@ interface WebviewState {
   viewMode: ViewMode;
   strings: UiStrings;
   sparqlSamples: SparqlSample[];
-  compactTriplesEnabled: boolean;
+  exploration: ExplorationSnapshot;
   documentKind: DocumentKindName;
   actions: ActionView[];
 }
@@ -87,7 +90,7 @@ function persistViewState(): void {
     viewMode,
     strings,
     sparqlSamples,
-    compactTriplesEnabled,
+    exploration: explorationController.snapshot(),
     documentKind,
     actions: lastActions,
   });
@@ -114,9 +117,16 @@ const inspectorCloseBtn = document.getElementById("inspector-close-btn") as HTML
 const connectHintEl = document.getElementById("connect-hint") as HTMLDivElement;
 const exportPngBtn = document.getElementById("export-png-btn") as HTMLButtonElement;
 const exportPngLabel = document.getElementById("export-png-label") as HTMLSpanElement;
-const compactTriplesToggle = document.getElementById("compact-triples-toggle") as HTMLLabelElement;
-const compactTriplesCheckbox = document.getElementById("compact-triples-checkbox") as HTMLInputElement;
-const compactTriplesLabel = document.getElementById("compact-triples-label") as HTMLSpanElement;
+const triplesModeToggle = document.getElementById("triples-mode-toggle") as HTMLDivElement;
+const triplesExploreBtn = document.getElementById("triples-explore-btn") as HTMLButtonElement;
+const triplesAllBtn = document.getElementById("triples-all-btn") as HTMLButtonElement;
+const explorationBackBtn = document.getElementById("exploration-back-btn") as HTMLButtonElement;
+const explorationStartBtn = document.getElementById("exploration-start-btn") as HTMLButtonElement;
+const schemaStatementsToggle = document.getElementById("schema-statements-toggle") as HTMLLabelElement;
+const schemaStatementsCheckbox = document.getElementById("schema-statements-checkbox") as HTMLInputElement;
+const schemaStatementsLabel = document.getElementById("schema-statements-label") as HTMLSpanElement;
+const explorationStartEl = document.getElementById("exploration-start") as HTMLDivElement;
+const inspectorExplorationEl = document.getElementById("inspector-exploration") as HTMLDivElement;
 const sparqlToggleBtn = document.getElementById("sparql-toggle-btn") as HTMLButtonElement;
 const sparqlPanelMount = document.getElementById("sparql-panel-mount") as HTMLDivElement;
 const actionsToggleBtn = document.getElementById("actions-toggle-btn") as HTMLButtonElement;
@@ -161,15 +171,6 @@ let cy: cytoscape.Core | undefined;
 let searchPanel: SearchPanel | undefined;
 /** Example queries offered by the SPARQL panel's picker, supplied by the host. */
 let sparqlSamples: SparqlSample[] = [];
-/**
- * Whether the triples view folds standard-vocabulary sink nodes away (see
- * graph/compactTriples.ts). On by default: without it, a schema-heavy
- * ontology converges every datatype range on a handful of `xsd:*` nodes and
- * no layout can arrange the result readably.
- */
-let compactTriplesEnabled = true;
-/** What the last compaction removed, for the toggle's tooltip. Undefined when off. */
-let lastCompactionSummary: { removedNodes: number; removedEdges: number } | undefined;
 let editableIds = new Set<string>();
 let commentEditableIds = new Set<string>();
 let strings: UiStrings | undefined;
@@ -271,25 +272,6 @@ function installSearch(nextStrings: UiStrings): void {
 }
 
 /**
- * The compaction toggle only means anything in the triples view (the schema
- * view already folds datatype properties into class cards), so it is hidden
- * elsewhere rather than shown as a dead control.
- */
-function updateCompactToggle(nextStrings: UiStrings): void {
-  compactTriplesToggle.hidden = (lastRenderedMode ?? viewMode) !== "triples";
-  compactTriplesLabel.textContent = nextStrings.compactTriplesLabel;
-  compactTriplesCheckbox.checked = compactTriplesEnabled;
-  const summary =
-    compactTriplesEnabled && lastCompactionSummary
-      ? nextStrings.compactTriplesActiveHint
-          .replace("{0}", String(lastCompactionSummary.removedNodes))
-          .replace("{1}", String(lastCompactionSummary.removedEdges))
-      : nextStrings.compactTriplesHint;
-  compactTriplesToggle.title = summary;
-  compactTriplesCheckbox.setAttribute("aria-label", `${nextStrings.compactTriplesLabel} — ${summary}`);
-}
-
-/**
  * Re-applies the last SPARQL result to the graph according to the panel's
  * current mode. Called after a fresh result, on a mode change, and after any
  * full graph rebuild (a rebuild drops the sparql-match/dimmed classes).
@@ -300,7 +282,50 @@ const sparqlController = createSparqlController({
   getCy: () => cy,
   post,
   nextRequestId: () => `sparql-${++requestSeq}`,
+  onMatchesChange: () => explorationController.refreshChrome(),
 });
+
+const explorationController = createExplorationController({
+  elements: {
+    modeGroup: triplesModeToggle,
+    exploreButton: triplesExploreBtn,
+    allButton: triplesAllBtn,
+    backButton: explorationBackBtn,
+    startButton: explorationStartBtn,
+    schemaToggle: schemaStatementsToggle,
+    schemaCheckbox: schemaStatementsCheckbox,
+    schemaLabel: schemaStatementsLabel,
+    startOverlay: explorationStartEl,
+    connections: inspectorExplorationEl,
+  },
+  getRenderedView: () => lastRenderedMode,
+  getSparqlMatchIris: () => sparqlController.matchedIris(),
+  onModeChange: () => {
+    if (!strings) {
+      return;
+    }
+    // A different drawing: clear lastRenderedMode so render() rebuilds and
+    // lays it out from scratch.
+    lastRenderedMode = undefined;
+    render(lastGraph, lastSchema, layoutSelect.value as "fcose" | "dagre", undefined);
+    persistViewState();
+  },
+  onExplorationChange: () => {
+    if (cy && lastRenderedMode === "triples") {
+      applyExplorationGraph(false);
+      updateCanvasSummary("triples");
+      sparqlController.reapply();
+    }
+    persistViewState();
+  },
+  onRevealInSource: (id) => post({ type: "jumpToNode", nodeId: id }),
+});
+
+/** Where node positions of the drawing on screen are saved (see LayoutNamespace). */
+function currentLayoutNamespace(): LayoutNamespace {
+  const mode = lastRenderedMode ?? viewMode;
+  return mode === "triples" && explorationController.isExploring() ? "explore" : mode;
+}
 
 const actionsController = createActionsController({
   toggleButton: actionsToggleBtn,
@@ -342,44 +367,26 @@ function configureChrome(nextStrings: UiStrings): void {
   sparqlController.install(nextStrings, sparqlSamples);
   actionsController.install(nextStrings, documentKind === "objectOntology");
   actionsController.update(lastActions);
-  updateCompactToggle(nextStrings);
+  explorationController.install(nextStrings);
 }
 
 function currentStyleFn(mode: ViewMode): cytoscape.StylesheetStyle[] {
   return mode === "schema" ? schemaStyle() : tripleStyle();
 }
 
-/**
- * Builds the triples-view label: the node's name, plus any facts
- * graph/compactTriples.ts folded onto it, one per line. Kept separate from
- * `label` so search (graph/focus.ts) still matches the bare name.
- */
-function tripleLabelFor(label: string, facts: string[] | undefined): string {
-  return facts && facts.length > 0 ? `${label}\n${facts.join("\n")}` : label;
-}
-
+/** Elements for the triples view's "all" drawing: every parsed triple, as is. */
 function toElements(graph: OntologyGraph): cytoscape.ElementDefinition[] {
-  // Compaction is a view concern: `graph` stays a faithful representation of
-  // the parsed triples, and the toolbar toggle re-renders from it without a
-  // round-trip to the host.
-  const compacted = compactTriplesEnabled ? compactTriples(graph) : undefined;
-  const sourceNodes = compacted?.nodes ?? graph.nodes;
-  const sourceEdges = compacted?.edges ?? graph.edges;
-  lastCompactionSummary = compacted
-    ? { removedNodes: compacted.removedNodeCount, removedEdges: compacted.removedEdgeCount }
-    : undefined;
-
-  const nodes: cytoscape.ElementDefinition[] = sourceNodes.map((n: OntologyNode) => ({
+  const nodes: cytoscape.ElementDefinition[] = graph.nodes.map((n: OntologyNode) => ({
     data: {
       id: n.id,
       label: n.label,
-      tripleLabel: tripleLabelFor(n.label, compacted?.foldedFacts.get(n.id)),
+      tripleLabel: n.label,
       kind: n.kind,
       comment: n.comment ?? "",
     },
     classes: editableIds.has(n.id) ? "editable" : "",
   }));
-  const edges: cytoscape.ElementDefinition[] = sourceEdges.map((e) => ({
+  const edges: cytoscape.ElementDefinition[] = graph.edges.map((e) => ({
     data: {
       id: e.id,
       source: e.source,
@@ -415,6 +422,9 @@ function ensureCy(): cytoscape.Core {
         selection = { kind: "entity", id: nodeId };
         updateInspectorSelection();
         setInspectorOpen(true);
+      } else if (explorationController.isExploring()) {
+        selectExplorationNode(nodeId);
+        explorationController.expand(nodeId);
       } else {
         post({ type: "jumpToNode", nodeId });
       }
@@ -438,9 +448,9 @@ function ensureCy(): cytoscape.Core {
       }
     },
     onNodeDragFree: (nodeId, x, y) => {
-      const renderedMode = lastRenderedMode ?? viewMode;
-      layoutCache[savedLayoutKey(renderedMode, nodeId)] = { x, y };
-      post({ type: "nodeMoved", nodeId, x, y, viewMode: renderedMode });
+      const namespace = currentLayoutNamespace();
+      layoutCache[savedLayoutKey(namespace, nodeId)] = { x, y };
+      post({ type: "nodeMoved", nodeId, x, y, viewMode: namespace });
       saveLayoutCacheState();
     },
     onBackgroundTap: () => {
@@ -451,6 +461,7 @@ function ensureCy(): cytoscape.Core {
       selection = undefined;
       cy?.elements().unselect();
       clearFocus();
+      explorationController.select(undefined);
       updateInspectorSelection();
       if (inspectorPlacement !== "side") {
         setInspectorOpen(false);
@@ -542,7 +553,7 @@ function saveLayoutCacheState(): void {
   }
 }
 
-function persistCurrentPositions(instance: cytoscape.Core, mode: ViewMode): void {
+function persistCurrentPositions(instance: cytoscape.Core, mode: LayoutNamespace): void {
   const completedLayout = collectViewPositions(
     mode,
     instance.nodes().map((node) => ({ id: node.id(), position: { ...node.position() } })),
@@ -554,7 +565,7 @@ function persistCurrentPositions(instance: cytoscape.Core, mode: ViewMode): void
 
 function runLayoutPass(
   instance: cytoscape.Core,
-  mode: ViewMode,
+  mode: LayoutNamespace,
   algorithm: "fcose" | "dagre",
   knownPositions: Map<string, cytoscape.Position>,
   animate = false,
@@ -573,10 +584,10 @@ function runLayoutPass(
     fitReadable(instance, instance.elements(), 40);
     persistCurrentPositions(instance, mode);
   });
-  instance.layout(graphLayoutOptions(algorithm, animate)).run();
+  instance.layout(graphLayoutOptions(algorithm, animate, mode === "explore")).run();
 }
 
-function restoreOrLayout(instance: cytoscape.Core, mode: ViewMode, algorithm: "fcose" | "dagre"): void {
+function restoreOrLayout(instance: cytoscape.Core, mode: LayoutNamespace, algorithm: "fcose" | "dagre"): void {
   const plan = restorationPlan(instance.nodes().map((node) => node.id()), mode, layoutCache);
   plan.positions.forEach((position, nodeId) => instance.getElementById(nodeId).position(position));
   if (!plan.needsAutomaticLayout) {
@@ -587,7 +598,57 @@ function restoreOrLayout(instance: cytoscape.Core, mode: ViewMode, algorithm: "f
   runLayoutPass(instance, mode, algorithm, plan.positions);
 }
 
+/**
+ * Cytoscape can leave newly-added Triples edges unpainted on its first
+ * synchronous layout. A preset pass on the next frame invalidates the
+ * renderer without changing the positions that were just restored or
+ * calculated. This intentionally mirrors the pre-persistence recovery.
+ */
+function repaintTriplesNextFrame(instance: cytoscape.Core): void {
+  requestAnimationFrame(() => {
+    if (cy !== instance || lastRenderedMode !== "triples") {
+      return;
+    }
+    instance.resize();
+    instance.style(tripleStyle());
+    instance.layout({ name: "preset", fit: false }).run();
+    fitReadable(instance, instance.elements(), 40);
+  });
+}
+
+/** Selects a node of the exploration and shows its connections. */
+function selectExplorationNode(nodeId: string): void {
+  cy?.elements().unselect();
+  if (!nodeId.startsWith("group:")) {
+    cy?.getElementById(nodeId).select();
+    explorationController.select(nodeId);
+  }
+  setInspectorOpen(true);
+}
+
+/** Draws the exploration (REQ-015); see graph/explorationDrawing.ts. */
+function applyExplorationGraph(isInitial: boolean): void {
+  const instance = ensureCy();
+  instance.style(tripleStyle());
+  const fromScratch = drawExploration(instance, isInitial, {
+    getView: () => explorationController.view(),
+    getGroupLabel: () => strings?.explorationGroupLabel ?? "+{0} {1}",
+    getEditableIds: () => editableIds,
+    getLayout: () => layoutCache,
+    fitReadable,
+    persistPositions: (target) => persistCurrentPositions(target, "explore"),
+  });
+  if (fromScratch) {
+    repaintTriplesNextFrame(instance);
+  }
+  emptyEl.hidden = true;
+}
+
 function applyTriplesGraph(graph: OntologyGraph, algorithm: "fcose" | "dagre", isInitial: boolean): void {
+  if (explorationController.isExploring()) {
+    applyExplorationGraph(isInitial);
+    return;
+  }
   const instance = ensureCy();
   // Mirrors applySchemaGraph's instance.style(schemaStyle()) below — without
   // this, switching from Schema to Triples view left the cytoscape instance
@@ -601,19 +662,7 @@ function applyTriplesGraph(graph: OntologyGraph, algorithm: "fcose" | "dagre", i
     instance.elements().remove();
     instance.add(toElements(graph));
     restoreOrLayout(instance, "triples", algorithm);
-    // Cytoscape can leave newly-added Triples edges unpainted on its first
-    // synchronous layout. A preset pass on the next frame invalidates the
-    // renderer without changing the positions that were just restored or
-    // calculated. This intentionally mirrors the pre-persistence recovery.
-    requestAnimationFrame(() => {
-      if (cy !== instance || lastRenderedMode !== "triples") {
-        return;
-      }
-      instance.resize();
-      instance.style(tripleStyle());
-      instance.layout({ name: "preset", fit: false }).run();
-      fitReadable(instance, instance.elements(), 40);
-    });
+    repaintTriplesNextFrame(instance);
   } else {
     const existingIds = new Set(instance.nodes().map((n) => n.id()));
     const nextIds = new Set(graph.nodes.map((n) => n.id));
@@ -778,6 +827,15 @@ function updateInspectorPanels(): void {
 }
 
 function updateCanvasSummary(effectiveMode: ViewMode): void {
+  if (strings && effectiveMode === "triples" && explorationController.isExploring()) {
+    const drawn = explorationController.view().nodes.length;
+    canvasSummaryEl.hidden = drawn === 0;
+    canvasTitleEl.textContent = strings.triplesExploreLabel;
+    canvasMetaEl.textContent = strings.explorationStatus
+      .replace("{0}", String(drawn))
+      .replace("{1}", String(explorationController.explorableCount()));
+    return;
+  }
   if (!strings || effectiveMode !== "schema" || lastSchema.entities.length === 0) {
     canvasSummaryEl.hidden = true;
     return;
@@ -806,18 +864,24 @@ function render(
 ): void {
   const effectiveMode: ViewMode = viewMode === "schema" && schema.isEmpty ? "triples" : viewMode;
   const forceFullRebuild = effectiveMode !== lastRenderedMode;
+  // Set before drawing: the exploration controller asks which view is on
+  // screen to decide whether the triples view explores.
+  lastRenderedMode = effectiveMode;
 
   if (effectiveMode === "schema") {
     applySchemaGraph(schema, algorithm);
   } else {
     applyTriplesGraph(graph, algorithm, forceFullRebuild);
   }
-  lastRenderedMode = effectiveMode;
 
   viewSchemaBtn.setAttribute("aria-pressed", String(viewMode === "schema"));
   viewTriplesBtn.setAttribute("aria-pressed", String(viewMode === "triples"));
-  inspectorEl.hidden = effectiveMode !== "schema";
-  inspectorToggleBtn.hidden = effectiveMode !== "schema";
+  // The inspector holds the schema view's details, or the exploration's
+  // connections list; the triples view's "all" drawing has no use for it.
+  const exploring = effectiveMode === "triples" && explorationController.isExploring();
+  inspectorEl.hidden = effectiveMode !== "schema" && !exploring;
+  inspectorToggleBtn.hidden = inspectorEl.hidden;
+  root.dataset.inspectorContent = exploring ? "exploration" : "schema";
   graphControlsEl.hidden = effectiveMode === "schema" ? schema.entities.length === 0 : graph.nodes.length === 0;
   searchPanel?.updateSchema(schema);
   updateCanvasSummary(effectiveMode);
@@ -841,15 +905,16 @@ function render(
     actionsController.reapply();
   }
 
+  explorationController.refreshChrome();
   if (strings) {
-    updateCompactToggle(strings);
+    inspectorHeadingEl.textContent = exploring ? strings.explorationConnectionsTitle : strings.detailsLabel;
     const effectiveNodeCount = cy?.nodes().length ?? 0;
     updateBanner(
       strings,
       isEditableDocument,
       parseErrorMessage,
       viewMode === "schema" && schema.isEmpty,
-      effectiveMode === "triples" && effectiveNodeCount > LARGE_TRIPLES_GRAPH_NODES ? effectiveNodeCount : undefined,
+      effectiveMode === "triples" && !exploring && effectiveNodeCount > LARGE_TRIPLES_GRAPH_NODES ? effectiveNodeCount : undefined,
     );
     if (effectiveMode === "schema") {
       updateInspectorSelection();
@@ -977,6 +1042,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     lastSchema = message.schema;
     layoutCache = message.layout;
     selection = undefined;
+    explorationController.setGraph(message.graph, documentKind === "objectOntology");
     layoutSelect.value = message.defaultLayoutAlgorithm;
     configureChrome(strings);
     applyResponsiveLayout();
@@ -994,7 +1060,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
       viewMode,
       strings: message.strings,
       sparqlSamples: message.sparqlSamples,
-      compactTriplesEnabled,
+      exploration: explorationController.snapshot(),
       documentKind,
       actions: lastActions,
     });
@@ -1012,6 +1078,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     lastGraph = message.graph;
     lastSchema = message.schema;
     lastActions = message.actions;
+    explorationController.setGraph(message.graph, documentKind === "objectOntology");
     actionsController.update(lastActions);
     if (pendingNewSelection) {
       const entity = lastSchema.entities.find((e) => e.id === pendingNewSelection);
@@ -1035,6 +1102,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
         commentEditableNodeIds: message.commentEditableNodeIds,
         layoutCache,
         actions: lastActions,
+        exploration: explorationController.snapshot(),
       });
     }
   } else if (message.type === "editResult") {
@@ -1073,25 +1141,13 @@ layoutSelect.addEventListener("change", () => {
   const algorithm = layoutSelect.value as "fcose" | "dagre";
   post({ type: "setLayoutAlgorithm", algorithm });
   if (cy) {
-    runLayoutPass(cy, lastRenderedMode ?? viewMode, algorithm, new Map());
+    runLayoutPass(cy, currentLayoutNamespace(), algorithm, new Map());
   }
 });
 
 viewSchemaBtn.addEventListener("click", () => switchViewMode("schema"));
 viewTriplesBtn.addEventListener("click", () => switchViewMode("triples"));
 exportPngBtn.addEventListener("click", exportPng);
-compactTriplesCheckbox.addEventListener("change", () => {
-  if (!strings) {
-    return;
-  }
-  compactTriplesEnabled = compactTriplesCheckbox.checked;
-  // A full rebuild is required: compaction changes which elements exist, not
-  // just how they look. lastRenderedMode is cleared so render() takes the
-  // initial path and re-runs layout for the new element set.
-  lastRenderedMode = undefined;
-  render(lastGraph, lastSchema, layoutSelect.value as "fcose" | "dagre", undefined);
-  persistViewState();
-});
 inspectorToggleBtn.addEventListener("click", () => setInspectorOpen(!inspectorOpen));
 inspectorCloseBtn.addEventListener("click", () => setInspectorOpen(false));
 inspectorScrimEl.addEventListener("click", () => setInspectorOpen(false));
@@ -1123,7 +1179,7 @@ runLayoutBtn.addEventListener("click", () => {
   if (!cy) {
     return;
   }
-  runLayoutPass(cy, lastRenderedMode ?? viewMode, layoutSelect.value as "fcose" | "dagre", new Map(), true);
+  runLayoutPass(cy, currentLayoutNamespace(), layoutSelect.value as "fcose" | "dagre", new Map(), true);
 });
 
 addClassBtn.addEventListener("click", () => {
@@ -1148,7 +1204,47 @@ connectBtn.addEventListener("click", () => {
   updateConnectUi();
 });
 
+/** True when a key press belongs to a text field or a control, not to the diagram. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target instanceof HTMLButtonElement
+  );
+}
+
+/**
+ * Keyboard for the exploration (NFR-003): Enter expands the selected node,
+ * Backspace or Alt+Left goes back. Picking roots works from the start list and
+ * the connections list, which are ordinary buttons.
+ */
+function handleExplorationKey(e: KeyboardEvent): boolean {
+  if (!explorationController.isExploring() || isTypingTarget(e.target)) {
+    return false;
+  }
+  if (e.key === "Enter") {
+    const selected = cy?.nodes(":selected").first();
+    if (selected && selected.nonempty()) {
+      explorationController.expand(selected.id());
+      return true;
+    }
+  }
+  if (e.key === "Backspace" || (e.altKey && e.key === "ArrowLeft")) {
+    explorationController.back();
+    return true;
+  }
+  return false;
+}
+
 window.addEventListener("keydown", (e) => {
+  if (handleExplorationKey(e)) {
+    e.preventDefault();
+    return;
+  }
+  if (e.key === "Escape" && explorationController.closeStart()) {
+    return;
+  }
   if (e.key === "Escape" && connectModeActive) {
     connectModeActive = false;
     cancelConnectPending();
@@ -1200,8 +1296,8 @@ try {
     commentEditableIds = new Set(cached.commentEditableNodeIds);
     strings = cached.strings;
     sparqlSamples = cached.sparqlSamples;
-    compactTriplesEnabled = cached.compactTriplesEnabled;
     documentKind = cached.documentKind;
+    explorationController.restore(cached.exploration);
     lastActions = cached.actions;
     isEditableDocument = cached.isEditableDocument;
     lastRenderedGeneration = cached.generation;
@@ -1209,6 +1305,7 @@ try {
     lastGraph = cached.graph;
     lastSchema = cached.schema;
     layoutCache = cached.layoutCache;
+    explorationController.setGraph(cached.graph, documentKind === "objectOntology");
     layoutSelect.value = cached.algorithm;
     configureChrome(strings);
     applyResponsiveLayout();
