@@ -72,7 +72,7 @@ actionTypes:
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
-      - { op: deleteObject, objectType: Booking, object: booking }
+      - { op: deleteObject, objectType: Booking, object: booking, description: Its link to the room goes with it. }
 
 objects:                             # examples, not real data
   Room:
@@ -94,7 +94,7 @@ objects:                             # examples, not real data
 | Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `requirements` |
 | Trigger | `kind` (required): `event` or `schedule`; `description` (required): when it runs. Omit `trigger` for an action that a user or an agent runs. |
 | Parameter | `type` (required): a property type or `objectRef`; `objectType` (for `objectRef`), `required`, `displayName`, `description`, `enum` |
-| Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. |
+| Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. `description` (optional, non-empty) says in one line what `op` and `set` cannot: a condition on this one effect, a computed value, an upsert, a cascade. A condition that rejects the whole action is a validation, not a rule description. |
 | Validation | A plain string, or `{ description (required), expr, requirements }`. The tools do not evaluate `expr`. |
 | Requirement entry | A string title, or `{ title (required), description, source }`. IDs match `^[A-Za-z][A-Za-z0-9_.-]*$`, up to 64 characters. |
 

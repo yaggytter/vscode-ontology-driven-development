@@ -61,4 +61,17 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     expect(validate(withTrigger({ kind: "event", description: "On cancel.", every: "1m" }))).toBe(false);
     expect(validate(withTrigger("every minute"))).toBe(false);
   });
+
+  it("REQ-008 diagnoseDocument: accepts a rule with a non-empty description, and rejects an empty one", () => {
+    const withRule = (rule: unknown) => ({
+      objectOntology: 1,
+      name: "Booking",
+      actionTypes: { cancelBooking: { parameters: { bookingId: { type: "string" } }, rules: [rule] } },
+    });
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: "Only when nobody checked in." }))).toBe(true);
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: "" }))).toBe(false);
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: ["a"] }))).toBe(false);
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: "   " }))).toBe(false);
+    expect(validate(withRule({ op: "deleteObject", objectType: "Booking", object: "bookingId", description: 42 }))).toBe(false);
+  });
 });

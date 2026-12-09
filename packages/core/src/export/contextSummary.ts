@@ -130,7 +130,10 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
       if (action.rules.length > 0) {
         out.push(
           "Effects:",
-          ...action.rules.map((r) => `  - ${r.op} ${r.objectType ?? r.linkType ?? ""}${Object.keys(r.set).length ? ` (sets ${Object.keys(r.set).join(", ")})` : ""}`),
+          ...action.rules.map(
+            (r) =>
+              `  - ${r.op} ${r.objectType ?? r.linkType ?? ""}${Object.keys(r.set).length ? ` (sets ${Object.keys(r.set).join(", ")})` : ""}${r.description ? ` — ${r.description}` : ""}`,
+          ),
         );
       }
       if (action.validations.length > 0) {

@@ -4,6 +4,11 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased] — A plain-language description on rules
+
+- **Rules take an optional `description`.** It says in one line what `op` and `set` cannot: a condition, a computed value, an upsert, a cascade or one object per item. A condition that rejects the whole action is still a validation. An empty description, or one that is not text, is an error. The summary, the tool definitions and the Actions panel show it after its rule, and Turtle writes it as the rule's `rdfs:comment`. Notes such as `x-when` or `x-upsert` can move here.
+- **Docs and skill**: before deleting a storage or UI note from the ontology, move any behavior it states (such as how older records are read) into a `description`.
+
 ## [0.9.0] — Explore the triples view from a root
 
 The `oont` CLI and core are unchanged apart from the version.

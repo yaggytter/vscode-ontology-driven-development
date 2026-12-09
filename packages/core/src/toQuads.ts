@@ -172,6 +172,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       sink.iri(iri, `${OONT}rule`, r);
       sink.iri(r, RDF_TYPE, `${OONT}Rule`);
       sink.text(r, `${OONT}op`, rule.op);
+      sink.text(r, RDFS_COMMENT, rule.description);
       if (rule.objectType) {
         sink.iri(r, `${OONT}objectType`, typeIri(ns, rule.objectType));
       }

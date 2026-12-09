@@ -27,7 +27,7 @@ export interface ActionView {
   name: string;
   description?: string;
   parameters: ActionParameterView[];
-  /** One human-readable line per logic rule, e.g. "modifyObject Order · set: status" (the YAML key, so it reads the same in any UI language). */
+  /** One human-readable line per logic rule, e.g. "modifyObject Order · set: status", followed by the rule's description (REQ-008). */
   rules: string[];
   validations: string[];
   sideEffects: string[];
@@ -42,7 +42,8 @@ function describeRule(rule: OoRule): string {
   const target = rule.objectType ?? rule.linkType ?? "";
   const sets = Object.keys(rule.set);
   const ends = rule.from || rule.to ? ` (${rule.from ?? "?"} → ${rule.to ?? "?"})` : "";
-  return `${rule.op} ${target}${ends}${sets.length > 0 ? ` · set: ${sets.join(", ")}` : ""}`.trim();
+  const line = `${rule.op} ${target}${ends}${sets.length > 0 ? ` · set: ${sets.join(", ")}` : ""}`.trim();
+  return rule.description ? `${line} — ${rule.description}` : line;
 }
 
 export function buildActionViews(ontology: ObjectOntology): ActionView[] {

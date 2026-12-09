@@ -88,6 +88,11 @@ describe("buildActionViews", () => {
     const ontology = parseObjectOntology(DOC.replace("    sideEffects: [Driver is notified]\n", "    sideEffects: [Driver is notified]\n    trigger: { kind: event, description: When a shipment is booked. }\n")).ontology!;
     expect(buildActionViews(ontology)[0].trigger).toBe("event · When a shipment is booked.");
   });
+
+  it("REQ-008 selectElement: shows a rule's description after the rule", () => {
+    const ontology = parseObjectOntology(DOC.replace("set: { shipmentId: $note }", "set: { shipmentId: $note }, description: Only when the vehicle is free")).ontology!;
+    expect(buildActionViews(ontology)[0].rules[1]).toBe("modifyObject Shipment · set: shipmentId — Only when the vehicle is free");
+  });
 });
 
 describe("locate", () => {
