@@ -19,6 +19,7 @@ requirements:
   REQ-012: { title: アクションパネルにアクション型の定義を表示する, source: requirements.md }
   REQ-013: { title: ノードの配置を保存・復元し、JSON で書き出す, source: requirements.md }
   REQ-014: { title: 図を PNG で書き出す, source: requirements.md }
+  REQ-015: { title: トリプルビューで、起点からたどってグラフを探索する, source: requirements.md }
   REQ-020: { title: 図からの編集は検証してから反映する, source: requirements.md }
   REQ-021: { title: Turtle を図から編集できる, source: requirements.md }
   REQ-022: { title: Object Ontology（YAML）を図から編集できる, source: requirements.md }
@@ -78,7 +79,7 @@ objectTypes:
   DiagramPreview:
     displayName: 図のプレビュー
     description: 文書を図で表示する Webview パネル。Inspector、アクションパネル、SPARQL パネルを含む。 1つの文書に開くパネルは1つ。
-    requirements: [REQ-010, REQ-011, REQ-012, REQ-031, NFR-002, NFR-003]
+    requirements: [REQ-010, REQ-011, REQ-012, REQ-015, REQ-031, NFR-002, NFR-003]
     primaryKey: previewId
     properties:
       previewId: { type: string }
@@ -86,6 +87,10 @@ objectTypes:
       layoutAlgorithm: { type: string, enum: [fcose, dagre] }
       selectedElementIri: { type: string, description: Inspector とアクションパネルが表示している要素。 }
       sparqlGraphMode: { type: string, enum: [highlight, filter, none] }
+      triplesMode: { type: string, enum: [explore, all], description: トリプルビューの表示。explore は起点からたどる表示、all はトリプルを全部描く表示。 }
+      showSchemaStatements: { type: boolean, description: 探索で rdfs:domain、rdfs:range、rdfs:subClassOf、rdfs:subPropertyOf の辺を描くか。初期は false。 }
+      explorationRootIri: { type: string, description: 探索の起点。なければ起点の候補を一覧で出す。 }
+      expandedNodeCount: { type: integer, description: 探索で広げたノードの数。起点を変えると 0 に戻る。 }
 
   DiagramLayout:
     displayName: 図のレイアウト
@@ -231,17 +236,80 @@ actionTypes:
 
   changeDiagramView:
     displayName: 図の表示を切り替える
-    description: スキーマビューとトリプルビュー、自動レイアウトのアルゴリズムを切り替える。
-    requirements: [REQ-010]
+    description: スキーマビューとトリプルビュー、自動レイアウトのアルゴリズム、トリプルビューの探索とすべての表示、探索でスキーマの文を描くかを切り替える。
+    requirements: [REQ-010, REQ-015]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       view: { type: string, enum: [schema, triples] }
       layoutAlgorithm: { type: string, enum: [fcose, dagre] }
+      triplesMode: { type: string, enum: [explore, all] }
+      showSchemaStatements: { type: boolean }
     rules:
       - op: modifyObject
         objectType: DiagramPreview
         object: preview
-        set: { view: $view, layoutAlgorithm: $layoutAlgorithm }
+        set: { view: $view, layoutAlgorithm: $layoutAlgorithm, triplesMode: $triplesMode, showSchemaStatements: $showSchemaStatements }
+
+  setExplorationRoot:
+    displayName: 探索の起点を決める
+    description: トリプルビューの探索の起点を決め、起点と、それに辺1本でつながる要素だけを描く。起点にできるのは、図で選んだ要素、検索で見つけた要素、SPARQL の結果の要素、隣接の一覧の行、型の札が指すクラス。広げたノードは空に戻る。リテラルはカードの行に、rdf:type は型の札に書く。
+    requirements: [REQ-015, NFR-003]
+    parameters:
+      preview: { type: objectRef, objectType: DiagramPreview, required: true }
+      rootIri: { type: string, required: true }
+    rules:
+      - op: modifyObject
+        objectType: DiagramPreview
+        object: preview
+        set: { explorationRootIri: $rootIri, expandedNodeCount: 0 }
+    validations:
+      - description: トリプルビューの探索の表示であること。
+        requirements: [REQ-015]
+        expr: "preview.view == 'triples' && preview.triplesMode == 'explore'"
+      - description: 起点が、探索で描ける要素（リテラルでなく、文書のトリプルに現れる IRI か空白ノード）であること。
+        requirements: [REQ-015]
+        expr: "isExplorable(preview.document, rootIri)"
+    sideEffects:
+      - 前の状態を「戻る」の履歴に積む。
+
+  expandNode:
+    displayName: ノードを広げる
+    description: 探索で描いているノードに辺1本でつながる要素を足す。描いてあるノードは動かさず、足したノードだけを配置する。同じ述語・同じ向きの辺が多いときは「+N 件」にまとめ、それを押すと広げる。
+    requirements: [REQ-015, REQ-013, NFR-003]
+    parameters:
+      preview: { type: objectRef, objectType: DiagramPreview, required: true }
+      nodeIri: { type: string, required: true }
+      expandedNodeCount: { type: integer, required: true, description: 広げたあとの、広げたノードの数。 }
+    rules:
+      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { expandedNodeCount: $expandedNodeCount } }
+    validations:
+      - description: トリプルビューの探索の表示であること。
+        requirements: [REQ-015]
+        expr: "preview.view == 'triples' && preview.triplesMode == 'explore'"
+      - description: 広げるノードが、いま図に描かれていること。
+        requirements: [REQ-015]
+        expr: "isDrawn(preview, nodeIri)"
+    sideEffects:
+      - 前の状態を「戻る」の履歴に積む。
+      - 足したノードの位置を、文書とビューごとに保存する。
+
+  stepBackExploration:
+    displayName: 探索を1つ戻る
+    description: 探索で直前に行った操作（起点の変更か、広げたこと）を取り消し、その前の起点と広げたノードに戻す。
+    requirements: [REQ-015, NFR-003]
+    parameters:
+      preview: { type: objectRef, objectType: DiagramPreview, required: true }
+      explorationRootIri: { type: string, description: 履歴から取り出した、1つ前の起点。 }
+      expandedNodeCount: { type: integer, required: true, description: 履歴から取り出した、1つ前の広げたノードの数。 }
+    rules:
+      - op: modifyObject
+        objectType: DiagramPreview
+        object: preview
+        set: { explorationRootIri: $explorationRootIri, expandedNodeCount: $expandedNodeCount }
+    validations:
+      - description: 戻れる履歴があること。
+        requirements: [REQ-015]
+        expr: "count(history(preview)) > 0"
 
   selectElement:
     displayName: 要素を選ぶ
@@ -342,8 +410,8 @@ actionTypes:
 
   runSparqlQuery:
     displayName: SPARQL を実行する
-    description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。文書にパースエラーがあっても、読めた分のトリプルに対して実行する（Object Ontology が読めなければ空のモデル）。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
-    requirements: [REQ-030, REQ-031, REQ-032, NFR-001]
+    description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。トリプルビューの探索では、カードの行に入った値に一致したときもそのカードを強調する。文書にパースエラーがあっても、読めた分のトリプルに対して実行する（Object Ontology が読めなければ空のモデル）。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
+    requirements: [REQ-030, REQ-031, REQ-032, REQ-015, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       queryId: { type: string, required: true }
