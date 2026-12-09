@@ -22,6 +22,7 @@ function node(partial: Partial<ExploredNode>): ExploredNode {
     kind: "individual",
     comment: "",
     rows: [],
+    rowValueIds: [],
     typeChips: [],
     isRoot: false,
     isExpanded: false,

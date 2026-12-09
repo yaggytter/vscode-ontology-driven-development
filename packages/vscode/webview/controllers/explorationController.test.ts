@@ -104,6 +104,22 @@ describe("explorationController", () => {
     expect(controller.view().nodes).toHaveLength(2);
   });
 
+  it("REQ-015 setExplorationRoot: roots the toolbar search hit when it can be explored", () => {
+    const { controller } = setup();
+    controller.rootFromSearch([`${EX}missing`, `${EX}b`], "b");
+    expect(controller.view().nodes.find((n) => n.isRoot)?.id).toBe(`${EX}b`);
+  });
+
+  it("REQ-015 setExplorationRoot: rejects a search hit that cannot be explored and lists matches instead", () => {
+    const { controller, elements, onExplorationChange } = setup();
+    controller.pickRoot(`${EX}a`);
+    onExplorationChange.mockClear();
+    controller.rootFromSearch([`${EX}Vocabulary`], "c");
+    expect(onExplorationChange).not.toHaveBeenCalled();
+    expect(elements.startOverlay.hidden).toBe(false);
+    expect(elements.startOverlay.querySelector("input")?.value).toBe("c");
+  });
+
   it("opens the start list over a drawing without changing it", () => {
     const { controller, elements, onExplorationChange } = setup();
     controller.pickRoot(`${EX}a`);

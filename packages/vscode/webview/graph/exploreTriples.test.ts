@@ -151,6 +151,15 @@ describe("exploreView", () => {
     expect(view.nodes.find((n) => n.id === `${EX}a`)?.rows).toEqual(["full name: Alice"]);
   });
 
+  it("records which vocabulary values each card's rows carry, for SPARQL", async () => {
+    const index = buildExplorationIndex(await graphFor(`
+        @prefix owl: <http://www.w3.org/2002/07/owl#> .
+        ex:a ex:status owl:Thing ; ex:knows ex:b ; ex:name "A" .
+      `), ALL_OPTIONS);
+    const view = exploreView(index, state({ rootId: `${EX}a` }));
+    expect(view.nodes.find((n) => n.isRoot)?.rowValueIds).toEqual(["http://www.w3.org/2002/07/owl#Thing"]);
+  });
+
   it("counts the root as expanded, so it offers no Expand and no (+N) hint", async () => {
     const many = Array.from({ length: GROUP_THRESHOLD + 1 }, (_, i) => `ex:hub ex:has ex:item${i} .`).join("\n");
     const index = buildExplorationIndex(await graphFor(many), ALL_OPTIONS);

@@ -39,7 +39,14 @@ export function explorationElements(
   editableIds: ReadonlySet<string>,
 ): cytoscape.ElementDefinition[] {
   const nodes = view.nodes.map((node) => ({
-    data: { id: node.id, label: node.label, tripleLabel: explorationCardLabel(node), kind: node.kind, comment: node.comment },
+    data: {
+      id: node.id,
+      label: node.label,
+      tripleLabel: explorationCardLabel(node),
+      kind: node.kind,
+      comment: node.comment,
+      rowValueIds: node.rowValueIds,
+    },
     classes: [node.isRoot ? "root" : "", node.isExpanded ? "expanded" : "", editableIds.has(node.id) ? "editable" : ""]
       .filter(Boolean)
       .join(" "),

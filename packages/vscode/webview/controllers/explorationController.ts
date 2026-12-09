@@ -66,6 +66,11 @@ export interface ExplorationController {
   /** The node whose connections the side list shows. */
   selectedId: () => string | undefined;
   pickRoot: (id: string) => void;
+  /**
+   * A toolbar search hit while exploring: roots the first of `ids` that can be
+   * explored, or else opens the start list filtered by `label`.
+   */
+  rootFromSearch: (ids: readonly string[], label: string) => void;
   expand: (id: string) => void;
   back: () => void;
   /** Closes the start list opened over a drawing; true when there was one to close. */
@@ -131,6 +136,18 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
     selectedId = id;
     startOpen = false;
     apply(setExplorationRoot(session, context(), id, (candidate) => index.nodes.has(candidate)));
+    refreshChrome();
+  };
+
+  // Ontology: actionTypes.setExplorationRoot (REQ-015)
+  const rootFromSearch = (ids: readonly string[], label: string): void => {
+    const target = ids.find((id) => index.nodes.has(id));
+    if (target) {
+      pickRoot(target);
+      return;
+    }
+    query = label;
+    startOpen = true;
     refreshChrome();
   };
 
@@ -292,6 +309,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
     },
     selectedId: () => selectedId,
     pickRoot,
+    rootFromSearch,
     expand,
     back: () => apply(stepBackExploration(session)),
     closeStart: () => {

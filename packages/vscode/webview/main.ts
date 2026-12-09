@@ -239,6 +239,13 @@ function focusSearchResult(result: SchemaSearchResult): void {
   if (!cy) {
     return;
   }
+  if (explorationController.isExploring()) {
+    explorationController.rootFromSearch(
+      [result.id, result.ownerId].filter((id): id is string => Boolean(id)),
+      result.label,
+    );
+    return;
+  }
 
   cy.elements().unselect();
   if (result.kind === "relation") {

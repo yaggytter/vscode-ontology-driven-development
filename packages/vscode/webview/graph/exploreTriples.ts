@@ -66,6 +66,8 @@ interface Neighbor {
 export interface ExplorationIndex {
   nodes: ReadonlyMap<string, OntologyNode>;
   rows: ReadonlyMap<string, readonly string[]>;
+  /** Vocabulary IRIs folded into each node's rows, so SPARQL can find the card. */
+  rowValueIds: ReadonlyMap<string, readonly string[]>;
   typeChips: ReadonlyMap<string, readonly TypeBadge[]>;
   adjacency: ReadonlyMap<string, readonly Neighbor[]>;
   edges: ReadonlyMap<string, OntologyEdge>;
@@ -77,6 +79,7 @@ export interface ExploredNode {
   kind: NodeKind;
   comment: string;
   rows: readonly string[];
+  rowValueIds: readonly string[];
   typeChips: readonly TypeBadge[];
   isRoot: boolean;
   isExpanded: boolean;
@@ -156,6 +159,7 @@ export function buildExplorationIndex(graph: OntologyGraph, options: Exploration
   const keep = explorableIds(graph, options);
   const nodes = new Map([...keep].map((id) => [id, allNodes.get(id)!]));
   const rows = new Map<string, string[]>();
+  const rowValueIds = new Map<string, string[]>();
   const adjacency = new Map<string, Neighbor[]>();
   const edges = new Map<string, OntologyEdge>();
   const typeChips = new Map<string, TypeBadge[]>();
@@ -194,6 +198,9 @@ export function buildExplorationIndex(graph: OntologyGraph, options: Exploration
     const isValue = target && (edge.target.startsWith(LITERAL_NODE_PREFIX) || isKnownVocabularyIri(edge.target));
     if (isValue) {
       pushTo(rows, edge.source, `${edge.predicateLabel}: ${target.label}`);
+      if (!edge.target.startsWith(LITERAL_NODE_PREFIX)) {
+        pushTo(rowValueIds, edge.source, edge.target);
+      }
     }
   }
 
@@ -226,7 +233,7 @@ export function buildExplorationIndex(graph: OntologyGraph, options: Exploration
     }
   }
 
-  return { nodes, rows, typeChips, adjacency, edges };
+  return { nodes, rows, rowValueIds, typeChips, adjacency, edges };
 }
 
 interface Frontier {
@@ -278,6 +285,7 @@ export function exploreView(index: ExplorationIndex, state: ExplorationState): E
       kind: node.kind,
       comment: node.comment ?? "",
       rows: index.rows.get(id) ?? [],
+      rowValueIds: index.rowValueIds.get(id) ?? [],
       typeChips: index.typeChips.get(id) ?? [],
       isRoot: id === rootId,
       // The root always shows its neighbors; its "+N" groups open on their own.
@@ -310,6 +318,7 @@ export function explorationCandidates(index: ExplorationIndex, query: string, li
       kind: node.kind,
       comment: node.comment ?? "",
       rows: [],
+      rowValueIds: [],
       typeChips: index.typeChips.get(node.id) ?? [],
       isRoot: false,
       isExpanded: false,
