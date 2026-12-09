@@ -9,7 +9,7 @@
 
 Check the **On match:** selector in the SPARQL panel first — if it is set to **No graph effect**, the result is text-only by design.
 
-Otherwise, the most likely reason is that the query matched things the current view doesn't draw. The **Schema** view draws classes; the **Triples** view draws every resource. So a query matching individuals highlights their *class* in the schema view, and the individuals themselves in the triples view. If nothing lights up in the schema view, try switching to **Triples** and running the query again.
+Otherwise, the most likely reason is that the query matched things the current view doesn't draw. The **Schema** view draws classes; the **Triples** view draws every resource. So a query matching individuals highlights their *class* in the schema view, and the individuals themselves in the triples view. If nothing lights up in the schema view, try switching to **Triples** and running the query again. When the Triples view is exploring, it draws only the part you walked to; open **Choose start** to find the matches listed under **SPARQL matches** and start from one of them, or choose **All**.
 
 Note that you do *not* need to return a resource in order to highlight it: a query that projects only literals (labels, prices, names) still highlights the resources carrying those literals. If a query returns rows and still highlights nothing in either view, that's worth an issue report.
 

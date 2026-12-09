@@ -33,12 +33,16 @@ describe("APP_TEMPLATE", () => {
     expect(unused).toEqual([]);
   });
 
-  it("carries the compaction toggle as a labelled checkbox", () => {
-    // A pressed button expressed this weakly and, in the sibling browser
+  it("carries the schema-statements switch as a labelled checkbox", () => {
+    // A pressed button expressed an on/off weakly and, in the sibling browser
     // package, had no styling behind its active state at all.
-    expect(templateIds.has("compact-triples-toggle")).toBe(true);
-    expect(templateIds.has("compact-triples-checkbox")).toBe(true);
-    expect(APP_TEMPLATE).toMatch(/id="compact-triples-checkbox" type="checkbox"/);
+    expect(APP_TEMPLATE).toMatch(/id="schema-statements-checkbox" type="checkbox"/);
+  });
+
+  it("offers Explore and All as a group of two buttons", () => {
+    expect(APP_TEMPLATE).toMatch(/id="triples-mode-toggle" class="view-toggle" role="group"/);
+    expect(templateIds.has("triples-explore-btn")).toBe(true);
+    expect(templateIds.has("triples-all-btn")).toBe(true);
   });
 
   it("interpolates nothing, so untrusted ontology content cannot reach it", () => {

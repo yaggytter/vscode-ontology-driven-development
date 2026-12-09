@@ -189,12 +189,12 @@ summary:focus-visible {
   box-shadow: 0 0 0 1px var(--ov-focus);
 }
 
-/* Triples-view compaction toggle. A checkbox rather than a pressed button:
-   the Schema/Triples pair is a mutually exclusive selection, while compaction
-   is an independent on/off, and a checkbox states its value structurally
+/* On/off switch in the toolbar (the triples exploration's schema statements).
+   A checkbox rather than a pressed button: the Schema/Triples pair is a
+   mutually exclusive selection, while this is an independent on/off, and a checkbox states its value structurally
    instead of relying on a fill colour. Sized to match .toolbar-btn so it does
    not look bolted onto the toolbar. */
-.compact-toggle {
+.check-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -211,15 +211,15 @@ summary:focus-visible {
   user-select: none;
 }
 
-.compact-toggle[hidden] {
+.check-toggle[hidden] {
   display: none;
 }
 
-.compact-toggle:hover {
+.check-toggle:hover {
   background: var(--vscode-button-secondaryHoverBackground, var(--vscode-list-hoverBackground));
 }
 
-.compact-toggle input {
+.check-toggle input {
   width: 14px;
   height: 14px;
   margin: 0;
@@ -230,14 +230,14 @@ summary:focus-visible {
 /* Focus lands on the input, so raise the ring to the whole chip. Scoped to
    :focus-visible so a mouse click does not leave a ring behind that reads as
    "still enabled" on an unchecked control. */
-.compact-toggle:has(input:focus-visible) {
+.check-toggle:has(input:focus-visible) {
   outline: 1px solid var(--ov-focus);
   outline-offset: 1px;
 }
 
 /* The checked state also shifts the chip, so the setting reads from across the
    toolbar rather than only from the 14px box. */
-.compact-toggle:has(input:checked) {
+.check-toggle:has(input:checked) {
   border-color: var(--ov-focus);
   color: var(--vscode-textLink-foreground, #4daafc);
 }
@@ -1568,4 +1568,160 @@ summary:focus-visible {
 .action-section-list {
   margin: 0;
   padding-left: 16px;
+}
+
+/* Triples view exploration (REQ-015). */
+.exploration-start {
+  position: absolute;
+  inset: 16px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--ov-border);
+  border-radius: var(--ov-radius-sm);
+  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--vscode-widget-shadow, #000) 40%, transparent);
+}
+
+.exploration-start[hidden],
+.inspector-exploration[hidden] {
+  display: none;
+}
+
+.exploration-title {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.exploration-filter {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--vscode-input-border, var(--ov-border));
+  border-radius: var(--ov-radius-sm);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+}
+
+.exploration-filter:focus-visible,
+.exploration-item:focus-visible,
+.exploration-chip:focus-visible {
+  outline: 1px solid var(--ov-focus);
+  outline-offset: 1px;
+}
+
+.exploration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exploration-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ov-radius-sm);
+  color: var(--vscode-foreground);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exploration-item:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.exploration-item-label {
+  overflow-wrap: anywhere;
+}
+
+.exploration-item-meta {
+  flex: none;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
+.exploration-actions,
+.exploration-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.exploration-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--ov-border);
+  border-radius: 999px;
+  color: var(--vscode-textLink-foreground, #4daafc);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* While exploring, the inspector shows the selected node's connections only. */
+[data-inspector-content="exploration"] #overview-card,
+[data-inspector-content="exploration"] #inspector-selection,
+[data-inspector-content="exploration"] #inspector-unattached,
+[data-inspector-content="exploration"] #inspector-legend {
+  display: none;
+}
+
+/* Predicate names keep their case: panel-heading upper-cases, which turned
+   hasStop into HASSTOP. */
+.exploration-predicate {
+  margin: 12px 0 4px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.exploration-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.exploration-row .exploration-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.exploration-expand {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--ov-border);
+  border-radius: var(--ov-radius-sm);
+  color: var(--vscode-textLink-foreground, #4daafc);
+  background: transparent;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.exploration-expand:focus-visible,
+.exploration-more:focus-visible {
+  outline: 1px solid var(--ov-focus);
+  outline-offset: 1px;
+}
+
+.exploration-more {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.exploration-chip-static {
+  color: var(--vscode-descriptionForeground);
+  cursor: default;
+}
+
+.exploration-title:focus-visible {
+  outline: 1px solid var(--ov-focus);
+  outline-offset: 2px;
 }

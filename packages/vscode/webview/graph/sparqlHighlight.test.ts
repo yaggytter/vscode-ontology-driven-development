@@ -16,6 +16,18 @@ describe("resolveHighlightNodeIds", () => {
     expect(resolved).toEqual(new Set(["http://ex/alice"]));
   });
 
+  it("REQ-015 runSparqlQuery: lights up the cards whose rows carry a matched value", () => {
+    // Exploration: xsd:string is folded into rows, not drawn as a node.
+    const nodeIds = new Set(["http://ex/name", "http://ex/other"]);
+    const resolved = resolveHighlightNodeIds(
+      ["http://www.w3.org/2001/XMLSchema#string"],
+      {},
+      nodeIds,
+      new Map([["http://www.w3.org/2001/XMLSchema#string", ["http://ex/name"]]]),
+    );
+    expect(resolved).toEqual(new Set(["http://ex/name"]));
+  });
+
   it("falls back to a resource's type when the view has no node for it", () => {
     // Schema view: only classes are drawn.
     const nodeIds = new Set(["http://ex/Person"]);
