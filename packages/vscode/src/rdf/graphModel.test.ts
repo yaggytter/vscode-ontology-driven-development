@@ -23,6 +23,20 @@ describe("buildGraphModel", () => {
     expect(byId.get("http://ex.org/alice")?.kind).toBe("individual");
   });
 
+  it("records each node's rdf:type IRIs without drawing them as edges", async () => {
+    const graph = await graphFor(`
+      @prefix ex: <http://ex.org/> .
+      @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+      ex:Person a rdfs:Class .
+      ex:alice a ex:Person, ex:Employee .
+      ex:bob ex:knows ex:alice .
+    `);
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    expect(byId.get("http://ex.org/alice")?.types).toEqual(["http://ex.org/Person", "http://ex.org/Employee"]);
+    expect(byId.get("http://ex.org/bob")?.types).toBeUndefined();
+    expect(graph.edges.some((e) => e.predicate.endsWith("#type"))).toBe(false);
+  });
+
   it("folds rdfs:label and rdfs:comment into the node instead of an edge", async () => {
     const graph = await graphFor(`
       @prefix ex: <http://ex.org/> .

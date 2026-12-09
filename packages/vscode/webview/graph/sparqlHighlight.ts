@@ -32,17 +32,27 @@ export interface SparqlMatchIds {
  * The fallback is deliberately *per resource* rather than global: pulling a
  * class in when the instance itself is on screen would highlight more than the
  * query actually matched.
+ *
+ * In the triples exploration, a vocabulary IRI (xsd:string) is a row on its
+ * subject's card, not a node: `rowValueOwners` maps it to those cards.
  */
+// Ontology: actionTypes.runSparqlQuery (REQ-031, REQ-015)
 export function resolveHighlightNodeIds(
   matchedIris: readonly string[],
   typeFallback: SparqlTypeFallback,
   nodeIds: ReadonlySet<string>,
+  rowValueOwners: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Set<string> {
   const resolved = new Set<string>();
   for (const iri of matchedIris) {
     if (nodeIds.has(iri)) {
       resolved.add(iri);
       continue;
+    }
+    for (const owner of rowValueOwners.get(iri) ?? []) {
+      if (nodeIds.has(owner)) {
+        resolved.add(owner);
+      }
     }
     for (const type of typeFallback[iri] ?? []) {
       if (nodeIds.has(type)) {
@@ -119,7 +129,13 @@ export function applySparqlGraphEffect(
   }
 
   const nodeIds = cy.nodes().map((n) => n.id());
-  const matchIds = resolveHighlightNodeIds(effect.matchedIris, effect.typeFallback, new Set(nodeIds));
+  const rowValueOwners = new Map<string, string[]>();
+  cy.nodes().forEach((n) => {
+    for (const value of (n.data("rowValueIds") as string[] | undefined) ?? []) {
+      rowValueOwners.set(value, [...(rowValueOwners.get(value) ?? []), n.id()]);
+    }
+  });
+  const matchIds = resolveHighlightNodeIds(effect.matchedIris, effect.typeFallback, new Set(nodeIds), rowValueOwners);
 
   if (mode === "filter") {
     setSparqlFilter(matchIds);

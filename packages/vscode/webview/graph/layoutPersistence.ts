@@ -1,7 +1,7 @@
 import type { DocumentLayout, NodePosition } from "../../src/preview/layoutStore";
-import type { ViewMode } from "../../src/shared/messages";
+import type { LayoutNamespace } from "../../src/shared/messages";
 
-export function savedLayoutKey(mode: ViewMode, nodeId: string): string {
+export function savedLayoutKey(mode: LayoutNamespace, nodeId: string): string {
   return `${mode}:${nodeId}`;
 }
 
@@ -11,7 +11,7 @@ export function viewportBecameRenderable(wasZeroSize: boolean, width: number, he
 
 export function restorationPlan(
   nodeIds: readonly string[],
-  mode: ViewMode,
+  mode: LayoutNamespace,
   layout: DocumentLayout,
 ): { positions: Map<string, NodePosition>; needsAutomaticLayout: boolean } {
   const positions = new Map<string, NodePosition>();
@@ -25,7 +25,7 @@ export function restorationPlan(
 }
 
 export function collectViewPositions(
-  mode: ViewMode,
+  mode: LayoutNamespace,
   nodes: readonly { id: string; position: NodePosition }[],
 ): DocumentLayout {
   return Object.fromEntries(nodes.map((node) => [savedLayoutKey(mode, node.id), { ...node.position }]));

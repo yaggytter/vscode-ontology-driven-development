@@ -27,7 +27,7 @@ export function tripleStyle(): cytoscape.StylesheetStyle[] {
       selector: "node",
       style: {
         // `tripleLabel` is the plain label plus any facts folded onto this
-        // node by graph/compactTriples.ts. `label` stays the bare name so the
+        // node by the exploration (graph/explorationElements.ts). `label` stays the bare name so the
         // search filter in graph/focus.ts keeps matching on it.
         label: "data(tripleLabel)",
         "text-valign": "center",
@@ -61,6 +61,28 @@ export function tripleStyle(): cytoscape.StylesheetStyle[] {
       selector: "node.editable",
       style: { "border-style": "dashed", "border-width": 2 },
     },
+    // Exploration (REQ-015): the root stands out, a collapsed "+N" group
+    // reads as a placeholder rather than an element of the document.
+    {
+      selector: "node.root",
+      style: { "border-width": 3, "border-color": cssVar("--vscode-focusBorder", "#007fd4") },
+    },
+    {
+      selector: "node.group",
+      style: {
+        "background-color": editorBackground,
+        color: cssVar("--vscode-textLink-foreground", "#4daafc"),
+        "border-style": "dashed",
+        "border-width": 1,
+        "border-color": cssVar("--vscode-textLink-foreground", "#4daafc"),
+        "text-halign": "center",
+        "text-valign": "center",
+      },
+    },
+    {
+      selector: "node",
+      style: { "text-justification": "left" },
+    },
     {
       selector: "edge",
       style: {
@@ -76,6 +98,10 @@ export function tripleStyle(): cytoscape.StylesheetStyle[] {
         "target-arrow-shape": "triangle",
         "curve-style": "bezier",
       },
+    },
+    {
+      selector: "edge.group-edge",
+      style: { "line-style": "dashed" },
     },
     ...overlayStyles(),
   ];

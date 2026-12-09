@@ -31,9 +31,15 @@ export const APP_TEMPLATE = `
       </div>
       <button id="add-class-btn" type="button" class="toolbar-btn toolbar-btn-primary" hidden></button>
       <button id="connect-btn" type="button" class="toolbar-btn" hidden></button>
-      <label id="compact-triples-toggle" class="compact-toggle" hidden>
-        <input id="compact-triples-checkbox" type="checkbox" checked />
-        <span id="compact-triples-label"></span>
+      <div id="triples-mode-toggle" class="view-toggle" role="group" hidden>
+        <button id="triples-explore-btn" type="button" class="view-toggle-btn"></button>
+        <button id="triples-all-btn" type="button" class="view-toggle-btn"></button>
+      </div>
+      <button id="exploration-back-btn" type="button" class="toolbar-btn" hidden></button>
+      <button id="exploration-start-btn" type="button" class="toolbar-btn" hidden></button>
+      <label id="schema-statements-toggle" class="check-toggle" hidden>
+        <input id="schema-statements-checkbox" type="checkbox" />
+        <span id="schema-statements-label"></span>
       </label>
       <button id="actions-toggle-btn" type="button" class="toolbar-btn" aria-pressed="false" hidden></button>
       <button id="sparql-toggle-btn" type="button" class="toolbar-btn" aria-pressed="false"></button>
@@ -50,6 +56,7 @@ export const APP_TEMPLATE = `
     <div id="stage">
       <div id="cy"></div>
       <div id="empty" class="empty" hidden></div>
+      <div id="exploration-start" class="exploration-start" hidden></div>
       <div id="canvas-summary" class="canvas-summary" hidden>
         <strong id="canvas-title" class="canvas-title"></strong>
         <span id="canvas-meta" class="canvas-meta"></span>
@@ -75,11 +82,12 @@ export const APP_TEMPLATE = `
         </div>
         <button id="inspector-close-btn" type="button" class="icon-btn inspector-close-btn">×</button>
       </div>
-      <section class="overview-card">
+      <section id="overview-card" class="overview-card">
         <h3 id="overview-heading"></h3>
         <div id="inspector-stats"></div>
       </section>
       <div id="inspector-selection"></div>
+      <div id="inspector-exploration" class="inspector-exploration" hidden></div>
       <div id="inspector-unattached"></div>
       <div id="inspector-legend"></div>
     </aside>
