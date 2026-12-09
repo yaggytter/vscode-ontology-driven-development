@@ -49,6 +49,7 @@ export interface SparqlController {
  * main.ts genuinely participates in: chrome setup, an incoming reply, and a
  * graph rebuild.
  */
+// Ontology: actionTypes.runSparqlQuery (REQ-031, REQ-015)
 export function createSparqlController(deps: SparqlControllerDeps): SparqlController {
   let panel: SparqlPanel | undefined;
   /** requestId of the in-flight query, so a stale reply can be ignored. */

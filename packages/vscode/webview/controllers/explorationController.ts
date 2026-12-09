@@ -11,6 +11,7 @@ import {
 import {
   emptySession,
   expandNode,
+  GROUP_ID_PREFIX,
   setExplorationRoot,
   stepBackExploration,
   type ExplorationOutcome,
@@ -62,6 +63,8 @@ export interface ExplorationController {
   explorableCount: () => number;
   view: () => ExploredView;
   select: (id: string | undefined) => void;
+  /** The node whose connections the side list shows. */
+  selectedId: () => string | undefined;
   pickRoot: (id: string) => void;
   expand: (id: string) => void;
   back: () => void;
@@ -123,9 +126,24 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
   };
 
   const expand = (id: string): void => {
+    // A node with nothing behind it has nothing to add: skip, so clicking it
+    // to read its connections leaves no empty step for Back.
+    const node = currentView.nodes.find((n) => n.id === id);
+    if (node && node.hiddenNeighborCount === 0) {
+      return;
+    }
     const drawn = (candidate: string): boolean =>
       currentView.nodes.some((n) => n.id === candidate) || currentView.groups.some((g) => g.id === candidate);
     apply(expandNode(session, context(), id, drawn));
+  };
+
+  /** Expanding from the connections list also selects the node, so its list follows. */
+  const expandFromList = (id: string): void => {
+    if (!id.startsWith(GROUP_ID_PREFIX)) {
+      selectedId = id;
+    }
+    expand(id);
+    renderSide();
   };
 
   const renderStart = (): void => {
@@ -160,11 +178,17 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
       return;
     }
     const node = currentView.nodes.find((n) => n.id === selectedId);
-    renderConnections(el.connections, strings, node, node ? neighborGroups(index, node.id) : [], {
-      onPickRoot: pickRoot,
-      onExpand: expand,
-      onRevealInSource: deps.onRevealInSource,
-    });
+    renderConnections(
+      el.connections,
+      strings,
+      node,
+      node ? neighborGroups(index, node.id) : [],
+      { onPickRoot: pickRoot, onExpand: expandFromList, onRevealInSource: deps.onRevealInSource },
+      {
+        neighbor: (id) => currentView.nodes.find((n) => n.id === id),
+        collapsedCount: (id) => currentView.groups.find((g) => g.id === id)?.count ?? 0,
+      },
+    );
   };
 
   function refreshChrome(): void {
@@ -194,6 +218,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
     }
   }
 
+  // Ontology: actionTypes.changeDiagramView (REQ-010, REQ-015)
   const setMode = (mode: TriplesMode): void => {
     if (mode === triplesMode) {
       return;
@@ -212,6 +237,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
     startOpen = !startOpen;
     refreshChrome();
   });
+  // Ontology: actionTypes.changeDiagramView (REQ-010, REQ-015)
   el.schemaCheckbox.addEventListener("change", () => {
     showSchemaStatements = el.schemaCheckbox.checked;
     reindex();
@@ -248,6 +274,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
         renderSide();
       }
     },
+    selectedId: () => selectedId,
     pickRoot,
     expand,
     back: () => apply(stepBackExploration(session)),

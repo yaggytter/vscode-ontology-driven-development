@@ -148,6 +148,7 @@ export interface UiStrings {
   explorationOutgoingLabel: string;
   explorationIncomingLabel: string;
   explorationGroupLabel: string;
+  explorationShowMoreLabel: string;
   explorationStatus: string;
   /** Template with `{0}` for the node count; suggests the schema view for large graphs. */
   triplesLargeGraphBanner: string;

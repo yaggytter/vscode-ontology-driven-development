@@ -77,7 +77,7 @@ describe("exploreView", () => {
     );
     const view = exploreView(index, state({ rootId: `${EX}alice` }));
     expect(view.nodes.map((n) => n.id).sort()).toEqual([`${EX}alice`, `${EX}bob`]);
-    expect(view.nodes.find((n) => n.id === `${EX}alice`)?.typeChips).toEqual([{ id: `${EX}Person`, label: "Person" }]);
+    expect(view.nodes.find((n) => n.id === `${EX}alice`)?.typeChips).toEqual([{ id: `${EX}Person`, label: "Person", explorable: true }]);
   });
 
   it("draws a class's instances when the class is the root", async () => {
@@ -151,6 +151,28 @@ describe("exploreView", () => {
     expect(view.nodes.find((n) => n.id === `${EX}a`)?.rows).toEqual(["full name: Alice"]);
   });
 
+  it("does not repeat a group when the root is also listed as expanded", async () => {
+    const many = Array.from({ length: GROUP_THRESHOLD + 1 }, (_, i) => `ex:hub ex:has ex:item${i} .`).join("\n");
+    const index = buildExplorationIndex(await graphFor(many), ALL_OPTIONS);
+    const view = exploreView(index, state({ rootId: `${EX}hub`, expandedIds: [`${EX}hub`] }));
+    expect(view.groups).toHaveLength(1);
+  });
+
+  it("shows types the document does not declare as chips that cannot be explored", async () => {
+    const index = buildExplorationIndex(
+      await graphFor(`
+        @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+        ex:a a skos:Concept, ex:Undeclared ; ex:knows ex:b .
+      `),
+      ALL_OPTIONS,
+    );
+    const view = exploreView(index, state({ rootId: `${EX}a` }));
+    expect(view.nodes.find((n) => n.id === `${EX}a`)?.typeChips).toEqual([
+      { id: "http://www.w3.org/2004/02/skos/core#Concept", label: "skos:Concept", explorable: false },
+      { id: `${EX}Undeclared`, label: "Undeclared", explorable: false },
+    ]);
+  });
+
   it("names a group by owner, direction and predicate", () => {
     expect(groupId("a", "out", "p")).toBe("group:out|p|a");
   });
@@ -197,8 +219,13 @@ describe("neighborGroups", () => {
       ALL_OPTIONS,
     );
     expect(neighborGroups(index, `${EX}a`)).toEqual([
-      { direction: "out", predicateLabel: "knows", items: [{ id: `${EX}b`, label: "b" }, { id: `${EX}c`, label: "c" }] },
-      { direction: "in", predicateLabel: "likes", items: [{ id: `${EX}d`, label: "d" }] },
+      {
+        direction: "out",
+        predicateLabel: "knows",
+        groupId: groupId(`${EX}a`, "out", `${EX}knows`),
+        items: [{ id: `${EX}b`, label: "b" }, { id: `${EX}c`, label: "c" }],
+      },
+      { direction: "in", predicateLabel: "likes", groupId: groupId(`${EX}a`, "in", `${EX}likes`), items: [{ id: `${EX}d`, label: "d" }] },
     ]);
   });
 });

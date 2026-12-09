@@ -313,6 +313,13 @@ const explorationController = createExplorationController({
   onExplorationChange: () => {
     if (cy && lastRenderedMode === "triples") {
       applyExplorationGraph(false);
+      // Keep the canvas selection on the node the side list shows, so Enter
+      // expands it even after a root was picked from a list.
+      cy.elements().unselect();
+      const selected = explorationController.selectedId();
+      if (selected) {
+        cy.getElementById(selected).select();
+      }
       updateCanvasSummary("triples");
       sparqlController.reapply();
     }
@@ -1204,26 +1211,25 @@ connectBtn.addEventListener("click", () => {
   updateConnectUi();
 });
 
-/** True when a key press belongs to a text field or a control, not to the diagram. */
+/** True when a key press belongs to a text field, not to the diagram. */
 function isTypingTarget(target: EventTarget | null): boolean {
   return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement ||
-    target instanceof HTMLButtonElement
+    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
   );
 }
 
 /**
  * Keyboard for the exploration (NFR-003): Enter expands the selected node,
- * Backspace or Alt+Left goes back. Picking roots works from the start list and
+ * Backspace or Alt+Left goes back, also while a list button has focus. Picking
+ * roots and expanding neighbors and "+N" groups work from the start list and
  * the connections list, which are ordinary buttons.
  */
 function handleExplorationKey(e: KeyboardEvent): boolean {
   if (!explorationController.isExploring() || isTypingTarget(e.target)) {
     return false;
   }
-  if (e.key === "Enter") {
+  // Enter on a button is that button's own click.
+  if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
     const selected = cy?.nodes(":selected").first();
     if (selected && selected.nonempty()) {
       explorationController.expand(selected.id());

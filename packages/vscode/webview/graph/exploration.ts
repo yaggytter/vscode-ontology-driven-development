@@ -97,7 +97,9 @@ export function expandNode(
   const { current } = session;
   const isGroup = nodeId.startsWith(GROUP_ID_PREFIX);
   const already = isGroup ? current.revealedGroupIds : current.expandedIds;
-  if (already.includes(nodeId)) {
+  // The root always shows its neighbors; expanding it again would only add a
+  // step that Back undoes without changing anything.
+  if (already.includes(nodeId) || nodeId === current.rootId) {
     return { ok: true, session };
   }
   const next: ExplorationState = isGroup

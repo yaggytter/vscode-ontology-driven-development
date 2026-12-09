@@ -50,6 +50,11 @@ export interface TypeChip {
   label: string;
 }
 
+/** A type on a card. Only a type the exploration can draw can become the root. */
+export interface TypeBadge extends TypeChip {
+  explorable: boolean;
+}
+
 interface Neighbor {
   id: string;
   edgeId: string;
@@ -61,7 +66,7 @@ interface Neighbor {
 export interface ExplorationIndex {
   nodes: ReadonlyMap<string, OntologyNode>;
   rows: ReadonlyMap<string, readonly string[]>;
-  typeChips: ReadonlyMap<string, readonly TypeChip[]>;
+  typeChips: ReadonlyMap<string, readonly TypeBadge[]>;
   adjacency: ReadonlyMap<string, readonly Neighbor[]>;
   edges: ReadonlyMap<string, OntologyEdge>;
 }
@@ -72,7 +77,7 @@ export interface ExploredNode {
   kind: NodeKind;
   comment: string;
   rows: readonly string[];
-  typeChips: readonly TypeChip[];
+  typeChips: readonly TypeBadge[];
   isRoot: boolean;
   isExpanded: boolean;
   /** Neighbors not drawn yet, so the card can say there is more behind it. */
@@ -97,11 +102,18 @@ export interface ExploredView {
 export interface NeighborGroup {
   direction: Direction;
   predicateLabel: string;
+  /** The id a collapsed "+N" group of these neighbors has; see groupId(). */
+  groupId: string;
   items: TypeChip[];
 }
 
 export function groupId(ownerId: string, direction: Direction, predicate: string): string {
   return `${GROUP_ID_PREFIX}${direction}|${predicate}|${ownerId}`;
+}
+
+function iriTail(iri: string): string {
+  const cut = Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/"));
+  return cut >= 0 && cut < iri.length - 1 ? iri.slice(cut + 1) : iri;
 }
 
 function isDocumentClassIri(iri: string): boolean {
@@ -146,7 +158,7 @@ export function buildExplorationIndex(graph: OntologyGraph, options: Exploration
   const rows = new Map<string, string[]>();
   const adjacency = new Map<string, Neighbor[]>();
   const edges = new Map<string, OntologyEdge>();
-  const typeChips = new Map<string, TypeChip[]>();
+  const typeChips = new Map<string, TypeBadge[]>();
 
   // A property declared in the document reads better by its rdfs:label
   // ("booking ID") than by its IRI's tail ("Booking.bookingId").
@@ -188,10 +200,17 @@ export function buildExplorationIndex(graph: OntologyGraph, options: Exploration
   const typeLabel = lookupKnownTerm(RDF_TYPE)?.label ?? "rdf:type";
   for (const node of nodes.values()) {
     for (const type of node.types ?? []) {
-      if (!nodes.has(type) || type === node.id) {
+      if (type === node.id) {
         continue;
       }
-      pushTo(typeChips, node.id, { id: type, label: nodes.get(type)!.label });
+      // A type the document never declares (skos:Concept, or a class defined
+      // elsewhere) still says what the node is, but it cannot become the root.
+      if (!nodes.has(type)) {
+        const label = allNodes.get(type)?.label ?? lookupKnownTerm(type)?.label ?? iriTail(type);
+        pushTo(typeChips, node.id, { id: type, label, explorable: false });
+        continue;
+      }
+      pushTo(typeChips, node.id, { id: type, label: nodes.get(type)!.label, explorable: true });
       // Only the class side lists the instance: expanding an instance must not
       // pull its class in (the chip stands for it), but a class as root shows
       // its instances.
@@ -219,7 +238,7 @@ function grow(index: ExplorationIndex, state: ExplorationState, rootId: string):
   const drawn = new Set([rootId]);
   const groups: ExploredGroup[] = [];
   const revealed = new Set(state.revealedGroupIds);
-  for (const ownerId of [rootId, ...state.expandedIds]) {
+  for (const ownerId of new Set([rootId, ...state.expandedIds])) {
     if (!drawn.has(ownerId)) {
       continue;
     }
@@ -307,7 +326,12 @@ export function neighborGroups(index: ExplorationIndex, nodeId: string): Neighbo
     const key = `${neighbor.direction}|${neighbor.predicate}`;
     let group = groups.get(key);
     if (!group) {
-      group = { direction: neighbor.direction, predicateLabel: neighbor.predicateLabel, items: [] };
+      group = {
+        direction: neighbor.direction,
+        predicateLabel: neighbor.predicateLabel,
+        groupId: groupId(nodeId, neighbor.direction, neighbor.predicate),
+        items: [],
+      };
       groups.set(key, group);
     }
     if (!group.items.some((item) => item.id === neighbor.id)) {

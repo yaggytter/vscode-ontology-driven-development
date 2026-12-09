@@ -28,7 +28,7 @@ describe("explorationCardLabel", () => {
   it("shows the name, type chips, a few rows and the hidden neighbor count", () => {
     const rows = Array.from({ length: MAX_CARD_ROWS + 2 }, (_, i) => `p${i}: v`);
     const label = explorationCardLabel(
-      node({ id: "a", label: "Alice", typeChips: [{ id: "P", label: "Person" }], rows, hiddenNeighborCount: 3 }),
+      node({ id: "a", label: "Alice", typeChips: [{ id: "P", label: "Person", explorable: true }], rows, hiddenNeighborCount: 3 }),
     );
     expect(label.split("\n")).toEqual(["Alice", "«Person»", ...rows.slice(0, MAX_CARD_ROWS), "… +2", "(+3)"]);
   });

@@ -1,7 +1,5 @@
 import type cytoscape from "cytoscape";
 
-/** Layout defaults tuned for card-shaped nodes and readable edge labels. */
-// Ontology: actionTypes.changeDiagramView (REQ-010)
 /** Half of a node's larger side: how far its card reaches from its center. */
 function reach(node: cytoscape.NodeSingular): number {
   return Math.max(node.width(), node.height()) / 2;
@@ -18,6 +16,8 @@ export function cardEdgeLength(edge: cytoscape.EdgeSingular): number {
 
 const CARD_EDGE_GAP = 90;
 
+/** Layout defaults tuned for card-shaped nodes and readable edge labels. */
+// Ontology: actionTypes.changeDiagramView (REQ-010)
 export function graphLayoutOptions(
   name: "fcose" | "dagre",
   animate = false,

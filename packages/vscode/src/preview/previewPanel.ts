@@ -157,6 +157,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     explorationOutgoingLabel: vscode.l10n.t("Points to"),
     explorationIncomingLabel: vscode.l10n.t("Pointed at by"),
     explorationGroupLabel: vscode.l10n.t("+{0} more: {1}"),
+    explorationShowMoreLabel: vscode.l10n.t("Show {0} more"),
     explorationStatus: vscode.l10n.t("{0} of {1} elements"),
     triplesLargeGraphBanner: vscode.l10n.t(
       "This document draws {0} nodes as raw triples. The Schema view shows the same ontology as classes and relations.",

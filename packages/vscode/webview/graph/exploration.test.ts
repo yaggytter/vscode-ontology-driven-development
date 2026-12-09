@@ -91,6 +91,12 @@ describe("expandNode", () => {
     expect(expandNode(rooted("a"), EXPLORING, "z", nothing)).toEqual({ ok: false, reason: "notDrawn" });
   });
 
+  it("leaves the session alone when the node is the root, which is always expanded", () => {
+    const session = rooted("a");
+    const outcome = expandNode(session, EXPLORING, "a", anything);
+    expect(outcome.ok && outcome.session).toBe(session);
+  });
+
   it("leaves the session alone when the node is already expanded", () => {
     const once = expandNode(rooted("a"), EXPLORING, "b", anything);
     if (!once.ok) {

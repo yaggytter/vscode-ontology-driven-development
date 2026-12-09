@@ -1682,3 +1682,41 @@ summary:focus-visible {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.exploration-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.exploration-row .exploration-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.exploration-expand {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--ov-border);
+  border-radius: var(--ov-radius-sm);
+  color: var(--vscode-textLink-foreground, #4daafc);
+  background: transparent;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.exploration-expand:focus-visible,
+.exploration-more:focus-visible {
+  outline: 1px solid var(--ov-focus);
+  outline-offset: 1px;
+}
+
+.exploration-more {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.exploration-chip-static {
+  color: var(--vscode-descriptionForeground);
+  cursor: default;
+}

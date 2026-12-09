@@ -85,6 +85,14 @@ export function renderExplorationStart(
   lists.appendChild(list);
 }
 
+/** What the drawing shows of the selected node's neighbors. */
+export interface DrawnState {
+  /** A drawn neighbor's state, or undefined when it is not drawn. */
+  neighbor: (id: string) => { hiddenNeighborCount: number; isExpanded: boolean } | undefined;
+  /** Members of a collapsed "+N" group not drawn yet; 0 when the group is not collapsed. */
+  collapsedCount: (groupId: string) => number;
+}
+
 export interface ConnectionsCallbacks {
   onPickRoot: (id: string) => void;
   onExpand: (id: string) => void;
@@ -98,6 +106,7 @@ export function renderConnections(
   node: ExploredNode | undefined,
   groups: readonly NeighborGroup[],
   callbacks: ConnectionsCallbacks,
+  drawn: DrawnState,
 ): void {
   clear(container);
   if (!node) {
@@ -144,12 +153,14 @@ export function renderConnections(
     const chips = h("div", { className: "exploration-chips" });
     node.typeChips.forEach((chip) =>
       chips.appendChild(
-        h("button", {
-          className: "exploration-chip",
-          attrs: { type: "button", title: chip.id },
-          text: chip.label,
-          onClick: () => callbacks.onPickRoot(chip.id),
-        }),
+        chip.explorable
+          ? h("button", {
+              className: "exploration-chip",
+              attrs: { type: "button", title: chip.id },
+              text: chip.label,
+              onClick: () => callbacks.onPickRoot(chip.id),
+            })
+          : h("span", { className: "exploration-chip exploration-chip-static", attrs: { title: chip.id }, text: chip.label }),
       ),
     );
     container.appendChild(chips);
@@ -171,7 +182,40 @@ export function renderConnections(
       }),
     );
     const list = h("div", { className: "exploration-list", attrs: { role: "list" } });
-    group.items.forEach((item) => list.appendChild(rootButton(item, undefined, callbacks.onPickRoot)));
+    group.items.forEach((item) => list.appendChild(connectionRow(item, strings, callbacks, drawn)));
+    const collapsed = drawn.collapsedCount(group.groupId);
+    if (collapsed > 0) {
+      list.appendChild(
+        h("button", {
+          className: "toolbar-btn exploration-more",
+          attrs: { type: "button" },
+          text: strings.explorationShowMoreLabel.replace("{0}", String(collapsed)),
+          onClick: () => callbacks.onExpand(group.groupId),
+        }),
+      );
+    }
     container.appendChild(list);
   }
+}
+
+/**
+ * One neighbor: its name makes it the root, and when it is drawn with more
+ * behind it, a second button expands it in place — the keyboard's way to
+ * grow the drawing (NFR-003), since the canvas cannot take focus.
+ */
+function connectionRow(item: TypeChip, strings: UiStrings, callbacks: ConnectionsCallbacks, drawn: DrawnState): HTMLElement {
+  const state = drawn.neighbor(item.id);
+  const row = h("div", { className: "exploration-row", attrs: { role: "listitem" } });
+  row.appendChild(rootButton(item, undefined, callbacks.onPickRoot));
+  if (state && !state.isExpanded && state.hiddenNeighborCount > 0) {
+    row.appendChild(
+      h("button", {
+        className: "exploration-expand",
+        attrs: { type: "button", "aria-label": `${item.label}: ${strings.explorationExpandLabel.replace("{0}", String(state.hiddenNeighborCount))}` },
+        text: strings.explorationExpandLabel.replace("{0}", String(state.hiddenNeighborCount)),
+        onClick: () => callbacks.onExpand(item.id),
+      }),
+    );
+  }
+  return row;
 }
