@@ -91,6 +91,7 @@ objectTypes:
       showSchemaStatements: { type: boolean, description: 探索で rdfs:domain、rdfs:range、rdfs:subClassOf、rdfs:subPropertyOf の辺を描くか。初期は false。 }
       explorationRootIri: { type: string, description: 探索の起点。なければ起点の候補を一覧で出す。 }
       expandedNodeCount: { type: integer, description: 探索で広げたノードの数。起点を変えると 0 に戻る。 }
+      revealedGroupCount: { type: integer, description: 探索で開いた「+N 件」のまとまりの数。起点を変えると 0 に戻る。 }
 
   DiagramLayout:
     displayName: 図のレイアウト
@@ -252,7 +253,7 @@ actionTypes:
 
   setExplorationRoot:
     displayName: 探索の起点を決める
-    description: トリプルビューの探索の起点を決め、起点と、それに辺1本でつながる要素だけを描く。起点にできるのは、図で選んだ要素、検索で見つけた要素、SPARQL の結果の要素、隣接の一覧の行、型の札が指すクラス。広げたノードは空に戻る。リテラルはカードの行に、rdf:type は型の札に書く。
+    description: トリプルビューの探索の起点を決め、起点と、それに辺1本でつながる要素だけを描く。起点にできるのは、図で選んだ要素、検索で見つけた要素、SPARQL の結果の要素、隣接の一覧の行、型の札が指すクラス。広げたノードと開いたまとまりは空に戻る。リテラルはカードの行に、rdf:type は型の札に書く。
     requirements: [REQ-015, NFR-003]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
@@ -261,27 +262,32 @@ actionTypes:
       - op: modifyObject
         objectType: DiagramPreview
         object: preview
-        set: { explorationRootIri: $rootIri, expandedNodeCount: 0 }
+        set: { explorationRootIri: $rootIri, expandedNodeCount: 0, revealedGroupCount: 0 }
     validations:
       - description: トリプルビューの探索の表示であること。
         requirements: [REQ-015]
         expr: "preview.view == 'triples' && preview.triplesMode == 'explore'"
-      - description: 起点が、探索で描ける要素（リテラルでなく、文書のトリプルに現れる IRI か空白ノード）であること。
+      - description: 起点が、探索で描ける要素であること。リテラルと、文書の中でほかを指さない標準語彙の IRI（xsd:string など）は描けない。Object Ontology では、例のオブジェクトとそのクラスだけが描ける。
         requirements: [REQ-015]
         expr: "isExplorable(preview.document, rootIri)"
     sideEffects:
       - 前の状態を「戻る」の履歴に積む。
+      - 描いたノードの位置を、文書とビューごとに保存する。
 
   expandNode:
     displayName: ノードを広げる
-    description: 探索で描いているノードに辺1本でつながる要素を足す。描いてあるノードは動かさず、足したノードだけを配置する。同じ述語・同じ向きの辺が多いときは「+N 件」にまとめ、それを押すと広げる。
+    description: 探索で描いているノードに辺1本でつながる要素を足す。描いてあるノードは動かさず、足したノードだけを配置する。同じ述語・同じ向きの辺が多いときは「+N 件」にまとめ、それを押すと広げる（開いたまとまりの数が増える）。起点と、まだ描いていない隣がないノードは、広げても何も変わらず、履歴にも積まない。
     requirements: [REQ-015, REQ-013, NFR-003]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       nodeIri: { type: string, required: true }
       expandedNodeCount: { type: integer, required: true, description: 広げたあとの、広げたノードの数。 }
+      revealedGroupCount: { type: integer, required: true, description: 広げたあとの、開いた「+N 件」のまとまりの数。 }
     rules:
-      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { expandedNodeCount: $expandedNodeCount } }
+      - op: modifyObject
+        objectType: DiagramPreview
+        object: preview
+        set: { expandedNodeCount: $expandedNodeCount, revealedGroupCount: $revealedGroupCount }
     validations:
       - description: トリプルビューの探索の表示であること。
         requirements: [REQ-015]
@@ -295,21 +301,24 @@ actionTypes:
 
   stepBackExploration:
     displayName: 探索を1つ戻る
-    description: 探索で直前に行った操作（起点の変更か、広げたこと）を取り消し、その前の起点と広げたノードに戻す。
+    description: 探索で直前に行った操作（起点の変更か、広げたこと）を取り消し、その前の起点、広げたノード、開いたまとまりに戻す。
     requirements: [REQ-015, NFR-003]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       explorationRootIri: { type: string, description: 履歴から取り出した、1つ前の起点。 }
       expandedNodeCount: { type: integer, required: true, description: 履歴から取り出した、1つ前の広げたノードの数。 }
+      revealedGroupCount: { type: integer, required: true, description: 履歴から取り出した、1つ前の開いたまとまりの数。 }
     rules:
       - op: modifyObject
         objectType: DiagramPreview
         object: preview
-        set: { explorationRootIri: $explorationRootIri, expandedNodeCount: $expandedNodeCount }
+        set: { explorationRootIri: $explorationRootIri, expandedNodeCount: $expandedNodeCount, revealedGroupCount: $revealedGroupCount }
     validations:
       - description: 戻れる履歴があること。
         requirements: [REQ-015]
         expr: "count(history(preview)) > 0"
+    sideEffects:
+      - 描き直したノードの位置を、文書とビューごとに保存する。
 
   selectElement:
     displayName: 要素を選ぶ
