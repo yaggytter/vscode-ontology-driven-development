@@ -32,4 +32,4 @@ Diagnostic messages may appear locally in VS Code's Output or developer tools. T
 
 Material changes to this notice will be recorded in the repository. For a privacy question, open a GitHub issue without including private data. Report suspected unintended disclosure through the private process in [SECURITY.md](SECURITY.md).
 
-As of the review for version 0.9.0, the extension does not contain extension-owned HTTP request code, an external analytics SDK, user identifier storage, ontology uploads to a backend, or forwarding of edit activity to an external log.
+As of the review for version 0.10.0, the extension does not contain extension-owned HTTP request code, an external analytics SDK, user identifier storage, ontology uploads to a backend, or forwarding of edit activity to an external log.
