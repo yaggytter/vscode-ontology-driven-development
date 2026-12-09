@@ -4,6 +4,19 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [0.9.0] — Explore the triples view from a root
+
+The `oont` CLI and core are unchanged apart from the version.
+
+- **The Triples view explores by default.** It no longer draws every triple at once. Pick a starting element from a list of the best-connected ones, by name, from the toolbar search, or from a SPARQL result. The view draws that element and what is one edge away. Click a node (or select it and press Enter) to expand it. **Back**, Backspace or Alt+Left undoes a step. **All** still draws every triple.
+- **Cards instead of value nodes.** Literals and standard-vocabulary values are rows on their subject's card, and `rdf:type` is a type chip. Pressing a chip for a class the document declares makes that class the starting element. More than 8 edges with the same predicate and direction collapse into "+N more".
+- **Schema statements are hidden** (`rdfs:domain`, `rdfs:range`, `rdfs:subClassOf`, `rdfs:subPropertyOf`) unless **Schema statements** is on. The Schema view remains the place to read the schema.
+- **Connections list.** The side panel lists the selected node's connections by predicate. Each row can become the starting element, a drawn neighbor can be expanded, and a "+N" group can be opened, so the view can be explored with the keyboard alone.
+- **Object Ontology** documents explore their example objects (`objects:`) and their classes, with rows named by property.
+- **Layout.** The first drawing places neighbors on rings around the starting element. Later steps keep drawn nodes where they are and place only the new ones. Positions are saved separately from the All view.
+- **SPARQL** highlighting also lights up a card when a value in its rows matches.
+- **Removed:** the **Compact** toggle of the Triples view. Explore replaces it.
+
 ## [0.8.1] — The CLI needs Node.js 22
 
 Core and the VS Code extension are unchanged apart from the version.

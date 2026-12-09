@@ -1,14 +1,14 @@
 # Third-Party Notices
 
-Ontology-Driven Development bundles open-source packages. The table below lists the extension's direct production dependencies for version 0.8.1, including `@yaggytter/object-ontology-core`, this project's own library shared with the `oont` CLI. The in-editor SPARQL engine brings in the [Comunica](https://comunica.dev/) framework, which expands the bundled set to 428 packages in total (mostly `@comunica/*`, `@rdfjs/*`, and their supporting libraries); the complete, machine-readable inventory of every bundled package and exact version is preserved in `package-lock.json`. The packages remain subject to their own licenses; this file does not replace those license texts.
+Ontology-Driven Development bundles open-source packages. The table below lists the extension's direct production dependencies for version 0.9.0, including `@yaggytter/object-ontology-core`, this project's own library shared with the `oont` CLI. The in-editor SPARQL engine brings in the [Comunica](https://comunica.dev/) framework, which expands the bundled set to 428 packages in total (mostly `@comunica/*`, `@rdfjs/*`, and their supporting libraries); the complete, machine-readable inventory of every bundled package and exact version is preserved in `package-lock.json`. The packages remain subject to their own licenses; this file does not replace those license texts.
 
-Ontology-Driven Developmentには、次のオープンソースパッケージが含まれます。下の表はバージョン0.8.1における直接の本番依存です（`oont` CLI と共有するこのプロジェクト自身のライブラリ `@yaggytter/object-ontology-core` を含みます）。エディタ内SPARQL機能により [Comunica](https://comunica.dev/) フレームワークが加わり、同梱されるパッケージは合計428個になります（大半は `@comunica/*`・`@rdfjs/*` とその依存ライブラリです）。同梱される全パッケージと正確なバージョンの完全な一覧は `package-lock.json` に記録されています。各パッケージにはそれぞれのライセンスが適用され、この文書はライセンス本文に代わるものではありません。
+Ontology-Driven Developmentには、次のオープンソースパッケージが含まれます。下の表はバージョン0.9.0における直接の本番依存です（`oont` CLI と共有するこのプロジェクト自身のライブラリ `@yaggytter/object-ontology-core` を含みます）。エディタ内SPARQL機能により [Comunica](https://comunica.dev/) フレームワークが加わり、同梱されるパッケージは合計428個になります（大半は `@comunica/*`・`@rdfjs/*` とその依存ライブラリです）。同梱される全パッケージと正確なバージョンの完全な一覧は `package-lock.json` に記録されています。各パッケージにはそれぞれのライセンスが適用され、この文書はライセンス本文に代わるものではありません。
 
 | Package | Version | License |
 | --- | --- | --- |
 | `@comunica/query-sparql-rdfjs` | 4.5.0 | MIT |
 | `@vscode/l10n` | 0.0.18 | MIT |
-| `@yaggytter/object-ontology-core` | 0.8.1 | MIT |
+| `@yaggytter/object-ontology-core` | 0.9.0 | MIT |
 | `cytoscape` | 3.34.0 | MIT |
 | `cytoscape-dagre` | 4.0.0 | MIT |
 | `cytoscape-fcose` | 2.2.0 | MIT |
@@ -35,7 +35,7 @@ Every one of the 428 bundled production packages is distributed under a permissi
 | FreeBSD (BSD-2-Clause) | 1 |
 | WTFPL OR MIT | 1 |
 
-Counts were taken from the installed dependency tree for version 0.8.1 (`npm ls --omit=dev --all`). Re-run that command against `package-lock.json` to reproduce them.
+Counts were taken from the installed dependency tree for version 0.9.0 (`npm ls --omit=dev --all`). Re-run that command against `package-lock.json` to reproduce them.
 
 One package, `negotiate`, declares its license through the legacy
 `licenses: [{ "type": "FreeBSD" }]` array rather than the modern `license`
