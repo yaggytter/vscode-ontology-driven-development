@@ -280,7 +280,8 @@ export function exploreView(index: ExplorationIndex, state: ExplorationState): E
       rows: index.rows.get(id) ?? [],
       typeChips: index.typeChips.get(id) ?? [],
       isRoot: id === rootId,
-      isExpanded: expanded.has(id),
+      // The root always shows its neighbors; its "+N" groups open on their own.
+      isExpanded: id === rootId || expanded.has(id),
       hiddenNeighborCount: [...neighborIds].filter((n) => !drawn.has(n)).length,
     };
   });

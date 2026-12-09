@@ -1720,3 +1720,8 @@ summary:focus-visible {
   color: var(--vscode-descriptionForeground);
   cursor: default;
 }
+
+.exploration-title:focus-visible {
+  outline: 1px solid var(--ov-focus);
+  outline-offset: 2px;
+}

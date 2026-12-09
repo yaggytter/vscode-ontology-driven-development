@@ -151,6 +151,13 @@ describe("exploreView", () => {
     expect(view.nodes.find((n) => n.id === `${EX}a`)?.rows).toEqual(["full name: Alice"]);
   });
 
+  it("counts the root as expanded, so it offers no Expand and no (+N) hint", async () => {
+    const many = Array.from({ length: GROUP_THRESHOLD + 1 }, (_, i) => `ex:hub ex:has ex:item${i} .`).join("\n");
+    const index = buildExplorationIndex(await graphFor(many), ALL_OPTIONS);
+    const view = exploreView(index, state({ rootId: `${EX}hub` }));
+    expect(view.nodes.find((n) => n.isRoot)?.isExpanded).toBe(true);
+  });
+
   it("does not repeat a group when the root is also listed as expanded", async () => {
     const many = Array.from({ length: GROUP_THRESHOLD + 1 }, (_, i) => `ex:hub ex:has ex:item${i} .`).join("\n");
     const index = buildExplorationIndex(await graphFor(many), ALL_OPTIONS);

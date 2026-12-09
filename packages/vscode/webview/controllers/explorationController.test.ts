@@ -79,6 +79,14 @@ describe("explorationController", () => {
     expect(elements.backButton.disabled).toBe(false);
   });
 
+  it("keeps keyboard focus in the connections list after expanding from it", () => {
+    const { elements } = setup();
+    button(elements.startOverlay, "a").click();
+    button(elements.connections, "Expand (+1)").click();
+    expect(document.activeElement?.classList.contains("exploration-title")).toBe(true);
+    expect(elements.connections.contains(document.activeElement)).toBe(true);
+  });
+
   it("REQ-015 expandNode: adds no Back step for the root or a node with nothing hidden", () => {
     const { controller, onExplorationChange } = setup();
     controller.pickRoot(`${EX}b`);

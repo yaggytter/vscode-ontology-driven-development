@@ -118,11 +118,26 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
     refreshChrome();
   };
 
+  /**
+   * The list is rebuilt after each step, which drops the focused button. Put
+   * focus on the selected node's heading so a keyboard user carries on from
+   * the list instead of the top of the page (NFR-003).
+   */
+  const focusList = (): void => {
+    el.connections.querySelector<HTMLElement>(".exploration-title")?.focus();
+  };
+
   const pickRoot = (id: string): void => {
     selectedId = id;
     startOpen = false;
     apply(setExplorationRoot(session, context(), id, (candidate) => index.nodes.has(candidate)));
     refreshChrome();
+  };
+
+  /** Picking a root from a list keeps focus in the connections list. */
+  const pickRootFromList = (id: string): void => {
+    pickRoot(id);
+    focusList();
   };
 
   const expand = (id: string): void => {
@@ -144,6 +159,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
     }
     expand(id);
     renderSide();
+    focusList();
   };
 
   const renderStart = (): void => {
@@ -168,7 +184,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
           query = next;
           renderStart();
         },
-        onPickRoot: pickRoot,
+        onPickRoot: pickRootFromList,
       },
     );
   };
@@ -183,7 +199,7 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
       strings,
       node,
       node ? neighborGroups(index, node.id) : [],
-      { onPickRoot: pickRoot, onExpand: expandFromList, onRevealInSource: deps.onRevealInSource },
+      { onPickRoot: pickRootFromList, onExpand: expandFromList, onRevealInSource: deps.onRevealInSource },
       {
         neighbor: (id) => currentView.nodes.find((n) => n.id === id),
         collapsedCount: (id) => currentView.groups.find((g) => g.id === id)?.count ?? 0,

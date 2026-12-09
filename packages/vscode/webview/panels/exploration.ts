@@ -113,7 +113,10 @@ export function renderConnections(
     container.appendChild(h("p", { className: "inspector-hint", text: strings.explorationSelectHint }));
     return;
   }
-  container.appendChild(h("h3", { className: "exploration-title", text: node.label, attrs: { title: node.id } }));
+  // tabindex -1 lets the list take focus back after it is rebuilt (NFR-003).
+  container.appendChild(
+    h("h3", { className: "exploration-title", text: node.label, attrs: { title: node.id, tabindex: "-1" } }),
+  );
   if (node.comment) {
     container.appendChild(h("p", { className: "inspector-description", text: node.comment }));
   }
