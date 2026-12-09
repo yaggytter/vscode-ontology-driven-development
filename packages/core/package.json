@@ -1,6 +1,6 @@
 {
   "name": "@yaggytter/object-ontology-core",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Object Ontology reading, validation, export and JSON Schema (no VS Code dependency).",
   "license": "MIT",
   "author": "yaggytter",
