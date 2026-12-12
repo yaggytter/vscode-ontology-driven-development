@@ -165,6 +165,8 @@ Continue with the [Getting Started guide](docs/en/getting-started.md), the [ODD 
 - Choose the organic `fcose` layout or layered `dagre` layout.
 - Export the current diagram as PNG or its saved layout as JSON.
 
+![Exploring the Harbor City delivery sample in the Triples view: filtering the start list for shipment S-5001, then expanding its vehicle V-101 and the depot D-01 from the side list, one edge at a time](packages/vscode/media/triples-exploration.gif)
+
 ### Query with SPARQL
 
 Open the **SPARQL** panel from the toolbar to run SPARQL 1.1 queries against the ontology you have open. SELECT, ASK, and CONSTRUCT/DESCRIBE are supported. Press **Run** or `Ctrl`/`Cmd`+`Enter` to execute.
