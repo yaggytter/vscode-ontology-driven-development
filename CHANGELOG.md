@@ -4,6 +4,13 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [0.10.1] — Learn by playing
+
+Core, the CLI and the VS Code extension are unchanged apart from the version and a dependency update.
+
+- **Two browser games for learning.** The README (which is also the extension page), What Is ODD?, Getting Started, the ODD tutorial and Tutorial 1 now link to two free games on GitHub Pages, in English and Japanese: [Poko's Sorting Village](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html) teaches ontology basics without the jargon, and [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html) lets you experience ontology-driven development.
+- **Dependencies**: `semver` is updated to 7.8.6 for [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+
 ## [0.10.0] — A plain-language description on rules
 
 - **Rules take an optional `description`.** It says in one line what `op` and `set` cannot: a condition, a computed value, an upsert, a cascade or one object per item. A condition that rejects the whole action is still a validation. An empty description, or one that is not text, is an error. The summary, the tool definitions and the Actions panel show it after its rule, and Turtle writes it as the rule's `rdfs:comment`. Notes such as `x-when` or `x-upsert` can move here.
