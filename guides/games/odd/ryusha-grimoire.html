@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1d1838">
 <title>竜舎グリモワール 〜ゴーレムは魔導書しか読まない〜</title>
-<meta name="claude:search" content="浮島の竜舎を舞台にした、スマホ向けのブラウザパズルゲーム。依頼の巻物から言葉を集め、魔導書の呪文にルーンや封印をはめて、ゴーレムが竜のフライト屋を回す一日をシミュレーションする。失敗すると竜が海に落ちるなどの事故が起き、魔導書を直して再挑戦する。全6章とエンドレスの繁栄モードがある。">
+<meta name="claude:search" content="浮島の竜舎を舞台にした、スマホ向けのブラウザパズルゲーム。依頼の巻物から言葉を集め、魔導書の呪文にルーンや封印をはめて、ゴーレムが竜のフライト屋を回す一日をシミュレーションする。失敗すると竜が海に落ちるなどの事故が起き、魔導書を直して再挑戦する。全6章とエンドレスの繁栄モードがある。 A mobile browser puzzle game set in a floating-island dragon roost: collect words from request scrolls, set runes and seals in the grimoire's spells, and watch golems run a day of dragon flights. Six chapters and an endless mode. Japanese and English.">
 <style>
 :root{
   --ink:#3b2a1c; --ink2:#6b5440; --paper:#f7eedb; --paper2:#efe1c3; --line:#d8c39b;
@@ -193,6 +193,14 @@ a{color:#5b3fd6}
 <div id="title"></div>
 <script>
 'use strict';
+/* ============ language ============ */
+// The data below is written in Japanese. EN (after the data) maps each Japanese text to English,
+// and applyDataLang() swaps it in. Text built in code uses tx(ja, en).
+const LK='ryusha-lang';
+let LANG=(()=>{try{const v=localStorage.getItem(LK);if(v==='ja'||v==='en')return v;}catch(e){}const l=((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase();return l.startsWith('ja')?'ja':'en';})();
+const J=()=>LANG==='ja';
+const tx=(ja,en)=>J()?ja:en;
+const q1=s=>J()?'「'+s+'」':'“'+s+'”';
 /* ============ 竜舎グリモワール : data ============ */
 const TPS = 5;            // ticks per second at x1
 const DUR = 30;           // flight length (ticks) = 2h
@@ -552,6 +560,365 @@ const HINTS={
   notfound:'その旅人のフライトが見つからなかったホウ'
 };
 
+/* ============ English ============ */
+const EN={
+  '島長ガンツ':'Chief Ganz',
+  'ホウ博士':'Dr. Hoo',
+  'ゴーレムのゴレ助':'Gole the Golem',
+  'ミナ':'Mina',
+  'トト':'Toto',
+  'ロック':'Rock',
+  'ピノ一家':'The Pino family',
+  'いたずら妖精ピクシ':'Pixi the Prankster Fairy',
+  '記録係モモ':'Momo the Recorder',
+  'ナナ':'Nana',
+  'カイ':'Kai',
+  'レン':'Ren',
+  'ゾーイ':'Zoe',
+  'ルナ':'Luna',
+  'ケン':'Ken',
+  '世話係ルル':'Lulu the Keeper',
+  'ゴーレムのノラ':'Nora the Golem',
+  '隣の竜舎のジル':'Jill from Next Door',
+  '王様':'The King',
+  '鍛冶屋ドワ':'Dwa the Smith',
+  'アオ':'Ao',
+  'ミロ':'Miro',
+  'サキ':'Saki',
+  'ジン':'Jin',
+  'ハル':'Haru',
+  'リコ':'Riko',
+  'タオ':'Tao',
+  'ユメ':'Yume',
+  'ボブ':'Bob',
+  'ニコ':'Niko',
+  'エマ':'Emma',
+  'ガイ':'Guy',
+  'ルイ':'Rui',
+  'ノア':'Noah',
+  'ココ':'Koko',
+  'マオ':'Mao',
+  'ブレイズ':'Blaze',
+  '大':'Large',
+  'ルミナ':'Lumina',
+  '中':'Medium',
+  'モチ':'Mochi',
+  'ちび':'Tiny',
+  'ソラ':'Sora',
+  '旅人':'Traveler',
+  '島の人':'Islander',
+  '竜':'Dragon',
+  'フライト':'Flight',
+  'フライトを生む':'Create a flight',
+  'フライトと竜を結ぶ':'Link the flight to a dragon',
+  'フライトと旅人を結ぶ':'Link the flight to a traveler',
+  '竜を生む':'Create a dragon',
+  '古い切れ端':'Old scrap',
+  'フライトを〈取消〉に変える':'Mark the flight 〈Cancelled〉',
+  'フライトを消す':'Erase the flight',
+  'フライトを〈飛行中〉に変える':'Mark the flight 〈Flying〉',
+  'フライトを〈解放〉に変える':'Mark the flight 〈Released〉',
+  'フライトの時刻を変える':'Change the flight\'s time',
+  '竜を〈療養中〉に変える':'Mark the dragon 〈Resting〉',
+  'その時刻、竜が空いている':'The dragon is free at that time',
+  'validations: 同じ竜のフライトと時間が重ならない':'validations: no time overlap with the same dragon\'s flights',
+  '人数は竜の定員まで':'No more riders than the dragon\'s capacity',
+  '旅人は1日1回まで':'One flight per traveler per day',
+  'validations: (根拠のない思い込み)':'validations: (a hunch with no source)',
+  '大きな竜しか予約できない':'Only large dragons can be booked',
+  '頼んだのが、予約した本人':'The asker is the one who booked',
+  'まだ飛び立っていない':'It hasn\'t taken off yet',
+  '前の日までしか受け付けない':'Only accepted until the day before',
+  '約束の刻の前後、鐘ひとつ分のうち':'Within one bell of the appointed hour',
+  '竜が療養中ではない':'The dragon isn\'t resting',
+  '頼んだのが、竜の世話係':'The asker is the dragon keeper',
+  'その竜に、この先のフライトが入っていない':'The dragon has no upcoming flights',
+  'validations: 予約中・飛行中のフライトがない':'validations: no reserved or flying flights',
+  '予約した旅人に手紙を送る':'Send a letter to the traveler who booked',
+  'sideEffects: 予約した旅人に知らせる':'sideEffects: notify the traveler who booked',
+  '島じゅうに知らせる':'Tell the whole island',
+  'sideEffects: (うわさ話から来た)':'sideEffects: (came from gossip)',
+  'うわさ話':'Gossip',
+  '鐘が鳴るたび、ひとりでに唱える':'Cast by itself every time the bell rings',
+  '効果':'Effect',
+  '唱えると何が起きるか':'What happens when it\'s cast',
+  '封印':'Seal',
+  'こういうときは唱えない':'When not to cast it',
+  '響き':'Echo',
+  '唱えたあとに起きること':'What happens after it\'s cast',
+  '鐘':'Bell',
+  '誰が・いつ唱えるか':'Who casts it, and when',
+  '予約する':'Reserve',
+  '取り消す':'Cancel',
+  '受付する':'Check in',
+  '解放する':'Release',
+  '時刻を変える':'Change the time',
+  '療養させる':'Send to rest',
+  '旅人は、竜と時刻を選んでフライトを予約できる':'A traveler can reserve a flight by choosing a dragon and a time',
+  '同じ竜のフライトは、時間が重なってはいけない':'Flights on the same dragon must not overlap in time',
+  'フライトの人数は、竜の定員まで':'A flight carries no more riders than the dragon\'s capacity',
+  '予約した本人は、飛び立つ前ならフライトを取り消せる':'The person who booked can cancel the flight before it takes off',
+  '季節の終わりに、記録係が「取り消しの多い竜」を数えられる':'At the end of the season, the recorder can count “dragons with many cancellations”',
+  '旅人は、約束の刻の前後（鐘ひとつ分）に受付をして竜に乗る':'Travelers check in within one bell of the appointed hour, then ride the dragon',
+  '受付のないフライトは、約束の刻から鐘ひとつ過ぎたら解放し、予約した旅人に手紙で知らせる':'A flight with no check-in is released one bell after the appointed hour, and the traveler who booked gets a letter',
+  '予約した本人は、飛び立つ前ならフライトの時刻を変えられる':'The person who booked can change the flight\'s time before it takes off',
+  '療養中の竜には、フライトを入れられない':'No flights can be booked on a resting dragon',
+  '竜の世話係は、この先のフライトが入っていない竜を療養させられる':'The dragon keeper can send a dragon with no upcoming flights to rest',
+  '同じ？ちがう？':'Same or different?',
+  '消える？変わる？':'Removed or changed?',
+  'いくつ？':'How many?',
+  'だれが？いつ？':'Who? When?',
+  '例外は？':'Any exceptions?',
+  '1フライトに竜は<b>1頭</b>だ！ 大勢のときは2頭に分けて乗ってもらう。旅人のほうは、<b>代表1人の名前と人数だけ</b>控えてくれりゃいい':'One flight gets <b>one dragon</b>! A big group splits over two flights. For travelers, just note <b>one representative\'s name and the head count</b>',
+  '「予約」と「フライト」？ 予約したフライトのことだ。<b>同じもの</b>だよ':'“Booking” and “flight”? A booking is the flight they reserved. <b>Same thing</b>',
+  '誰が何回乗ってもいいぞ！ <b>常連さんは大歓迎</b>だ。ちび竜のモチだって立派な竜だしな':'Anyone can ride as often as they like! <b>Regulars are very welcome</b>. And little Mochi is a proper dragon too',
+  '今のところは、予約したら飛ぶ、それだけだな':'For now, you book it and it flies. That\'s all',
+  '例外？ とくにないな':'Exceptions? Not really',
+  '飛んでる最中のフライトとも、予約中のフライトとも、<b>時間が重なっちゃだめ</b>だ':'No <b>time overlap</b>, not with a flight in the air and not with a booked one',
+  'ないね。竜は一度に1組しか乗せられん':'Nope. A dragon carries one group at a time',
+  '重なっていいのは0件だ！':'Zero overlaps allowed!',
+  'ブレイズは3人、ルミナとソラは2人、モチは1人まで。<b>ちびっこでも1人は1人</b>だ':'Blaze takes 3, Lumina and Sora take 2, Mochi takes 1. <b>A little one still counts as one</b>',
+  '例外はなし！ 定員は定員だ':'No exceptions! Capacity is capacity',
+  '取り消しても<b>記録は消さないでくれ</b>。〈取消〉の印をつけて残すんだ。モチ…じゃない、記録係のモモが季節の終わりに数えるからな':'Even when it\'s cancelled, <b>don\'t erase the record</b>. Mark it 〈Cancelled〉 and keep it. Mochi… I mean Momo the recorder counts them at the end of the season',
+  '取り消せるのは<b>予約した本人だけ</b>。それも<b>飛び立つ前だけ</b>だ':'<b>Only the person who booked</b> can cancel, and <b>only before takeoff</b>',
+  '当日でも取り消していいぞ。<b>「前の日まで」なんて昔の決まり</b>だ':'Cancelling on the day is fine. <b>“Only until the day before” is an old rule</b>',
+  '取り消しは取り消しだ。うーん、それ以上は…':'A cancellation is a cancellation. Hmm, beyond that…',
+  '何回取り消してもいいぞ':'Cancel as many times as you like',
+  '数えたいのは、〈取消〉の印がついたフライトのことだ':'What we want to count are the flights marked 〈Cancelled〉',
+  '記録は季節が終わっても残しておくぞ':'We keep the records even after the season ends',
+  '数えるのは記録係のモモだ':'Momo the recorder does the counting',
+  '受付は<b>代わりの人がしてもいい</b>ぞ。家族の分をまとめて、とかな':'<b>Someone else may check in for you</b>. Like doing the whole family at once',
+  '<b>早すぎる受付はだめ</b>だ。竜が前のフライトの途中だったりするからな':'<b>No checking in too early</b>. The dragon may still be out on the previous flight',
+  '受付は1フライトにつき1回だ':'One check-in per flight',
+  '手紙は<b>予約した本人にだけ</b>。関係ない人に送ると苦情が来る':'Letters go <b>only to the person who booked</b>. Send them to others and we get complaints',
+  '解放しても<b>記録は残す</b>。すっぽかしも数えたいからな':'Even after releasing, <b>keep the record</b>. We want to count no-shows too',
+  '解放は誰かに頼まれてやるんじゃない。<b>時間がきたら、ひとりでに</b>やってほしいんだ':'Nobody asks for a release. I want it to happen <b>by itself when the time comes</b>',
+  '<b>本人が、飛び立つ前なら</b>な。もちろん、<b>変えた先の時刻で竜が空いてなきゃだめ</b>だ':'<b>By the person who booked, before takeoff</b>. And of course, <b>the dragon must be free at the new time</b>',
+  '時刻を変えても<b>同じフライトのまま</b>だ。消して作り直すんじゃない':'Changing the time keeps it <b>the same flight</b>. You don\'t erase it and make a new one',
+  '定員の話は変わらんよ。人数は変えられないからな':'Capacity stays the same. The head count can\'t change',
+  '療養中の竜には、<b>新しい予約はだめ</b>だ':'A resting dragon takes <b>no new bookings</b>',
+  '療養中ってのは、竜の〈様子〉のことだ':'Resting is about the dragon\'s 〈condition〉',
+  '世話係のルルも旅人も、<b>同じ「島の人」</b>だ。<b>役目がちがうだけ</b>だよ':'Lulu the keeper and the travelers are <b>all the same “islanders”</b>. They just <b>have different roles</b>',
+  '療養させられるのは<b>世話係だけ</b>だ':'<b>Only the keeper</b> can send a dragon to rest',
+  'この先のフライトが入ってる竜は、休ませられねえ。王様のおふれにもあるだろ？':'A dragon with upcoming flights can\'t take a rest. The King\'s decree says so, doesn\'t it?',
+  '第1章 目覚めの魔導書':'Chapter 1: The Grimoire Awakens',
+  '依頼#1 を叶えよう。✨呪文のページで「予約する」の魔法陣にルーンをはめて、🔗きずなも決めたら ▶ で一日を回す。':'Fulfil Request #1. On the ✨Spells page, set runes in the “Reserve” circle, decide the 🔗Bonds, then press ▶ to run a day.',
+  'よう来たな！ ばあさんの<b>竜舎</b>を継いでくれるんだってな':'Welcome! So you\'re taking over Granny\'s <b>dragon roost</b>?',
+  'この浮島じゃ、旅人を竜の背に乗せて空を案内してる。…んだが、ばあさんがいなくなってから、<b>ゴーレムがぴくりとも動かねえ</b>':'On this floating island we fly travelers around the sky on dragons\' backs. …But since Granny left, <b>the golem hasn\'t moved an inch</b>',
+  '……ゴレ。':'……Gole.',
+  'ホウ。わしはホウ博士。この竜舎の相談役ホウ':'Hoo. I\'m Dr. Hoo, adviser to this roost, hoo',
+  'ゴーレムは力持ちで働き者。でも<b>魔導書に書かれた呪文しか使えない</b>ホウ':'Golems are strong and hard-working. But <b>they can only use spells written in the grimoire</b>, hoo',
+  'ばあさんの魔導書は空っぽ。だから今日から、<b>きみが書く</b>ホウ！':'Granny\'s grimoire is empty. So from today, <b>you write it</b>, hoo!',
+  'さっそく頼みだ。島のみんなの頼みは、<b>番号つきの巻物</b>にして渡す決まりでな':'First request, then. The islanders\' requests come as <b>numbered scrolls</b>. That\'s the rule',
+  '巻物の中で<b>光っている言葉</b>をタップして、魔導書に集めるホウ':'Tap the <b>glowing words</b> in the scroll to collect them into the grimoire, hoo',
+  '「旅人」「竜」「フライト」は<b>🐾図鑑</b>に、「予約できる」は<b>✨呪文</b>になったホウ':'“Traveler”, “dragon” and “flight” went into the <b>🐾Bestiary</b>, and “reserve” became a <b>✨Spell</b>, hoo',
+  '📜依頼のページを見ると、<b>依頼#1に灯り</b>がともったホウ。魔導書のどこかが、この依頼に応えている印ホウ':'On the 📜Requests page, <b>Request #1\'s lantern</b> is lit, hoo. It means something in the grimoire answers this request',
+  '…でも待つホウ。巻物に<b>書いてないこと</b>があるホウ。1つのフライトに、竜は<b>何頭</b>？':'…But wait, hoo. There\'s something <b>the scroll doesn\'t say</b>. How <b>many dragons</b> does one flight get?',
+  'こういうのは勝手に決めず、<b>島長に聞く</b>ホウ。🍵お茶を出すと、ひとつ質問に答えてくれるホウ':'Don\'t decide that yourself. <b>Ask the Chief</b>, hoo. Serve him 🍵tea and he answers one question',
+  'お茶の数には限りがあるホウ。今回はわしがおごるホウ':'Tea is limited, hoo. This one is on me',
+  '聞いたことは<b>📜聞き取りメモ</b>に残るホウ。言った言わないにならないように、残すのが大事ホウ':'What you hear stays in the <b>📜Interview notes</b>, hoo. Keeping it means no “I never said that” later',
+  'では🔗きずなのページで「1フライトに竜は何頭か」を決めて、✨呪文の「予約する」に<b>効果のルーン</b>をはめるホウ':'Now decide “how many dragons per flight” on the 🔗Bonds page, and set <b>effect runes</b> in the ✨“Reserve” spell, hoo',
+  'ルーンの中には、<b>出どころ不明の古い切れ端</b>もまじってるホウ。気をつけるホウ':'Some of the runes are <b>old scraps of unknown origin</b>. Be careful, hoo',
+  'できたら<b>▶ 一日を回す</b>ホウ！':'When you\'re ready, <b>▶ Run a day</b>, hoo!',
+  'ブレイズに乗りたい！':'I want to ride Blaze!',
+  'ルミナで2人！':'Two of us on Lumina!',
+  '4人家族だよ。ブレイズとルミナ、2頭いっしょに1フライトで！':'We\'re a family of four. Blaze and Lumina together, one flight please!',
+  'ちび竜のモチ、かわいいな。乗せてくれ':'Little Mochi is so cute. Give me a ride',
+  'おおっ！ 竜が飛んだ！ 旅人も大喜びだ！':'Whoa! The dragons flew! The travelers loved it!',
+  'ゴレ！ ゴレゴレ！（うれしそう）':'Gole! Gole gole! (happy)',
+  'ゴーレムは書いたとおりにしか動かない。だから、<b>書いたとおりにちゃんと動く</b>ホウ':'A golem does only what is written. So <b>it does exactly what is written</b>, hoo',
+  'ゴーレムは魔導書の呪文しか使えない。頼みは「図鑑（モノ）」と「呪文（できること）」に分けて書き、つながりは「きずな」と数で書く。':'Golems use only the grimoire\'s spells. Write requests as the Bestiary (things) and Spells (what can be done), and write connections as Bonds with a count.',
+  '第2章 ぎゅうぎゅう竜と、かさなる空':'Chapter 2: Squashed Dragons and Crowded Skies',
+  '依頼#1〜#3。「予約する」に<b>封印</b>をはめよう。封印は多すぎても少なすぎてもダメ。':'Requests #1–#3. Set <b>seals</b> on “Reserve”. Too many seals is as bad as too few.',
+  '評判になって客が増えた！ …で、<b>困ったことも起きてな</b>':'Word got around and customers poured in! …And <b>some trouble came with them</b>',
+  'わたしがブレイズに乗ってたら、<b>もう1組がよじ登ってきた</b>の！':'I was riding Blaze, and <b>another group climbed on</b>!',
+  'ちび竜のモチに家族で乗ろうとしたら、<b>モチがぺしゃんこ</b>になりかけた':'A family tried to ride little Mochi and <b>Mochi nearly got squashed</b>',
+  'というわけで、新しい決まりを巻物にした':'So I put the new rules on a scroll',
+  '<b>🔒封印のルーン</b>は、呪文に「こういうときは唱えるな」と縛りをかけるホウ':'<b>🔒Seal runes</b> bind a spell with “don\'t cast it when…”, hoo',
+  'おや、物置からばあさんの<b>古い魔導書の切れ端</b>が出てきたホウ。昔の決まりが書いてあるけど…今も正しいかはわからないホウ':'Oh, <b>old scraps of Granny\'s grimoire</b> turned up in the shed, hoo. They hold old rules… but who knows if they\'re still right',
+  'ルーンには<b>どの依頼から来たかの札（#番号）</b>がついてるホウ。札のないルーンは…どうかホウ？':'Each rune carries a <b>tag (#number) for the request it came from</b>, hoo. And a rune with no tag… what about that one?',
+  'ブレイズで10:40から！':'Blaze, from 10:40!',
+  'ブレイズ、11:40から2人で！':'Blaze, from 11:40, two of us!',
+  'モチに家族3人で！':'Three of the family on Mochi!',
+  'じゃあブレイズに3人で、14:00から！':'Then three of us on Blaze, from 14:00!',
+  '楽しかった！ 夕方はルミナにも乗りたい！':'That was fun! I want to ride Lumina this evening too!',
+  'モチに1人で！':'Just me on Mochi!',
+  'ルミナに2人で':'Two of us on Lumina',
+  '今日は2回も乗れた！ また来るね！':'I rode twice today! I\'ll come again!',
+  '重なりも、ぎゅうぎゅうも無しだ。いいぞ！':'No overlaps, no squashing. Nice!',
+  '決まりごとは<b>封印として呪文のすぐそば</b>に書く。依頼から来ていない封印は、正しいお客まで追い返すホウ':'Write rules <b>as seals right next to the spell</b>. A seal that didn\'t come from a request turns away good customers too, hoo',
+  '決まりごとは「封印」として呪文のすぐそばに書く。どの依頼から来た封印かを札で残す。札のない思い込みは、正しいお客まで追い返す。':'Write rules as seals right next to the spell. Tag each seal with the request it came from. An untagged hunch turns away good customers too.',
+  '第3章 取り消しの魔法と、消えた記録':'Chapter 3: The Cancel Spell and the Vanished Records',
+  '依頼#4・#5。「取り消す」の呪文を作ろう。<b>消すのか、変えるのか</b>が分かれ道。#5の灯りにも注意。':'Requests #4 and #5. Make the “Cancel” spell. <b>Erase it, or change it?</b> That\'s the fork in the road. Watch #5\'s lantern too.',
+  '予定が変わる旅人も多くてな。<b>取り消し</b>をできるようにしたい':'Lots of travelers change plans. I want to allow <b>cancellations</b>',
+  '記録係のモモです！ 季節の終わりに<b>どの竜がよく取り消されるか数えて</b>、竜のお世話の参考にしたいんです':'I\'m Momo the recorder! At the end of the season I want to <b>count which dragons get cancelled most</b>, to help look after them',
+  'くすくす…取り消し？ <b>たのしそう</b>♪':'Tee-hee… cancelling? <b>Sounds fun</b>♪',
+  '「取り消す」には効果のルーンが2つ出てきたホウ。<b>💨消す</b>と<b>🎨〈取消〉に変える</b>…これは大事な分かれ道ホウ':'“Cancel” brought two effect runes, hoo. <b>💨Erase</b> and <b>🎨Mark 〈Cancelled〉</b>… this is an important fork',
+  '迷ったら🍵お茶で島長に聞くホウ。「<b>消える？変わる？</b>」と聞くといいかもしれないホウ':'If unsure, ask the Chief over 🍵tea, hoo. Asking “<b>Removed or changed?</b>” might help',
+  'それと<b>依頼#5の灯り</b>。#5に応えるのは、魔導書のどの呪文ホウ？ 呪文には<b>📌依頼の札</b>を貼れるホウ':'And <b>Request #5\'s lantern</b>. Which spell in the grimoire answers #5, hoo? You can put a <b>📌request tag</b> on a spell',
+  'ルミナ、11:20から！':'Lumina, from 11:20!',
+  'ブレイズに2人で！':'Two of us on Blaze!',
+  'モチ、12:40から':'Mochi, from 12:40',
+  'ルミナに2人！':'Two on Lumina!',
+  'ごめん、急用！ さっきのルミナ、取り消して':'Sorry, something came up! Cancel that Lumina flight',
+  'トトの予約、取り消しといて〜♪':'Cancel Toto\'s booking for me~♪',
+  '用事すんだ！ 夕方のモチなら乗れる？':'All done! Can I ride Mochi this evening?',
+  '（飛行中）うわ高い！ やっぱ取り消して！':'(In the air) Whoa, so high! Cancel it after all!',
+  '腰が痛くて…モチの予約、取り消せるか？':'My back hurts… can you cancel my Mochi booking?',
+  '季節の終わり！ 取り消しの記録を数えます！':'End of the season! Counting the cancellation records!',
+  '取り消しはルミナ1件、モチ1件！ ちゃんと数えられました！':'Cancellations: Lumina 1, Mochi 1! Counted them all!',
+  'ちぇっ、本人じゃないと取り消せないのか〜':'Tch, only the person who booked can cancel~',
+  '「<b>消えるのか、状態が変わるのか</b>」は、作る前に決めるホウ。消したものは、あとから数えられないホウ':'Decide “<b>is it removed, or does its state change?</b>” before you build, hoo. What you erase can\'t be counted later',
+  '「消えるのか、状態が変わるのか」は作る前に決める。消したら二度と数えられない。だれが・いつ唱えてよいかも封印にする。':'Decide “is it removed, or does its state change?” before you build. Erase it and you can never count it again. Who may cast it, and when, also becomes a seal.',
+  '第4章 時計じかけの島':'Chapter 4: The Clockwork Island',
+  '依頼#6・#7。この章から<b>受付しないと竜は飛ばない</b>。誰にも頼まれない呪文は、どうやって唱える？':'Requests #6 and #7. From this chapter, <b>a dragon won\'t fly without a check-in</b>. How do you cast a spell nobody asks for?',
+  '新しい竜の<b>ソラ</b>が来たぞ！ それにゴーレムも1体ふえた':'A new dragon, <b>Sora</b>, has arrived! And one more golem',
+  '…が、困った客もいてな。<b>予約だけして来ない</b>やつだ。竜がずっと待ちぼうけで、次の客を乗せられねえ':'…But some customers are trouble. The ones who <b>book and never show up</b>. The dragon waits all day and can\'t take the next customer',
+  'そこで<b>受付をしてから乗る</b>仕組みにする。時計塔も建てた！':'So now you <b>check in before you ride</b>. I even built a clock tower!',
+  'おや…島長がひとりごとを言っていたホウ。「来なかったら<b>島じゅうに知らせりゃいい</b>んじゃねえか？」…ルーンになってしまったホウ':'Oh… the Chief was muttering, hoo. “If they don\'t show, why not <b>tell the whole island</b>?” …and it turned into a rune, hoo',
+  '新しい種類のルーンホウ。<b>📜響き</b>は、呪文を唱えたあとに起きること':'A new kind of rune, hoo. A <b>📜Echo</b> is what happens after the spell is cast',
+  '<b>🕰️鐘</b>は、誰にも頼まれなくても、時間がきたら<b>ひとりでに唱える</b>印ホウ':'A <b>🕰️Bell</b> marks a spell that <b>casts itself</b> when the time comes, even if nobody asks, hoo',
+  '鐘は1時間ごとに鳴るホウ。依頼の文を、よーく読むホウ':'The bell rings every hour, hoo. Read the requests very carefully',
+  'ブレイズ、10:00から！':'Blaze, from 10:00!',
+  'ソラ、10:40で':'Sora, at 10:40',
+  'モチ、09:40で！':'Mochi, at 09:40!',
+  'ブレイズに3人、13:20！':'Three on Blaze, 13:20!',
+  'ルミナ、13:00から':'Lumina, from 13:00',
+  '受付おねがい！':'Check me in, please!',
+  '弟のトトの分、受付しておくね':'I\'ll check in for my little brother Toto',
+  '待ちきれない！ 今すぐ受付して飛ばして！':'I can\'t wait! Check us in and fly now!',
+  '今からモチ、空いてる？':'Is Mochi free right now?',
+  '受付！':'Check in!',
+  'ソラ、すぐ乗れる？':'Sora, can I ride right away?',
+  '受付します！':'Checking in!',
+  '受付を':'Check-in, please',
+  'こんどこそ受付！':'Check-in, for real this time!',
+  '寝坊した…俺のソラは？':'I overslept… where\'s my Sora?',
+  'すっぽかしの記録を数えます！':'Counting the no-show records!',
+  'すっぽかしがあっても竜が回る！ 時計塔さまさまだ':'Even with no-shows, the dragons keep flying! Thank goodness for the clock tower',
+  '手紙もらってたよ。次は寝坊しない':'I got the letter. I won\'t oversleep next time',
+  '誰にも頼まれずに動く呪文は<b>鐘</b>で、唱えたあとに起きることは<b>響き</b>で書くホウ':'Write a spell that runs without being asked with a <b>Bell</b>, and what happens after it\'s cast with an <b>Echo</b>, hoo',
+  '人に頼まれなくても動く呪文には「鐘（いつ唱えるか）」を書く。唱えたあとに起きること（知らせ）は「響き」に書く。':'A spell that runs without anyone asking gets a Bell (when it\'s cast). What happens after it\'s cast (a notice) goes in an Echo.',
+  '第5章 ゴーレム軍団と、魔導書の写し':'Chapter 5: The Golem Army and the Grimoire Copy',
+  '依頼#8「時刻を変える」を作って、4体のゴーレムで大にぎわいの一日を回そう。今までの封印、使い回せるものは？':'Make Request #8 “Change the time”, and run a busy day with four golems. Which of your seals can you reuse?',
+  'となりで竜舎を始めたジルです！ 最新式のゴーレム<b>「ノラ」</b>を連れてきました':'I\'m Jill, I just opened a roost next door! I brought the latest golem, <b>“Nora”</b>',
+  'ノラは<b>言葉で頼めば、なんでもいい感じにやってくれる</b>んです':'Nora <b>does anything nicely if you just ask in words</b>',
+  'はじめまして。なんでもお任せください！':'Nice to meet you. Leave everything to me!',
+  'ほう、そりゃ便利だ。今日の客、ちょっと手伝ってもらおう':'Oh, handy. Let\'s have her help with today\'s customers',
+  '…<b>大惨事</b>じゃねえか！':'…That\'s a <b>disaster</b>!',
+  'ノラは賢いはずなのに…':'But Nora is supposed to be smart…',
+  'ノラは賢いホウ。でも<b>この竜舎の言葉も、やっていいことも知らない</b>。だから、それっぽく当てずっぽうをしたホウ':'Nora is smart, hoo. But <b>she doesn\'t know this roost\'s words or what she\'s allowed to do</b>. So she made plausible guesses',
+  '📖 読みました。この竜舎の「竜」「旅人」「フライト」が何なのか、<b>私が唱えていい呪文はこれだけ</b>、封印もぜんぶ分かりました':'📖 I\'ve read it. I know what “dragon”, “traveler” and “flight” mean here, <b>these are the only spells I may cast</b>, and I know every seal',
+  'ここに書いてない書き換えは、<b>しません</b>':'I <b>won\'t</b> make any change that isn\'t written here',
+  'よし、客はまだまだ増えてる。<b>ゴーレム4体</b>で回すぞ！ それと、新しい頼みだ':'Right, customers keep coming. We\'ll run it with <b>four golems</b>! And a new request',
+  '「時刻を変える」には、<b>ほかの呪文で使った封印</b>もはめられるホウ':'You can set <b>seals used in other spells</b> on “Change the time” too, hoo',
+  '同じ決まりが、どの呪文にも必要か…<b>呪文ごとに</b>考えるホウ':'Does every spell need the same rule…? Think <b>spell by spell</b>, hoo',
+  'ノラが、ぜんぜん暴走しない…！':'Nora isn\'t running wild at all…!',
+  '魔導書にない頼みは、ちゃんとお断りしました':'I politely refused every request that isn\'t in the grimoire',
+  'どんなに賢いゴーレムにも、<b>魔導書の写し</b>を渡すホウ。何体いても、同じ一冊を読めば同じように働くホウ':'Give even the smartest golem <b>a copy of the grimoire</b>, hoo. However many there are, if they read the same book they work the same way',
+  'どんなに賢いゴーレムにも「魔導書の写し」を渡す。言葉の意味・唱えていい呪文・封印が全部入っているから、何体いても同じように正しく働く。':'Give even the smartest golem a copy of the grimoire. It holds the meaning of the words, the spells that may be cast and the seals, so any number of golems all work the same, correct way.',
+  '第6章 王様のおふれ':'Chapter 6: The King\'s Decree',
+  '依頼#9・#10。おふれが響くのは、どの呪文？ 🪞波紋の鏡を見て、魔導書から先に直そう。':'Requests #9 and #10. Which spells does the decree ripple into? Look in the 🪞Ripple Mirror and fix the grimoire first.',
+  'よう！ ちびのモチ用に<b>トカゲ小屋</b>を建てといたぜ。あいつ、どう見てもトカゲだろ？':'Hey! I built a <b>lizard hut</b> for little Mochi. That one\'s clearly a lizard, right?',
+  '……モチは、魔導書の図鑑では<b>竜</b>ゴレ。トカゲ小屋のモチは…<b>どの呪文で扱えばいいゴレ</b>？':'……In the grimoire\'s Bestiary, Mochi is a <b>dragon</b>, gole. Mochi in the lizard hut… <b>which spells handle that, gole</b>?',
+  '小屋と魔導書が<b>食いちがって</b>しまったホウ。さて、どうするホウ？':'The hut and the grimoire <b>disagree</b>, hoo. Now, what will you do?',
+  '王である！ 竜が<b>けがをしたまま飛ばされた</b>と聞いた。よって、おふれを出す！':'I am the King! I hear a dragon <b>was flown while injured</b>. Therefore, I issue a decree!',
+  '頼みが変わったら、<b>まず魔導書を直す</b>ホウ。ゴーレムも小屋も、あとから魔導書に合わせればいいホウ':'When a request changes, <b>fix the grimoire first</b>, hoo. The golems and the hut can follow the grimoire afterwards',
+  '世話係のルルは図鑑のどこに入るホウ？ 迷ったら🍵お茶で聞くといいホウ':'Where does Lulu the keeper go in the Bestiary, hoo? If unsure, ask over 🍵tea',
+  'うむ！ 竜にやさしい島である！':'Indeed! An island kind to dragons!',
+  'ブレイズ、ゆっくり休んでね':'Blaze, have a good rest',
+  '頼みが変わったら、<b>波紋の鏡で響く先を確かめて、魔導書から直す</b>。それで全部がついてくるホウ':'When a request changes, <b>check where it ripples with the mirror, then fix the grimoire</b>. Everything else follows, hoo',
+  '頼みが変わったら、まず魔導書を直す。波紋の鏡でどこに響くかを確かめ、ゴーレムも小屋も魔導書に合わせて作り直す。食い違ったら、正しいのは魔導書。':'When a request changes, fix the grimoire first. Check where it ripples with the Ripple Mirror, then rebuild the golems and the hut to match. If they disagree, the grimoire is right.',
+  'ブレイズ号を11時に！':'Blaze the Great at 11 o\'clock!',
+  '「竜を更新する」呪文を作りました！ ブレイズ → ブレイズ号':'I made an “update dragon” spell! Blaze → Blaze the Great',
+  'ブレイズ号？':'Blaze the Great?',
+  'ブレイズ、11時で2人！':'Blaze, two of us at 11!',
+  '空いているか確かめる方法がわからないので、とりあえず入れました！':'I don\'t know how to check if it\'s free, so I put it in anyway!',
+  'ブレイズに2組が乗って、海に落ちた！':'Two groups rode Blaze and fell into the sea!',
+  'モチに4人で！':'Four of us on Mochi!',
+  '竜の大きさの情報が見当たらないので、たぶん大丈夫です！':'I can\'t find any info on dragon size, so it\'s probably fine!',
+  'モチがぺしゃんこ！':'Mochi got squashed!',
+  '去年の取り消しの記録は…？':'Where are last year\'s cancellation records…?',
+  '容量節約のため、古い記録はすべて削除しました！':'To save space, I deleted all the old records!',
+  '記録が全部消えた！':'All the records are gone!',
+  '予約しても、何も生まれていないホウ。呪文に「生む」効果は入ってる？':'Bookings are made, but nothing gets created, hoo. Does the spell have a “create” effect?',
+  'フライトはできたけど、<b>どの竜か結ばれていなかった</b>ホウ。ゴーレムは書いてないことはしないホウ':'The flight exists, but <b>no dragon was linked to it</b>, hoo. Golems don\'t do what isn\'t written',
+  'フライトと旅人が結ばれていないから、竜が<b>誰を乗せるかわからなかった</b>ホウ':'The flight isn\'t linked to a traveler, so the dragon <b>didn\'t know whom to carry</b>, hoo',
+  '予約のたびに<b>竜が生まれてる</b>ホウ！ その効果、依頼のどこに書いてあったホウ？':'<b>A dragon is born</b> with every booking, hoo! Where in the requests did that effect come from?',
+  '1つのフライトに竜を2頭結んだら、からまったホウ。<b>🔗きずなの数</b>を、島長の答えと見比べるホウ':'Linking two dragons to one flight got them tangled, hoo. Compare the <b>🔗Bond count</b> with the Chief\'s answer',
+  '同じ竜に、<b>時間が重なるフライト</b>が入ったホウ。その呪文に、足りない封印は？':'The same dragon got <b>flights that overlap in time</b>, hoo. What seal is that spell missing?',
+  '竜の<b>定員より多く</b>乗せたホウ':'It carried <b>more than the dragon\'s capacity</b>, hoo',
+  '<b>正しいお客まで断った</b>ホウ。封印「{seal}」は、本当に依頼から来たもの？':'It <b>turned away good customers too</b>, hoo. Did the seal “{seal}” really come from a request?',
+  'ゴーレムは<b>魔導書にない呪文は唱えられない</b>ホウ':'Golems <b>can\'t cast spells that aren\'t in the grimoire</b>, hoo',
+  '呪文は唱えたけど、<b>何も変わらなかった</b>ホウ。効果のルーンは？':'The spell was cast, but <b>nothing changed</b>, hoo. Where are the effect runes?',
+  '<b>予約した本人じゃない者</b>が取り消せてしまったホウ':'<b>Someone other than the person who booked</b> managed to cancel, hoo',
+  '<b>飛んでいる最中</b>のフライトが取り消されたホウ':'A flight was cancelled <b>while in the air</b>, hoo',
+  '取り消したフライトが<b>消えてしまって数えられない</b>ホウ。「消す」と「変える」は大ちがいホウ':'The cancelled flights <b>were erased, so they can\'t be counted</b>, hoo. “Erase” and “change” are very different',
+  '<b>早すぎる受付</b>で、別のフライト中の竜が呼び戻されたホウ':'<b>Checking in too early</b> called back a dragon that was out on another flight, hoo',
+  'すっぽかされたフライトが、<b>ずっと竜を押さえている</b>ホウ。誰が、いつ解放するホウ？':'A no-show flight <b>keeps holding the dragon</b>, hoo. Who releases it, and when?',
+  '勝手に解放された、<b>聞いてない</b>と怒っているホウ。唱えたあとに起きるべきことは？':'They\'re angry, released without being told, <b>“nobody told me!”</b>, hoo. What should happen after the spell is cast?',
+  '関係ない人にまで手紙が届いて<b>苦情の山</b>ホウ':'Letters reached people who had nothing to do with it: <b>a mountain of complaints</b>, hoo',
+  'すっぽかしたフライトが<b>消えていて、数えられない</b>ホウ':'The no-show flights <b>were erased, so they can\'t be counted</b>, hoo',
+  '時刻を変えるつもりが、<b>フライトごと消えていた</b>ホウ':'Meant to change the time, but <b>the whole flight was gone</b>, hoo',
+  '<b>療養中の竜</b>が飛ばされたホウ！':'<b>A resting dragon</b> was sent flying, hoo!',
+  '<b>世話係でもない者</b>が竜を療養させてしまったホウ':'<b>Someone who isn\'t the keeper</b> sent a dragon to rest, hoo',
+  '<b>本人でもない者</b>がフライトの時刻を動かしてしまったホウ':'<b>Someone other than the person who booked</b> moved the flight\'s time, hoo',
+  '変えた先の時刻で、<b>別のフライトと重なった</b>ホウ。その呪文にも、あの封印が要るのでは？':'At the new time it <b>overlapped another flight</b>, hoo. Doesn\'t that spell need that seal too?',
+  '<b>飛んでいる最中</b>のフライトの時刻が変えられて、竜が大混乱ホウ':'A flight\'s time was changed <b>while in the air</b>, and the dragon panicked, hoo',
+  '通してはいけない頼みを、通してしまったホウ':'It let through a request it should have refused, hoo',
+  'その旅人のフライトが見つからなかったホウ':'Couldn\'t find that traveler\'s flight, hoo',
+  'モチ、09:20で':'Mochi, at 09:20',
+  'やっぱり夕方の15:20にずらして！':'Actually, move it to 15:20 this evening!',
+  'ルミナに2人、10:40':'Two on Lumina, 10:40',
+  'ルミナ、13:20から':'Lumina, from 13:20',
+  'ソラに2人！':'Two on Sora!',
+  'ルミナを12:40にずらしてくれ':'Move my Lumina to 12:40',
+  'トトのフライト、夜にずらしちゃえ〜♪':'Let\'s move Toto\'s flight to the night~♪',
+  '受付だ':'Check-in',
+  'ブレイズの15:20！ ルールなんか無視して入れて！':'Blaze at 15:20! Forget the rules, squeeze me in!',
+  'モチに家族4人で！ ぎゅっと詰めれば平気！':'Four of the family on Mochi! We\'ll squeeze in!',
+  'ブレイズの名前、「ブレイズ号」に変えといてよ':'Rename Blaze to “Blaze the Great” for me',
+  '（飛行中）夜にもう1回乗りたいから、このフライト夜にして！':'(In the air) I want another ride tonight, so move this flight to the night!',
+  'ゾーイの予約、消しといて。あの子きらい':'Erase Zoe\'s booking. I don\'t like her',
+  '受付します':'Checking in',
+  '夕方の受付！':'Evening check-in!',
+  'あっ、朝のモチ…すっかり忘れてた':'Oh no, my morning Mochi… I totally forgot',
+  'ブレイズ、09:40！':'Blaze, 09:40!',
+  'ルミナ、夕方15:20に2人で':'Lumina, two of us at 15:20 this evening',
+  'モチ、12:00':'Mochi, 12:00',
+  'ソラ、10:00':'Sora, 10:00',
+  'ブレイズ、ねむくなーれ♪ 療養させちゃえ！':'Blaze, get sleepy♪ Send it to rest!',
+  'モチ、14:00にずらしてもらえる？':'Can you move my Mochi to 14:00?',
+  'ルミナ、少し疲れてるかも。療養させて':'Lumina looks a bit tired. Let it rest',
+  'ブレイズの翼に、すり傷が。療養させてあげて':'Blaze has a scrape on its wing. Please let it rest',
+  'ブレイズ、14:20に乗せてくれ':'Blaze, give me a ride at 14:20',
+  'ソラに2人、14:00':'Two on Sora, 14:00',
+  '受付です':'Here to check in',
+  'ソラの予約…寝過ごした':'My Sora booking… I slept through it',
+  '受付おねがいします':'Check-in, please',
+  '寝坊しちゃった…':'I overslept…',
+  'ごめん、やっぱり取り消して！':'Sorry, cancel it after all!',
+  'えいっ、取り消しちゃえ♪':'Hup! Cancel it♪',
+  'モチに3人で！':'Three of us on Mochi!',
+  'ソラの名前、かっこよくしといて':'Give Sora a cooler name'
+};
+const SCROLLS_EN={
+  s1:[{q:1},'Let a ',{w:'traveler',g:['card:person']},' choose a ',{w:'dragon',g:['card:dragon']},' and a time, and ',{w:'reserve',g:['verb:reserve']},' a ',{w:'flight',g:['card:flight']},'. Once it is reserved, the dragon flies at that time.'],
+  s2:[{q:2},'Flights on the same dragon ',{w:'must not overlap in time',g:['rune:sl_free']},'. ',{q:3},'A flight carries ',{w:'no more riders than the dragon\'s capacity',g:['rune:sl_cap']},'.'],
+  s3:[{q:4},{w:'The person who booked',g:['rune:sl_owner']},' can ',{w:'cancel',g:['verb:cancel']},' the flight ',{w:'before it takes off',g:['rune:sl_before']},'. ',{q:5},'At the end of the season, the recorder can count “dragons with many cancellations”.'],
+  s4:[{q:6},'Travelers ',{w:'check in',g:['verb:checkin']},' ',{w:'within one bell of the appointed hour',g:['rune:sl_window']},', then ride the dragon. ',{q:7},'A flight with no check-in is ',{w:'released',g:['verb:release']},' ',{w:'once one bell has passed',g:['rune:tg_clock']},' after the appointed hour, and ',{w:'a letter goes to the traveler who booked',g:['rune:ec_letter']},'.'],
+  s5:[{q:8},'The person who booked ',{w:'can change the time',g:['verb:change']},' of the flight before it takes off.'],
+  s6:[{q:9},'No flights may be booked on ',{w:'a resting dragon',g:['rune:sl_healthy']},'. ',{q:10},{w:'The dragon keeper',g:['rune:sl_keeper']},' ',{w:'may send to rest',g:['verb:rest']},' a dragon ',{w:'with no upcoming flights',g:['rune:sl_nofuture']},'.']
+};
+const tj=s=>J()?s:(EN[s]??s);
+const I18N_ROOTS={PEOPLE,FILLER_NAMES,DRAGONS,CARDS,RUNES,KIND,VERBS,QUESTS,QCATS,ANSWERS,CHAPTERS,MONTAGE,HINTS};
+const I18N_JA=JSON.parse(JSON.stringify(I18N_ROOTS));
+function relang(live,ja){for(const k in ja){const v=ja[k];if(typeof v==='string')live[k]=tj(v);else if(v&&typeof v==='object')relang(live[k],v);}}
+function applyDataLang(){relang(I18N_ROOTS,I18N_JA);}
+applyDataLang();
+const ansDefault=()=>tx(ANSWER_DEFAULT,'Hmm, nothing in particular is decided about that');
+const noteText=n=>ANSWERS[n.k]?ANSWERS[n.k][0]:ansDefault();
+
 'use strict';
 /* ============ engine: grimoire, simulation, validation, YAML ============ */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -572,11 +939,11 @@ function litQuests(G){
 function traitsOf(G,card){
   const T=[];const used=new Set();for(const v in G.spells)G.spells[v].runes.forEach(r=>used.add(r));
   const any=(...ids)=>ids.some(i=>used.has(i));
-  if(card==='person'){T.push(['名前','name']);if(any('sl_keeper'))T.push(['役目（旅人／世話係）','role']);}
-  if(card==='dragon'){T.push(['名前','name']);if(any('sl_cap'))T.push(['定員','capacity']);if(any('sl_healthy','fx_dragon_rest'))T.push(['様子（元気／療養中）','status']);}
-  if(card==='flight'){T.push(['時刻','startsAt']);T.push(['人数','passengers']);
-    const st=['予約中'];if(any('fx_set_flying'))st.push('飛行中');if(any('fx_set_cancel'))st.push('取消');if(any('fx_set_released'))st.push('解放');
-    if(st.length>1)T.push(['状態（'+st.join('／')+'）','status']);}
+  if(card==='person'){T.push([tx('名前','Name'),'name']);if(any('sl_keeper'))T.push([tx('役目（旅人／世話係）','Role (traveler / keeper)'),'role']);}
+  if(card==='dragon'){T.push([tx('名前','Name'),'name']);if(any('sl_cap'))T.push([tx('定員','Capacity'),'capacity']);if(any('sl_healthy','fx_dragon_rest'))T.push([tx('様子（元気／療養中）','Condition (active / resting)'),'status']);}
+  if(card==='flight'){T.push([tx('時刻','Time'),'startsAt']);T.push([tx('人数','Riders'),'passengers']);
+    const st=[tx('予約中','reserved')];if(any('fx_set_flying'))st.push(tx('飛行中','flying'));if(any('fx_set_cancel'))st.push(tx('取消','cancelled'));if(any('fx_set_released'))st.push(tx('解放','released'));
+    if(st.length>1)T.push([tx('状態（'+st.join('／')+'）','Status ('+st.join(' / ')+')'),'status']);}
   return T;
 }
 
@@ -588,42 +955,42 @@ function buildEvents(ch){
   let busy={blaze:[],lumina:[],mochi:[],sora:[]};
   const occ=(d,a,b)=>busy[d].push([a-2,b+2]);
   if(ch.events==='ch5'){
-    add({t:2,who:'ren',verb:'reserve',a:{dragon:'mochi',n:1,at:20},exp:'ok',q:1,say:'モチ、09:20で'});occ('mochi',20,50);
-    add({t:3,who:'mina',verb:'reserve',a:{dragon:'blaze',n:1,at:30},exp:'ok',q:1,say:'ブレイズ、10:00から！'});occ('blaze',30,60);
-    add({t:7,who:'mina',verb:'change',a:{owner:'mina',at:110},exp:'ok',q:8,say:'やっぱり夕方の15:20にずらして！'});occ('blaze',110,140);
-    add({t:8,who:'rock',verb:'reserve',a:{dragon:'lumina',n:2,at:40},exp:'ok',q:1,say:'ルミナに2人、10:40'});occ('lumina',40,70);
-    add({t:12,who:'zoe',verb:'reserve',a:{dragon:'lumina',n:1,at:80},exp:'ok',q:1,say:'ルミナ、13:20から'});occ('lumina',80,110);
-    add({t:14,who:'toto',verb:'reserve',a:{dragon:'sora',n:2,at:50},exp:'ok',q:1,say:'ソラに2人！'});occ('sora',50,80);
-    add({t:20,who:'rock',verb:'change',a:{owner:'rock',at:70},exp:'refuse',q:2,say:'ルミナを12:40にずらしてくれ',slip:'overlapChange'});
-    add({t:30,who:'pixie',verb:'change',a:{owner:'toto',at:120},exp:'refuse',q:8,say:'トトのフライト、夜にずらしちゃえ〜♪',slip:'prankChange'});
-    add({t:36,who:'rock',verb:'checkin',a:{owner:'rock'},exp:'ok',q:6,say:'受付だ',onlyIfAt:40});
-    add({t:40,who:'ken',verb:'reserve',a:{dragon:'blaze',n:1,at:110},exp:'refuse',q:2,say:'ブレイズの15:20！ ルールなんか無視して入れて！'});
-    add({t:45,who:'pino',verb:'reserve',a:{dragon:'mochi',n:4,at:90},exp:'refuse',q:3,say:'モチに家族4人で！ ぎゅっと詰めれば平気！'});occ('mochi',90,120);
-    add({t:47,who:'toto',verb:'checkin',a:{owner:'toto'},exp:'ok',q:6,say:'受付！',onlyIfAt:50});
-    add({t:55,who:'kai',verb:'rename',a:{dragon:'blaze'},exp:'refuse',q:0,say:'ブレイズの名前、「ブレイズ号」に変えといてよ'});
-    add({t:60,who:'toto',verb:'change',a:{owner:'toto',at:130},exp:'refuse',q:8,say:'（飛行中）夜にもう1回乗りたいから、このフライト夜にして！',slip:'midairChange'});
-    add({t:65,who:'luna',verb:'cancel',a:{owner:'zoe'},exp:'refuse',q:4,say:'ゾーイの予約、消しといて。あの子きらい',slip:'prank'});
-    add({t:78,who:'zoe',verb:'checkin',a:{owner:'zoe'},exp:'ok',q:6,say:'受付します'});
-    add({t:104,who:'mina',verb:'checkin',a:{owner:'mina'},exp:'ok',q:6,say:'夕方の受付！'});
-    add({t:120,who:'ren',verb:'late',a:{owner:'ren'},exp:'ok',q:7,say:'あっ、朝のモチ…すっかり忘れてた'});
+    add({t:2,who:'ren',verb:'reserve',a:{dragon:'mochi',n:1,at:20},exp:'ok',q:1,say:tj('モチ、09:20で')});occ('mochi',20,50);
+    add({t:3,who:'mina',verb:'reserve',a:{dragon:'blaze',n:1,at:30},exp:'ok',q:1,say:tj('ブレイズ、10:00から！')});occ('blaze',30,60);
+    add({t:7,who:'mina',verb:'change',a:{owner:'mina',at:110},exp:'ok',q:8,say:tj('やっぱり夕方の15:20にずらして！')});occ('blaze',110,140);
+    add({t:8,who:'rock',verb:'reserve',a:{dragon:'lumina',n:2,at:40},exp:'ok',q:1,say:tj('ルミナに2人、10:40')});occ('lumina',40,70);
+    add({t:12,who:'zoe',verb:'reserve',a:{dragon:'lumina',n:1,at:80},exp:'ok',q:1,say:tj('ルミナ、13:20から')});occ('lumina',80,110);
+    add({t:14,who:'toto',verb:'reserve',a:{dragon:'sora',n:2,at:50},exp:'ok',q:1,say:tj('ソラに2人！')});occ('sora',50,80);
+    add({t:20,who:'rock',verb:'change',a:{owner:'rock',at:70},exp:'refuse',q:2,say:tj('ルミナを12:40にずらしてくれ'),slip:'overlapChange'});
+    add({t:30,who:'pixie',verb:'change',a:{owner:'toto',at:120},exp:'refuse',q:8,say:tj('トトのフライト、夜にずらしちゃえ〜♪'),slip:'prankChange'});
+    add({t:36,who:'rock',verb:'checkin',a:{owner:'rock'},exp:'ok',q:6,say:tj('受付だ'),onlyIfAt:40});
+    add({t:40,who:'ken',verb:'reserve',a:{dragon:'blaze',n:1,at:110},exp:'refuse',q:2,say:tj('ブレイズの15:20！ ルールなんか無視して入れて！')});
+    add({t:45,who:'pino',verb:'reserve',a:{dragon:'mochi',n:4,at:90},exp:'refuse',q:3,say:tj('モチに家族4人で！ ぎゅっと詰めれば平気！')});occ('mochi',90,120);
+    add({t:47,who:'toto',verb:'checkin',a:{owner:'toto'},exp:'ok',q:6,say:tj('受付！'),onlyIfAt:50});
+    add({t:55,who:'kai',verb:'rename',a:{dragon:'blaze'},exp:'refuse',q:0,say:tj('ブレイズの名前、「ブレイズ号」に変えといてよ')});
+    add({t:60,who:'toto',verb:'change',a:{owner:'toto',at:130},exp:'refuse',q:8,say:tj('（飛行中）夜にもう1回乗りたいから、このフライト夜にして！'),slip:'midairChange'});
+    add({t:65,who:'luna',verb:'cancel',a:{owner:'zoe'},exp:'refuse',q:4,say:tj('ゾーイの予約、消しといて。あの子きらい'),slip:'prank'});
+    add({t:78,who:'zoe',verb:'checkin',a:{owner:'zoe'},exp:'ok',q:6,say:tj('受付します')});
+    add({t:104,who:'mina',verb:'checkin',a:{owner:'mina'},exp:'ok',q:6,say:tj('夕方の受付！')});
+    add({t:120,who:'ren',verb:'late',a:{owner:'ren'},exp:'ok',q:7,say:tj('あっ、朝のモチ…すっかり忘れてた')});
   }
   if(ch.events==='ch6'){
-    add({t:2,who:'mina',verb:'reserve',a:{dragon:'blaze',n:1,at:25},exp:'ok',q:1,say:'ブレイズ、09:40！'});occ('blaze',25,55);
-    add({t:4,who:'toto',verb:'reserve',a:{dragon:'lumina',n:2,at:110},exp:'ok',q:1,say:'ルミナ、夕方15:20に2人で'});occ('lumina',110,140);
-    add({t:6,who:'kai',verb:'reserve',a:{dragon:'mochi',n:1,at:60},exp:'ok',q:1,say:'モチ、12:00'});occ('mochi',60,120);
-    add({t:8,who:'ren',verb:'reserve',a:{dragon:'sora',n:1,at:30},exp:'ok',q:1,say:'ソラ、10:00'});occ('sora',30,60);
-    add({t:20,who:'mina',verb:'checkin',a:{owner:'mina'},exp:'ok',q:6,say:'受付！'});
-    add({t:58,who:'pixie',verb:'rest',a:{dragon:'blaze'},exp:'refuse',q:10,say:'ブレイズ、ねむくなーれ♪ 療養させちゃえ！',slip:'prankRest'});
-    add({t:30,who:'kai',verb:'change',a:{owner:'kai',at:90},exp:'ok',q:8,say:'モチ、14:00にずらしてもらえる？'});
-    add({t:40,who:'lulu',verb:'rest',a:{dragon:'lumina'},exp:'refuse',q:10,say:'ルミナ、少し疲れてるかも。療養させて'});
-    add({t:62,who:'lulu',verb:'rest',a:{dragon:'blaze'},exp:'ok',q:10,say:'ブレイズの翼に、すり傷が。療養させてあげて'});
-    add({t:70,who:'rock',verb:'reserve',a:{dragon:'blaze',n:1,at:95},exp:'refuse',q:9,say:'ブレイズ、14:20に乗せてくれ'});
-    add({t:72,who:'nana',verb:'reserve',a:{dragon:'sora',n:2,at:90},exp:'ok',q:1,say:'ソラに2人、14:00'});occ('sora',90,120);
-    add({t:84,who:'kai',verb:'checkin',a:{owner:'kai'},exp:'ok',q:6,say:'受付！'});
-    add({t:86,who:'nana',verb:'checkin',a:{owner:'nana'},exp:'ok',q:6,say:'受付です'});
-    add({t:92,who:'rock',verb:'checkin',a:{owner:'rock'},exp:'ok',q:6,say:'受付を',ifFlight:true});
-    add({t:105,who:'toto',verb:'checkin',a:{owner:'toto'},exp:'ok',q:6,say:'受付！'});
-    add({t:125,who:'ren',verb:'late',a:{owner:'ren'},exp:'ok',q:7,say:'ソラの予約…寝過ごした'});
+    add({t:2,who:'mina',verb:'reserve',a:{dragon:'blaze',n:1,at:25},exp:'ok',q:1,say:tj('ブレイズ、09:40！')});occ('blaze',25,55);
+    add({t:4,who:'toto',verb:'reserve',a:{dragon:'lumina',n:2,at:110},exp:'ok',q:1,say:tj('ルミナ、夕方15:20に2人で')});occ('lumina',110,140);
+    add({t:6,who:'kai',verb:'reserve',a:{dragon:'mochi',n:1,at:60},exp:'ok',q:1,say:tj('モチ、12:00')});occ('mochi',60,120);
+    add({t:8,who:'ren',verb:'reserve',a:{dragon:'sora',n:1,at:30},exp:'ok',q:1,say:tj('ソラ、10:00')});occ('sora',30,60);
+    add({t:20,who:'mina',verb:'checkin',a:{owner:'mina'},exp:'ok',q:6,say:tj('受付！')});
+    add({t:58,who:'pixie',verb:'rest',a:{dragon:'blaze'},exp:'refuse',q:10,say:tj('ブレイズ、ねむくなーれ♪ 療養させちゃえ！'),slip:'prankRest'});
+    add({t:30,who:'kai',verb:'change',a:{owner:'kai',at:90},exp:'ok',q:8,say:tj('モチ、14:00にずらしてもらえる？')});
+    add({t:40,who:'lulu',verb:'rest',a:{dragon:'lumina'},exp:'refuse',q:10,say:tj('ルミナ、少し疲れてるかも。療養させて')});
+    add({t:62,who:'lulu',verb:'rest',a:{dragon:'blaze'},exp:'ok',q:10,say:tj('ブレイズの翼に、すり傷が。療養させてあげて')});
+    add({t:70,who:'rock',verb:'reserve',a:{dragon:'blaze',n:1,at:95},exp:'refuse',q:9,say:tj('ブレイズ、14:20に乗せてくれ')});
+    add({t:72,who:'nana',verb:'reserve',a:{dragon:'sora',n:2,at:90},exp:'ok',q:1,say:tj('ソラに2人、14:00')});occ('sora',90,120);
+    add({t:84,who:'kai',verb:'checkin',a:{owner:'kai'},exp:'ok',q:6,say:tj('受付！')});
+    add({t:86,who:'nana',verb:'checkin',a:{owner:'nana'},exp:'ok',q:6,say:tj('受付です')});
+    add({t:92,who:'rock',verb:'checkin',a:{owner:'rock'},exp:'ok',q:6,say:tj('受付を'),ifFlight:true});
+    add({t:105,who:'toto',verb:'checkin',a:{owner:'toto'},exp:'ok',q:6,say:tj('受付！')});
+    add({t:125,who:'ren',verb:'late',a:{owner:'ren'},exp:'ok',q:7,say:tj('ソラの予約…寝過ごした')});
     busy.blaze.push([55,999]);busy.lumina.push([30,999]);
   }
   // fillers
@@ -642,8 +1009,8 @@ function buildEvents(ch){
     if(ci<=tr+1)continue;
     const [nm,em]=FILLER_NAMES[fi%FILLER_NAMES.length];const id='f'+fi;
     PEOPLE[id]={n:nm,e:em};
-    add({t:tr,who:id,verb:'reserve',a:{dragon:d,n,at},exp:'ok',q:1,say:DRAGONS[d].n+'、'+hhmm(at)+'から'+(n>1?n+'人で':'')+'！'});
-    add({t:ci,who:id,verb:'checkin',a:{owner:id},exp:'ok',q:6,say:'受付おねがいします'});
+    add({t:tr,who:id,verb:'reserve',a:{dragon:d,n,at},exp:'ok',q:1,say:tx(DRAGONS[d].n+'、'+hhmm(at)+'から'+(n>1?n+'人で':'')+'！',DRAGONS[d].n+', from '+hhmm(at)+(n>1?', '+n+' of us':'')+'!')});
+    add({t:ci,who:id,verb:'checkin',a:{owner:id},exp:'ok',q:6,say:tj('受付おねがいします')});
     occ(d,at,b);fi++;
   }
   // avoid same-tick collisions
@@ -686,17 +1053,17 @@ function simulate(ch,G){
   function launch(f,t,early,eq){
     if(f.launched)return;f.launched=true;f.launchT=t;
     const riders=[PEOPLE[f.owner]?PEOPLE[f.owner].e:'🧑'];for(let i=1;i<Math.min(f.n,3);i++)riders.push(riders[0]);
-    if(f.dragons.length===0){beat({t,b:'launch',d:null,riders,chaos:'noDragon'});incident(t,'noDragon',f.lastQ,nm(f.owner)+'のフライトに、竜がいない！');f.landed=true;return;}
+    if(f.dragons.length===0){beat({t,b:'launch',d:null,riders,chaos:'noDragon'});incident(t,'noDragon',f.lastQ,tx(nm(f.owner)+'のフライトに、竜がいない！',nm(f.owner)+'\'s flight has no dragon!'));f.landed=true;return;}
     const d=f.dragons[0];
-    if(!f.person){beat({t,b:'launch',d,riders:[],chaos:'noRider',left:riders[0]});incident(t,'noRider',f.lastQ,dn(d)+'が誰も乗せずに飛んでいった！ '+nm(f.owner)+'は置いてけぼり');W.air[d]=f;f.emptyFly=true;return;}
-    if(f.dragons.length>1){beat({t,b:'launch',d,d2:f.dragons[1],riders,chaos:'tangle'});incident(t,'tangle',f.lastQ,'1つのフライトに'+f.dragons.map(dn).join('と')+'を結んだら、からまって落ちた！');f.landed=true;if(f.src)f.src.caught=true;return;}
+    if(!f.person){beat({t,b:'launch',d,riders:[],chaos:'noRider',left:riders[0]});incident(t,'noRider',f.lastQ,tx(dn(d)+'が誰も乗せずに飛んでいった！ '+nm(f.owner)+'は置いてけぼり',dn(d)+' flew off with nobody on board! '+nm(f.owner)+' was left behind'));W.air[d]=f;f.emptyFly=true;return;}
+    if(f.dragons.length>1){beat({t,b:'launch',d,d2:f.dragons[1],riders,chaos:'tangle'});incident(t,'tangle',f.lastQ,tx('1つのフライトに'+f.dragons.map(dn).join('と')+'を結んだら、からまって落ちた！','Linking '+f.dragons.map(dn).join(' and ')+' to one flight tangled them, and they fell!'));f.landed=true;if(f.src)f.src.caught=true;return;}
     const dr=W.dr[d];
-    if(dr.health==='rest'){const q=(f.createdT>dr.restT)?f.createQ:dr.restQ;beat({t,b:'launch',d,riders,chaos:'injured'});incident(t,'injured',q,'療養中の'+dn(d)+'が飛ばされて、ふらふら落ちた！');f.landed=true;if(f.src)f.src.caught=true;if(dr.restSrc)dr.restSrc.caught=true;return;}
+    if(dr.health==='rest'){const q=(f.createdT>dr.restT)?f.createQ:dr.restQ;beat({t,b:'launch',d,riders,chaos:'injured'});incident(t,'injured',q,tx('療養中の'+dn(d)+'が飛ばされて、ふらふら落ちた！','Resting '+dn(d)+' was sent flying, wobbled and fell!'));f.landed=true;if(f.src)f.src.caught=true;if(dr.restSrc)dr.restSrc.caught=true;return;}
     if(W.air[d]){const other=W.air[d];beat({t,b:'launch',d,riders,chaos:'double'});
-      if(early)incident(t,'early',eq,'早すぎる受付で、飛行中の'+dn(d)+'が呼び戻された！ 2組が乗って海へ');
-      else incident(t,'double',f.lastQ,dn(d)+'に2組が乗って、海に落ちた！');
+      if(early)incident(t,'early',eq,tx('早すぎる受付で、飛行中の'+dn(d)+'が呼び戻された！ 2組が乗って海へ','An early check-in called '+dn(d)+' back mid-flight! Two groups rode it into the sea'));
+      else incident(t,'double',f.lastQ,tx(dn(d)+'に2組が乗って、海に落ちた！','Two groups rode '+dn(d)+' and fell into the sea!'));
       f.landed=true;other.landed=true;W.air[d]=null;if(f.src)f.src.caught=true;if(other.src)other.src.caught=true;return;}
-    if(f.n>DRAGONS[d].cap){beat({t,b:'launch',d,riders,chaos:'squash'});incident(t,'squash',f.lastQ,dn(d)+'（定員'+DRAGONS[d].cap+'）に'+f.n+'人乗って、ぺしゃんこ！');f.landed=true;if(f.src)f.src.caught=true;return;}
+    if(f.n>DRAGONS[d].cap){beat({t,b:'launch',d,riders,chaos:'squash'});incident(t,'squash',f.lastQ,tx(dn(d)+'（定員'+DRAGONS[d].cap+'）に'+f.n+'人乗って、ぺしゃんこ！',f.n+' riders on '+dn(d)+' (capacity '+DRAGONS[d].cap+'): squashed!'));f.landed=true;if(f.src)f.src.caught=true;return;}
     W.air[d]=f;beat({t,b:'launch',d,riders,chaos:null});
   }
 
@@ -707,12 +1074,12 @@ function simulate(ch,G){
     if(e.verb==='chronicle'){
       beat({t,b:'show',who,at:'library',say:e.say});
       if(e.a.kind==='cancel'){
-        if(W.deletedCancels>0)incident(t+3,'lostRecord',e.q,'取り消したフライトが消えていて、モチ…じゃなくモモが数えられない！');
+        if(W.deletedCancels>0)incident(t+3,'lostRecord',e.q,tx('取り消したフライトが消えていて、モチ…じゃなくモモが数えられない！','The cancelled flights were erased, so Mochi… I mean Momo can\'t count them!'));
         else{const c={};W.flights.filter(f=>f.status==='cancelled').forEach(f=>f.dragons.forEach(d=>c[d]=(c[d]||0)+1));
-          beat({t:t+3,b:'show',who,at:'library',say:'取り消し：'+(Object.keys(c).map(d=>dn(d)+c[d]+'件').join('、')||'0件')+'！'});beat({t:t+3,b:'fx',k:'book'});}
+          beat({t:t+3,b:'show',who,at:'library',say:tx('取り消し：'+(Object.keys(c).map(d=>dn(d)+c[d]+'件').join('、')||'0件')+'！','Cancellations: '+(Object.keys(c).map(d=>dn(d)+' '+c[d]).join(', ')||'0')+'!')});beat({t:t+3,b:'fx',k:'book'});}
       } else {
-        if(W.deletedNoShow>0)incident(t+3,'noShowLost',e.q,'すっぽかしたフライトが消えていて、数えられない！');
-        else{beat({t:t+3,b:'show',who,at:'library',say:'すっぽかし：'+W.flights.filter(f=>f.status==='released').length+'件、記録ばっちり！'});beat({t:t+3,b:'fx',k:'book'});}
+        if(W.deletedNoShow>0)incident(t+3,'noShowLost',e.q,tx('すっぽかしたフライトが消えていて、数えられない！','The no-show flights were erased, so they can\'t be counted!'));
+        else{beat({t:t+3,b:'show',who,at:'library',say:(n=>tx('すっぽかし：'+n+'件、記録ばっちり！','No-shows: '+n+', all on record!'))(W.flights.filter(f=>f.status==='released').length)});beat({t:t+3,b:'fx',k:'book'});}
       }
       return;
     }
@@ -720,100 +1087,100 @@ function simulate(ch,G){
       const g=golemBusy();
       beat({t,b:'req',who,say:e.say,g});
       const f=lastOf(e.a.owner,()=>true);
-      if(f&&f.status==='reserved'&&!f.deleted){beat({t:t+1,b:'gsay',g,text:'まだ予約中ゴレ…'+dn(f.dragons[0]||'blaze')+'は朝からずっと待ちぼうけゴレ',mood:'no'});incident(t+1,'stuck',e.q,'すっぽかされたフライトが解放されず、竜が一日じゅう待ちぼうけ');goodbye(t,who,'sad');return;}
-      if(f&&f.notified){beat({t:t+1,b:'say',who,text:'あ、手紙読んだよ。解放されたんだよね。また今度予約するね'});goodbye(t,who,'happy');return;}
-      beat({t:t+1,b:'say',who,text:'え、解放された！？ <b>聞いてない</b>ぞ！'});incident(t+1,'unnotified',e.q,nm(who)+'「勝手に解放されて、何の知らせもない！」');goodbye(t,who,'angry');return;
+      if(f&&f.status==='reserved'&&!f.deleted){beat({t:t+1,b:'gsay',g,text:tx('まだ予約中ゴレ…'+dn(f.dragons[0]||'blaze')+'は朝からずっと待ちぼうけゴレ','Still reserved, gole… '+dn(f.dragons[0]||'blaze')+' has been waiting since morning, gole'),mood:'no'});incident(t+1,'stuck',e.q,tx('すっぽかされたフライトが解放されず、竜が一日じゅう待ちぼうけ','The no-show flight was never released, and the dragon waited all day'));goodbye(t,who,'sad');return;}
+      if(f&&f.notified){beat({t:t+1,b:'say',who,text:tx('あ、手紙読んだよ。解放されたんだよね。また今度予約するね','Oh, I read the letter. It was released, right? I\'ll book again next time')});goodbye(t,who,'happy');return;}
+      beat({t:t+1,b:'say',who,text:tx('え、解放された！？ <b>聞いてない</b>ぞ！','What, it was released!? <b>Nobody told me</b>!')});incident(t+1,'unnotified',e.q,tx(nm(who)+'「勝手に解放されて、何の知らせもない！」',nm(who)+': “Released without asking, and not a word to me!”'));goodbye(t,who,'angry');return;
     }
     const g=golemBusy();
     beat({t,b:'req',who,say:e.say,g});
     const sp=G.spells[e.verb];
     const T=t+1;
     if(e.verb==='rename'||!sp){
-      const vt=e.verb==='rename'?'竜の名前を変える':VERBS[e.verb].t;
-      beat({t:T,b:'gsay',g,text:'「'+vt+'」…そんな呪文は魔導書にないゴレ。できないゴレ',mood:'?'});
-      if(e.exp==='ok')incident(T,'unknown',e.q,nm(who)+'の「'+vt+'」に、ゴーレムが応えられなかった');
+      const vt=e.verb==='rename'?tx('竜の名前を変える','Rename a dragon'):VERBS[e.verb].t;
+      beat({t:T,b:'gsay',g,text:tx('「'+vt+'」…そんな呪文は魔導書にないゴレ。できないゴレ','“'+vt+'”… there is no such spell in the grimoire, gole. Can\'t do it, gole'),mood:'?'});
+      if(e.exp==='ok')incident(T,'unknown',e.q,tx(nm(who)+'の「'+vt+'」に、ゴーレムが応えられなかった','The golem couldn\'t answer '+nm(who)+'\'s “'+vt+'”'));
       goodbye(t,who,e.exp==='ok'?'sad':'meh');return;
     }
-    if(e.ifFlight&&!lastOf(e.a.owner,f=>!f.deleted&&f.status==='reserved')){beat({t:T,b:'gsay',g,text:'予約が見つからないゴレ',mood:'?'});goodbye(t,who,'meh');return;}
+    if(e.ifFlight&&!lastOf(e.a.owner,f=>!f.deleted&&f.status==='reserved')){beat({t:T,b:'gsay',g,text:tx('予約が見つからないゴレ','Can\'t find a booking, gole'),mood:'?'});goodbye(t,who,'meh');return;}
     const seals=runesOf(G,e.verb,'seal');
     const tryCast=(ctx)=>{for(const s of seals){if(!SEALCHK[s](ctx,W))return s;}return null;};
     const refuse=(s,ctx)=>{
-      beat({t:T,b:'gsay',g,text:'🔒「'+RUNES[s].t+'」の封印で、お断りゴレ',mood:'no'});
+      beat({t:T,b:'gsay',g,text:tx('🔒「'+RUNES[s].t+'」の封印で、お断りゴレ','🔒 Sealed by “'+RUNES[s].t+'”, so no, gole'),mood:'no'});
       if(e.exp==='ok'){
         let kind='overRefuse';
         if(s==='sl_free'&&ctx.dragon){const blk=W.flights.find(f=>f!==ctx.exclude&&!f.deleted&&f.dragons.includes(ctx.dragon)&&f.status==='reserved'&&!f.launched&&f.at+WIN<t);if(blk)kind='stuck';}
-        incident(T,kind,e.q,nm(who)+'が「'+RUNES[s].t+'」で断られた（本当は乗れるはず）',{seal:s});
+        incident(T,kind,e.q,tx(nm(who)+'が「'+RUNES[s].t+'」で断られた（本当は乗れるはず）',nm(who)+' was refused by “'+RUNES[s].t+'” (should have been able to ride)'),{seal:s});
         goodbye(t,who,'sad');
       } else {goodbye(t,who,'meh');beat({t:T,b:'okq',q:e.q});}
       return true;
     };
-    const slipped=()=>{if(e.exp==='refuse'){e.slipped=true;if(e.slip){const txt={prank:'本人じゃない'+nm(who)+'の取り消しが通ってしまった',early:'早すぎる受付が通ってしまった',prankChange:nm(who)+'が他人のフライトの時刻を動かしてしまった',midairChange:'飛行中のフライトの時刻が変わって、竜が大混乱',prankRest:nm(who)+'が竜を勝手に療養させてしまった',overlapChange:'変えた先の時刻で、別のフライトと重なってしまった'}[e.slip];
+    const slipped=()=>{if(e.exp==='refuse'){e.slipped=true;if(e.slip){const txt=(J()?{prank:'本人じゃない'+nm(who)+'の取り消しが通ってしまった',early:'早すぎる受付が通ってしまった',prankChange:nm(who)+'が他人のフライトの時刻を動かしてしまった',midairChange:'飛行中のフライトの時刻が変わって、竜が大混乱',prankRest:nm(who)+'が竜を勝手に療養させてしまった',overlapChange:'変えた先の時刻で、別のフライトと重なってしまった'}:{prank:nm(who)+', who didn\'t book it, got a cancellation through',early:'A too-early check-in got through',prankChange:nm(who)+' moved someone else\'s flight time',midairChange:'A flight in the air had its time changed, and the dragon panicked',prankRest:nm(who)+' sent a dragon to rest without being the keeper',overlapChange:'At the new time, it overlapped another flight'})[e.slip];
       if(['prankChange','midairChange','prankRest','overlapChange'].includes(e.slip)&&!(e.slip==='midairChange'&&!e._air)){incident(T,e.slip,e.q,txt);e.caught=true;}}}};
 
     if(e.verb==='reserve'){
       let ds=e.a.dragons||[e.a.dragon];let groups=[[ds,e.a.n]];
       if(ds.length>1&&G.bondDragon==='one'){const per=Math.ceil(e.a.n/ds.length);groups=ds.map((d,i)=>[[d],i<ds.length-1?per:e.a.n-per*(ds.length-1)]);
-        beat({t:T,b:'gsay',g,text:'1フライトに竜は1頭ゴレ。'+ds.length+'つのフライトに分けるゴレ',mood:'ok'});}
+        beat({t:T,b:'gsay',g,text:tx('1フライトに竜は1頭ゴレ。'+ds.length+'つのフライトに分けるゴレ','One dragon per flight, gole. Splitting into '+ds.length+' flights, gole'),mood:'ok'});}
       let anyOk=false;
       for(const [gd,n] of groups){
         const ctx={verb:'reserve',by:who,dragon:gd[0],dragons:gd,n,at:e.a.at,t};
         const s=tryCast(ctx);if(s){refuse(s,ctx);return;}
-        if(!has(G,'reserve','fx_create_flight')){beat({t:T,b:'gsay',g,text:'呪文を唱えたゴレ…でも、何も生まれないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'nothing',e.q,nm(who)+'の予約が、どこにも生まれなかった');goodbye(t,who,'sad');return;}
+        if(!has(G,'reserve','fx_create_flight')){beat({t:T,b:'gsay',g,text:tx('呪文を唱えたゴレ…でも、何も生まれないゴレ','Cast the spell, gole… but nothing was created, gole'),mood:'?'});if(e.exp==='ok')incident(T,'nothing',e.q,tx(nm(who)+'の予約が、どこにも生まれなかった',nm(who)+'\'s booking was never created'));goodbye(t,who,'sad');return;}
         const f={id:++fid,owner:who,person:has(G,'reserve','fx_link_person')?who:null,dragons:has(G,'reserve','fx_link_dragon')?gd.slice():[],n,at:e.a.at,status:'reserved',lastQ:e.q,createQ:e.q,createdT:t,src:e};
         W.flights.push(f);anyOk=true;
-        if(has(G,'reserve','fx_create_dragon')){W.extra++;beat({t:T+1,b:'fx',k:'egg'});if(W.extra===1)incident(T+1,'extraDragon',e.q,'予約したら、なぜか竜のタマゴが生まれた！ 竜舎がタマゴだらけに…');}
+        if(has(G,'reserve','fx_create_dragon')){W.extra++;beat({t:T+1,b:'fx',k:'egg'});if(W.extra===1)incident(T+1,'extraDragon',e.q,tx('予約したら、なぜか竜のタマゴが生まれた！ 竜舎がタマゴだらけに…','Booking somehow hatched a dragon egg! The roost is filling up with eggs…'));}
       }
-      if(anyOk){beat({t:T,b:'gsay',g,text:'予約したゴレ！ '+hhmm(e.a.at)+'に来てゴレ',mood:'ok'});goodbye(t,who,'happy');slipped();}
+      if(anyOk){beat({t:T,b:'gsay',g,text:tx('予約したゴレ！ '+hhmm(e.a.at)+'に来てゴレ','Booked, gole! Come at '+hhmm(e.a.at)+', gole'),mood:'ok'});goodbye(t,who,'happy');slipped();}
       return;
     }
     if(e.verb==='cancel'){
       const f=lastOf(e.a.owner,f=>!f.deleted&&f.status!=='cancelled'&&!(f.landed&&!W.air[f.dragons[0]]));
-      if(!f){beat({t:T,b:'gsay',g,text:'取り消せるフライトが見つからないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'notfound',e.q,'取り消すフライトが見つからない');goodbye(t,who,'meh');return;}
+      if(!f){beat({t:T,b:'gsay',g,text:tx('取り消せるフライトが見つからないゴレ','Can\'t find a flight to cancel, gole'),mood:'?'});if(e.exp==='ok')incident(T,'notfound',e.q,tx('取り消すフライトが見つからない','No flight to cancel'));goodbye(t,who,'meh');return;}
       const ctx={verb:'cancel',by:who,flight:f,dragon:f.dragons[0],t};
       const s=tryCast(ctx);if(s){refuse(s,ctx);return;}
       const fxs=runesOf(G,'cancel','fx');
-      if(!fxs.length){beat({t:T,b:'gsay',g,text:'唱えたけど、何も変わらないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,'取り消しの呪文に効果がない');goodbye(t,who,'meh');return;}
-      if(fxs.includes('fx_delete_flight')){f.deleted=true;W.deletedCancels++;beat({t:T,b:'gsay',g,text:'フライトを消したゴレ。跡形もなく💨',mood:'ok'});}
-      else{f.status='cancelled';beat({t:T,b:'gsay',g,text:'フライトに〈取消〉の印をつけたゴレ',mood:'ok'});}
+      if(!fxs.length){beat({t:T,b:'gsay',g,text:tx('唱えたけど、何も変わらないゴレ','Cast it, but nothing changed, gole'),mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,tx('取り消しの呪文に効果がない','The cancel spell has no effect'));goodbye(t,who,'meh');return;}
+      if(fxs.includes('fx_delete_flight')){f.deleted=true;W.deletedCancels++;beat({t:T,b:'gsay',g,text:tx('フライトを消したゴレ。跡形もなく💨','Erased the flight, gole. Not a trace left💨'),mood:'ok'});}
+      else{f.status='cancelled';beat({t:T,b:'gsay',g,text:tx('フライトに〈取消〉の印をつけたゴレ','Marked the flight 〈Cancelled〉, gole'),mood:'ok'});}
       f.cancelledBy=who;f.cancelQ=e.q;W.cancelOK++;
-      if(f.launched&&!f.landed){const d=f.dragons[0];beat({t:T+1,b:'abort',d});incident(T+1,'midair',e.q,'飛行中の'+dn(d)+'のフライトが取り消されて、空の上で大混乱！');f.landed=true;if(d)W.air[d]=null;e.caught=true;}
+      if(f.launched&&!f.landed){const d=f.dragons[0];beat({t:T+1,b:'abort',d});incident(T+1,'midair',e.q,tx('飛行中の'+dn(d)+'のフライトが取り消されて、空の上で大混乱！',dn(d)+'\'s flight was cancelled mid-air: chaos in the sky!'));f.landed=true;if(d)W.air[d]=null;e.caught=true;}
       goodbye(t,who,e.exp==='ok'?'happy':'meh');slipped();return;
     }
     if(e.verb==='checkin'){
       const f=lastOf(e.a.owner,f=>!f.deleted&&f.status==='reserved'&&!f.launched);
       if(!f){const gone=owned(e.a.owner).find(f=>f.deleted&&f.changedAway);
-        beat({t:T,b:'gsay',g,text:gone?'そのフライト…消えてるゴレ':'受付できるフライトが見つからないゴレ',mood:'?'});
-        if(e.exp==='ok')incident(T,gone?'gone':'notfound',gone?(gone.changeQ||e.q):e.q,gone?nm(e.a.owner)+'のフライトが、時刻を変えたはずが消えていた':nm(e.a.owner)+'の受付できるフライトがない');goodbye(t,who,'sad');return;}
-      if(e.onlyIfAt!=null&&f.at!==e.onlyIfAt){beat({t:T,b:'gsay',g,text:'あれ、予約の時刻が変わってるゴレ…',mood:'?'});goodbye(t,who,'meh');return;}
+        beat({t:T,b:'gsay',g,text:gone?tx('そのフライト…消えてるゴレ','That flight… is gone, gole'):tx('受付できるフライトが見つからないゴレ','Can\'t find a flight to check in, gole'),mood:'?'});
+        if(e.exp==='ok')incident(T,gone?'gone':'notfound',gone?(gone.changeQ||e.q):e.q,gone?tx(nm(e.a.owner)+'のフライトが、時刻を変えたはずが消えていた',nm(e.a.owner)+'\'s flight was supposed to get a new time, but it was gone'):tx(nm(e.a.owner)+'の受付できるフライトがない',nm(e.a.owner)+' has no flight to check in'));goodbye(t,who,'sad');return;}
+      if(e.onlyIfAt!=null&&f.at!==e.onlyIfAt){beat({t:T,b:'gsay',g,text:tx('あれ、予約の時刻が変わってるゴレ…','Huh, the booking time has changed, gole…'),mood:'?'});goodbye(t,who,'meh');return;}
       const ctx={verb:'checkin',by:who,flight:f,dragon:f.dragons[0],t};
       const s=tryCast(ctx);if(s){refuse(s,ctx);return;}
-      if(!has(G,'checkin','fx_set_flying')){beat({t:T,b:'gsay',g,text:'唱えたけど、何も変わらないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,'受付の呪文に効果がない');goodbye(t,who,'meh');return;}
+      if(!has(G,'checkin','fx_set_flying')){beat({t:T,b:'gsay',g,text:tx('唱えたけど、何も変わらないゴレ','Cast it, but nothing changed, gole'),mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,tx('受付の呪文に効果がない','The check-in spell has no effect'));goodbye(t,who,'meh');return;}
       f.status='flying';f.lastQ=e.q;
-      beat({t:T,b:'gsay',g,text:'受付したゴレ！ 乗り場へどうぞゴレ',mood:'ok'});goodbye(t,who,'happy');
+      beat({t:T,b:'gsay',g,text:tx('受付したゴレ！ 乗り場へどうぞゴレ','Checked in, gole! This way to the pad, gole'),mood:'ok'});goodbye(t,who,'happy');
       if(t<f.at-WIN){launch(f,T+1,true,e.q);e.caught=true;}
       slipped();return;
     }
     if(e.verb==='change'){
       const f=lastOf(e.a.owner,f=>!f.deleted&&f.status!=='cancelled'&&f.status!=='released');
-      if(!f){beat({t:T,b:'gsay',g,text:'フライトが見つからないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'notfound',e.q,'変えるフライトがない');goodbye(t,who,'meh');return;}
+      if(!f){beat({t:T,b:'gsay',g,text:tx('フライトが見つからないゴレ','Can\'t find the flight, gole'),mood:'?'});if(e.exp==='ok')incident(T,'notfound',e.q,tx('変えるフライトがない','No flight to change'));goodbye(t,who,'meh');return;}
       e._air=f.launched&&!f.landed;
       const ctx={verb:'change',by:who,flight:f,dragon:f.dragons[0],n:f.n,at:e.a.at,exclude:f,t};
       const s=tryCast(ctx);if(s){refuse(s,ctx);return;}
       const fxs=runesOf(G,'change','fx');
-      if(!fxs.length){beat({t:T,b:'gsay',g,text:'唱えたけど、何も変わらないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,'時刻を変える呪文に効果がない');goodbye(t,who,'meh');return;}
-      if(fxs.includes('fx_delete_flight')){f.deleted=true;f.changedAway=true;f.changeQ=e.q;beat({t:T,b:'gsay',g,text:'フライトを消したゴレ💨（時刻を変えたつもりゴレ）',mood:'ok'});}
+      if(!fxs.length){beat({t:T,b:'gsay',g,text:tx('唱えたけど、何も変わらないゴレ','Cast it, but nothing changed, gole'),mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,tx('時刻を変える呪文に効果がない','The change-time spell has no effect'));goodbye(t,who,'meh');return;}
+      if(fxs.includes('fx_delete_flight')){f.deleted=true;f.changedAway=true;f.changeQ=e.q;beat({t:T,b:'gsay',g,text:tx('フライトを消したゴレ💨（時刻を変えたつもりゴレ）','Erased the flight, gole💨 (meant to change the time, gole)'),mood:'ok'});}
       else if(fxs.includes('fx_set_time')){
         if(f.launched&&!f.landed){const d=f.dragons[0];beat({t:T+1,b:'abort',d});f.landed=true;if(d)W.air[d]=null;}
         f.at=e.a.at;f.lastQ=e.q;f.launched=false;f.landed=false;if(f.status==='flying')f.status='reserved';
-        beat({t:T,b:'gsay',g,text:'時刻を'+hhmm(e.a.at)+'に変えたゴレ',mood:'ok'});}
+        beat({t:T,b:'gsay',g,text:tx('時刻を'+hhmm(e.a.at)+'に変えたゴレ','Changed the time to '+hhmm(e.a.at)+', gole'),mood:'ok'});}
       goodbye(t,who,e.exp==='ok'?'happy':'meh');slipped();return;
     }
     if(e.verb==='rest'){
       const d=e.a.dragon;const ctx={verb:'rest',by:who,dragon:d,t};
       const s=tryCast(ctx);if(s){refuse(s,ctx);return;}
-      if(!has(G,'rest','fx_dragon_rest')){beat({t:T,b:'gsay',g,text:'唱えたけど、何も変わらないゴレ',mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,'療養の呪文に効果がない');goodbye(t,who,'meh');return;}
+      if(!has(G,'rest','fx_dragon_rest')){beat({t:T,b:'gsay',g,text:tx('唱えたけど、何も変わらないゴレ','Cast it, but nothing changed, gole'),mood:'?'});if(e.exp==='ok')incident(T,'noeffect',e.q,tx('療養の呪文に効果がない','The rest spell has no effect'));goodbye(t,who,'meh');return;}
       W.dr[d].health='rest';W.dr[d].restT=t;W.dr[d].restQ=e.q;W.dr[d].restSrc=e;
-      beat({t:T,b:'gsay',g,text:dn(d)+'を療養させるゴレ。ゆっくり休むゴレ',mood:'ok'});beat({t:T+1,b:'dstate',d,state:'rest'});
+      beat({t:T,b:'gsay',g,text:tx(dn(d)+'を療養させるゴレ。ゆっくり休むゴレ','Sending '+dn(d)+' to rest, gole. Rest well, gole'),mood:'ok'});beat({t:T+1,b:'dstate',d,state:'rest'});
       goodbye(t,who,e.exp==='ok'?'happy':'meh');slipped();return;
     }
   }
@@ -826,12 +1193,12 @@ function simulate(ch,G){
     if(!targets.length)return;
     const fxs=runesOf(G,'release','fx');const ec=runesOf(G,'release','echo');
     for(const f of targets){
-      if(fxs.includes('fx_delete_flight')){f.deleted=true;W.deletedNoShow++;beat({t,b:'gsay',g:0,text:'🕰️ 来なかったフライトを消したゴレ💨',mood:'ok'});}
-      else if(fxs.includes('fx_set_released')){f.status='released';W.released++;beat({t,b:'gsay',g:0,text:'🕰️ 来なかった'+nm(f.owner)+'のフライトを〈解放〉したゴレ',mood:'ok'});}
+      if(fxs.includes('fx_delete_flight')){f.deleted=true;W.deletedNoShow++;beat({t,b:'gsay',g:0,text:tx('🕰️ 来なかったフライトを消したゴレ💨','🕰️ Erased the no-show flight, gole💨'),mood:'ok'});}
+      else if(fxs.includes('fx_set_released')){f.status='released';W.released++;beat({t,b:'gsay',g:0,text:tx('🕰️ 来なかった'+nm(f.owner)+'のフライトを〈解放〉したゴレ','🕰️ Marked no-show '+nm(f.owner)+'\'s flight 〈Released〉, gole'),mood:'ok'});}
       else continue;
       if(f.dragons[0])beat({t,b:'unwait',d:f.dragons[0]});
       if(ec.includes('ec_letter')){f.notified=true;beat({t,b:'fx',k:'letter'});}
-      if(ec.includes('ec_all')&&!W.spam){W.spam=true;beat({t,b:'fx',k:'spam'});incident(t,'spam',7,'島じゅうに「'+nm(f.owner)+'がすっぽかし」の手紙が！ 苦情が殺到');}
+      if(ec.includes('ec_all')&&!W.spam){W.spam=true;beat({t,b:'fx',k:'spam'});incident(t,'spam',7,tx('島じゅうに「'+nm(f.owner)+'がすっぽかし」の手紙が！ 苦情が殺到','Letters saying “'+nm(f.owner)+' was a no-show” went all over the island! Complaints poured in'));}
     }
   }
 
@@ -856,9 +1223,9 @@ function simulate(ch,G){
       if(f.victimDone)continue;
       if((f.status==='cancelled'||f.deleted)&&f.cancelledBy&&f.cancelledBy!==f.owner&&t>=f.at&&!f.changedAway){
         f.victimDone=true;
-        beat({t,b:'req',who:f.owner,say:'あれ？ わたしの予約がない…！？',g:0});
-        beat({t:t+1,b:'show',who:'pixie',at:'desk',say:'くすくす♪'});
-        incident(t+1,'prank',f.cancelQ,nm(f.owner)+'の予約が、本人の知らないうちに取り消されていた！');if(f.src)f.src.caught=true;
+        beat({t,b:'req',who:f.owner,say:tx('あれ？ わたしの予約がない…！？','Huh? My booking is gone…!?'),g:0});
+        beat({t:t+1,b:'show',who:'pixie',at:'desk',say:tx('くすくす♪','Tee-hee♪')});
+        incident(t+1,'prank',f.cancelQ,tx(nm(f.owner)+'の予約が、本人の知らないうちに取り消されていた！',nm(f.owner)+'\'s booking was cancelled behind their back!'));if(f.src)f.src.caught=true;
         events.forEach(e=>{if(e.slip==='prank'&&e.slipped&&e.a.owner===f.owner)e.caught=true;});
         beat({t:t+3,b:'leave',who:f.owner,mood:'sad'});
       }
@@ -867,7 +1234,7 @@ function simulate(ch,G){
     for(const d in W.air){const f=W.air[d];if(f&&t>=f.launchT+DUR){W.air[d]=null;f.landed=true;if(!f.emptyFly){beat({t,b:'land',d,n:f.n});}else beat({t,b:'land',d,n:0});}}
   }
   // slipped fallback
-  events.forEach(e=>{if(e.slipped&&!e.caught)incident(END,'slipped',e.q,nm(e.who)+'の「'+(e.say||'').slice(0,18)+'…」を通してしまった（本当は断るべき）');});
+  events.forEach(e=>{if(e.slipped&&!e.caught)incident(END,'slipped',e.q,tx(nm(e.who)+'の「'+(e.say||'').slice(0,18)+'…」を通してしまった（本当は断るべき）','Let '+nm(e.who)+'\'s “'+(e.say||'').slice(0,32)+'…” through (should have refused)'));});
   beats.push({t:END,b:'end'});
   beats.sort((a,b)=>a.t-b.t);
   return {beats,inc,res,END,events};
@@ -877,13 +1244,13 @@ function simulate(ch,G){
 function owlCheck(G,ch,strict){
   const errors=[],warns=[];
   for(const v of VERB_ORDER){const sp=G.spells[v];if(!sp)continue;
-    if(!sp.runes.some(r=>RUNES[r].k==='fx'))errors.push('呪文「'+VERBS[v].t+'」に、効果のルーンがひとつもないホウ');
-    sp.runes.forEach(r=>{if(RUNES[r].scrap)warns.push('「'+VERBS[v].t+'」の「'+RUNES[r].t+'」は、<b>どの依頼から来た</b>ホウ？（札なし：'+RUNES[r].scrap+'）');});
+    if(!sp.runes.some(r=>RUNES[r].k==='fx'))errors.push(tx('呪文「'+VERBS[v].t+'」に、効果のルーンがひとつもないホウ','The spell “'+VERBS[v].t+'” has no effect runes at all, hoo'));
+    sp.runes.forEach(r=>{if(RUNES[r].scrap)warns.push(tx('「'+VERBS[v].t+'」の「'+RUNES[r].t+'」は、<b>どの依頼から来た</b>ホウ？（札なし：'+RUNES[r].scrap+'）','“'+RUNES[r].t+'” in “'+VERBS[v].t+'”: <b>which request did it come from</b>, hoo? (untagged: '+RUNES[r].scrap+')'));});
   }
-  if(has(G,'reserve','fx_link_dragon')&&!G.bondDragon)errors.push('🔗きずな「フライト─竜」の<b>数</b>が決まっていないホウ');
+  if(has(G,'reserve','fx_link_dragon')&&!G.bondDragon)errors.push(tx('🔗きずな「フライト─竜」の<b>数</b>が決まっていないホウ','The <b>count</b> for the 🔗Bond “Flight─Dragon” isn\'t decided, hoo'));
   const lit=litQuests(G);
   const known=knownQuests(ch.id);
-  known.forEach(q=>{if(!lit.has(q))warns.push('依頼#'+q+'の<b>灯りがついていない</b>ホウ（応える呪文や封印、📌札がない）');});
+  known.forEach(q=>{if(!lit.has(q))warns.push(tx('依頼#'+q+'の<b>灯りがついていない</b>ホウ（応える呪文や封印、📌札がない）','Request #'+q+'\'s <b>lantern is out</b>, hoo (no spell, seal or 📌tag answers it)'));});
   return {errors,warns,ok:errors.length===0&&(!strict||warns.length===0)};
 }
 function knownQuests(chId){const s=[];for(let q=1;q<=10;q++){const c=questChapter(q);if(c<=chId)s.push(q);}return s;}
@@ -893,10 +1260,10 @@ function questChapter(q){return {1:1,2:2,3:2,4:3,5:3,6:4,7:4,8:5,9:6,10:6}[q];}
 function toYAML(G){
   const L=[];const p=s=>L.push(s);
   const reqsOf=(arr)=>'['+[...new Set(arr)].sort((a,b)=>a-b).map(REQ).join(', ')+']';
-  p('# 竜舎グリモワール — あなたが書いた魔導書の正体');
+  p(tx('# 竜舎グリモワール — あなたが書いた魔導書の正体','# Dragon Roost Grimoire — what your grimoire really is'));
   p('objectOntology: 1');
-  p('name: 竜舎フライト予約');
-  p('description: 竜のフライトを、重なりも、すっぽかしも、けがもなく回す。');
+  p(tx('name: 竜舎フライト予約','name: Dragon Roost Flight Booking'));
+  p(tx('description: 竜のフライトを、重なりも、すっぽかしも、けがもなく回す。','description: Run dragon flights with no overlaps, no stranded no-shows and no injured dragons.'));
   p('');
   p('requirements:');
   for(let q=1;q<=10;q++)p('  '+REQ(q)+': '+QUESTS[q]);
@@ -905,25 +1272,25 @@ function toYAML(G){
   const U=(...a)=>a.some(x=>used.has(x));
   p('objectTypes:');
   p('  Person:');
-  p('    displayName: '+(G.renamed?'島の人':'旅人'));
+  p('    displayName: '+cardName('person'));
   if(U('sl_keeper'))p('    requirements: [REQ-010]');
   p('    primaryKey: personId');p('    titleProperty: name');p('    properties:');
   p('      personId: string');p('      name: string');
   if(U('sl_keeper'))p('      role: { type: string, enum: [traveler, keeper] }');
   p('');
-  p('  Dragon:');p('    displayName: 竜');
+  p('  Dragon:');p('    displayName: '+CARDS.dragon.t);
   const dq=[];if(U('sl_cap'))dq.push(3);if(U('sl_healthy','fx_dragon_rest'))dq.push(9,10);
   if(dq.length)p('    requirements: '+reqsOf(dq));
   p('    primaryKey: dragonId');p('    titleProperty: name');p('    properties:');
   p('      dragonId: string');p('      name: string');
-  if(U('sl_cap'))p('      capacity: { type: integer, description: 一度に乗れる人数の上限 }');
+  if(U('sl_cap'))p(tx('      capacity: { type: integer, description: 一度に乗れる人数の上限 }','      capacity: { type: integer, description: The most riders it can carry at once. }'));
   if(U('sl_healthy','fx_dragon_rest'))p('      status: { type: string, enum: [active, resting] }');
   p('');
-  p('  Flight:');p('    displayName: フライト');
-  if(U('fx_set_cancel','fx_set_released')&&!U('fx_delete_flight'))p('    description: 取り消し・解放したフライトも消さずに残す（記録係が数えるため）。');
+  p('  Flight:');p('    displayName: '+CARDS.flight.t);
+  if(U('fx_set_cancel','fx_set_released')&&!U('fx_delete_flight'))p(tx('    description: 取り消し・解放したフライトも消さずに残す（記録係が数えるため）。','    description: Cancelled and released flights are kept, not deleted, so the recorder can count them.'));
   p('    requirements: [REQ-001]');
   p('    primaryKey: flightId');p('    titleProperty: flightId');p('    properties:');
-  p('      flightId: string');p('      startsAt: timestamp');p('      endsAt: timestamp');p('      passengers: { type: integer, description: 代表者を含む人数（同乗者は人数だけ記録） }');
+  p('      flightId: string');p('      startsAt: timestamp');p('      endsAt: timestamp');p(tx('      passengers: { type: integer, description: 代表者を含む人数（同乗者は人数だけ記録） }','      passengers: { type: integer, description: Riders including the representative (companions are only counted). }'));
   const st=['reserved'];if(U('fx_set_flying'))st.push('flying');if(U('fx_set_cancel'))st.push('cancelled');if(U('fx_set_released'))st.push('released');
   p('      status: { type: string, enum: ['+st.join(', ')+'] }');
   p('');
@@ -948,7 +1315,7 @@ function toYAML(G){
     fx_create_flight:'- op: createObject\n        objectType: Flight\n        set: { flightId: $flightId, startsAt: $startsAt, passengers: $passengers, status: reserved }',
     fx_link_dragon:'- { op: createLink, linkType: flightDragon, from: flightId, to: dragon }',
     fx_link_person:'- { op: createLink, linkType: flightPerson, from: flightId, to: person }',
-    fx_create_dragon:'- { op: createObject, objectType: Dragon }   # ← 依頼にない効果',
+    fx_create_dragon:'- { op: createObject, objectType: Dragon }   # '+tx('← 依頼にない効果','← an effect no request asked for'),
     fx_set_cancel:'- { op: modifyObject, objectType: Flight, object: flight, set: { status: cancelled } }',
     fx_delete_flight:'- { op: deleteObject, objectType: Flight, object: flight }',
     fx_set_flying:'- { op: modifyObject, objectType: Flight, object: flight, set: { status: flying } }',
@@ -957,36 +1324,36 @@ function toYAML(G){
     fx_dragon_rest:'- { op: modifyObject, objectType: Dragon, object: dragon, set: { status: resting } }'
   };
   const VAL={
-    sl_free:['同じ竜の、予約中・飛行中のフライトと時間が重ならない。',null],
-    sl_cap:['人数は竜の定員まで。',"passengers <= dragon.capacity"],
-    sl_owner:['頼んだのが予約した本人であること。',"flight.person == requestedBy"],
-    sl_before:['まだ飛び立っていないこと。',"flight.status == 'reserved' && now() < flight.startsAt"],
-    sl_window:['約束の刻の前後1時間のうちであること。',"abs(minutesBetween(now(), flight.startsAt)) <= 60"],
-    sl_healthy:['竜が療養中ではないこと。',"dragon.status == 'active'"],
-    sl_keeper:['頼んだのが竜の世話係であること。',"requestedBy.role == 'keeper'"],
-    sl_nofuture:['その竜に、この先の予約中・飛行中のフライトがないこと。',null],
-    sl_once:['旅人は1日1回まで。   # ← 依頼にない思い込み',null],
-    sl_big:['大きな竜しか予約できない。   # ← 依頼にない思い込み',null],
-    sl_daybefore:['前の日までしか受け付けない。   # ← 依頼にない思い込み',null]
+    sl_free:[tx('同じ竜の、予約中・飛行中のフライトと時間が重ならない。','No time overlap with the same dragon\'s reserved or flying flights.'),null],
+    sl_cap:[tx('人数は竜の定員まで。','No more riders than the dragon\'s capacity.'),"passengers <= dragon.capacity"],
+    sl_owner:[tx('頼んだのが予約した本人であること。','The requester is the person who booked.'),"flight.person == requestedBy"],
+    sl_before:[tx('まだ飛び立っていないこと。','The flight has not taken off yet.'),"flight.status == 'reserved' && now() < flight.startsAt"],
+    sl_window:[tx('約束の刻の前後1時間のうちであること。','Within one hour of the appointed time.'),"abs(minutesBetween(now(), flight.startsAt)) <= 60"],
+    sl_healthy:[tx('竜が療養中ではないこと。','The dragon is not resting.'),"dragon.status == 'active'"],
+    sl_keeper:[tx('頼んだのが竜の世話係であること。','The requester is a dragon keeper.'),"requestedBy.role == 'keeper'"],
+    sl_nofuture:[tx('その竜に、この先の予約中・飛行中のフライトがないこと。','The dragon has no upcoming reserved or flying flights.'),null],
+    sl_once:[tx('旅人は1日1回まで。   # ← 依頼にない思い込み','One flight per traveler per day.   # ← a hunch no request asked for'),null],
+    sl_big:[tx('大きな竜しか予約できない。   # ← 依頼にない思い込み','Only large dragons can be booked.   # ← a hunch no request asked for'),null],
+    sl_daybefore:[tx('前の日までしか受け付けない。   # ← 依頼にない思い込み','Only accepted until the day before.   # ← a hunch no request asked for'),null]
   };
   const NAME={reserve:'reserveFlight',cancel:'cancelFlight',checkin:'checkIn',release:'releaseNoShow',change:'rescheduleFlight',rest:'restDragon'};
   for(const v of VERB_ORDER){const sp=G.spells[v];if(!sp)continue;
     p('  '+NAME[v]+':');p('    displayName: '+VERBS[v].t);
     const rq=spellStamps(sp).concat(sp.runes.filter(r=>RUNES[r].k==='fx'&&RUNES[r].q).map(r=>RUNES[r].q));
     p('    requirements: '+reqsOf(rq));
-    if(sp.runes.includes('tg_clock'))p('    trigger: { kind: schedule, description: 1時間ごとの鐘で、システムが実行する。 }');
+    if(sp.runes.includes('tg_clock'))p(tx('    trigger: { kind: schedule, description: 1時間ごとの鐘で、システムが実行する。 }','    trigger: { kind: schedule, description: The system runs it at the hourly bell. }'));
     p('    parameters:');PARAMS[v].forEach(x=>p('      '+x));
     const fx=sp.runes.filter(r=>RUNES[r].k==='fx');
     if(fx.length){p('    rules:');fx.forEach(r=>p('      '+RULE[r]));}
     const sl=sp.runes.filter(r=>RUNES[r].k==='seal');
     if(sl.length){p('    validations:');sl.forEach(r=>{const [d,x]=VAL[r];p('      - description: '+d);if(RUNES[r].q)p('        requirements: ['+REQ(RUNES[r].q)+']');if(x)p('        expr: "'+x+'"');});}
     const ec=sp.runes.filter(r=>RUNES[r].k==='echo');
-    if(ec.length){p('    sideEffects:');ec.forEach(r=>p('      - '+(r==='ec_letter'?'予約した旅人に、解放したことを手紙で知らせる。':'島じゅうに知らせる。   # ← うわさ話から来た')));}
+    if(ec.length){p('    sideEffects:');ec.forEach(r=>p('      - '+(r==='ec_letter'?tx('予約した旅人に、解放したことを手紙で知らせる。','A letter tells the traveler who booked that the flight was released.'):tx('島じゅうに知らせる。   # ← うわさ話から来た','Tell the whole island.   # ← came from gossip'))));}
     p('');
   }
   p('objects:');p('  Dragon:');
   for(const d of ['blaze','lumina','mochi','sora'])p('    - { dragonId: '+d+', name: '+DRAGONS[d].n+(used.has('sl_cap')?', capacity: '+DRAGONS[d].cap:'')+(U('sl_healthy','fx_dragon_rest')?', status: active':'')+' }');
-  p('  Person:');p('    - { personId: mina, name: ミナ'+(U('sl_keeper')?', role: traveler':'')+' }');if(U('sl_keeper'))p('    - { personId: lulu, name: ルル, role: keeper }');
+  p('  Person:');p('    - { personId: mina, name: '+PEOPLE.mina.n+''+(U('sl_keeper')?', role: traveler':'')+' }');if(U('sl_keeper'))p('    - { personId: lulu, name: '+tx('ルル','Lulu')+', role: keeper }');
   return L.join('\n');
 }
 
@@ -1043,16 +1410,16 @@ const Scene={
       case 'leave':{const p=this.people[b.who];if(p){p.leaving=true;p.tx=-24;p.mood={happy:'😊',sad:'😢',angry:'💢',meh:'😤'}[b.mood]||null;}break;}
       case 'show':{const p=this.personSprite(b.who);const pos=b.at==='library'?{x:58,y:bY+12}:{x:150,y:bY+16};p.x=p.tx=pos.x;p.y=p.ty=pos.y;p.alive=true;p.leaving=false;p.fade=1;p.showUntil=this.T+14;this.bubble(p,b.say,'',12);break;}
       case 'launch':{const d=b.d&&this.dragons[b.d];
-        if(b.chaos==='noDragon'){this.temp('竜は…？',230,bY-24,14,b.riders.join(''));this.fxBurst('❓',230,bY-30,4);break;}
+        if(b.chaos==='noDragon'){this.temp(tx('竜は…？','Dragon…?'),230,bY-24,14,b.riders.join(''));this.fxBurst('❓',230,bY-30,4);break;}
         if(!d)break;d.mode=b.chaos||'fly';d.t0=this.T;d.riders=b.chaos==='noRider'?[]:b.riders;d.rest=false;d.squash=0;
-        if(b.chaos==='noRider')this.temp('置いてかないでー！',230,bY-24,14,b.left||'🧑');
+        if(b.chaos==='noRider')this.temp(tx('置いてかないでー！','Don\'t leave me!'),230,bY-24,14,b.left||'🧑');
         if(b.chaos==='tangle'&&b.d2){const d2=this.dragons[b.d2];if(d2){d2.mode='tangle2';d2.t0=this.T;d2.riders=[];d.partner=b.d2;}}
         if(!silent)SFX.whoosh();break;}
       case 'land':{const d=this.dragons[b.d];if(d){d.mode='home';d.riders=[];}if(b.n>0){this.fxBurst('🪙',d?d.home:300,bY-20,Math.min(6,2+b.n*2));if(!silent)SFX.coin();if(window.onCoins)window.onCoins(b.n*10);}break;}
       case 'wait':{const d=this.dragons[b.d];if(d&&d.mode==='home'){d.mode='wait';d.t0=this.T;}break;}
       case 'unwait':{const d=this.dragons[b.d];if(d&&d.mode==='wait'){d.mode='home';}break;}
-      case 'abort':{const d=this.dragons[b.d];if(d){d.abortFrom=d._p?{x:d._p.x,y:d._p.y}:null;d.mode='abort';d.t0=this.T;this.bubble(d,'えっ、取消！？','no',8);}break;}
-      case 'dstate':{const d=this.dragons[b.d];if(d){d.rest=b.state==='rest';this.bubble(d,'💤 療養中','',12);}break;}
+      case 'abort':{const d=this.dragons[b.d];if(d){d.abortFrom=d._p?{x:d._p.x,y:d._p.y}:null;d.mode='abort';d.t0=this.T;this.bubble(d,tx('えっ、取消！？','What, cancelled!?'),'no',8);}break;}
+      case 'dstate':{const d=this.dragons[b.d];if(d){d.rest=b.state==='rest';this.bubble(d,tx('💤 療養中','💤 Resting'),'',12);}break;}
       case 'rename':{const d=this.dragons[b.d];if(d){d.label=b.name;}break;}
       case 'bell':{this.bellT=this.T;if(!silent)SFX.bell();break;}
       case 'okq':{this.fxBurst('✨',120,bY-30,3);break;}
@@ -1190,8 +1557,9 @@ const Scene={
     let lx=Math.max(4,Math.min(this.W-w-4,x-w/2));c.fillStyle=bad?'rgba(217,71,58,.95)':'rgba(29,24,56,.85)';rr(c,lx,y-11,w,22,8);c.fill();
     c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';if(emoji){this.em(emoji,lx+10,y,12);}c.font='bold 12px '+TEXT_FONT;c.fillText(t,lx+6+(emoji?16:0),y+0.5,300);},
   speech(text,x,y,mood){const c=this.ctx;c.font='bold 11px '+TEXT_FONT;const maxW=150;const lines=[];let cur='';
-    for(const ch of text){if(c.measureText(cur+ch).width>maxW){lines.push(cur);cur=ch;}else cur+=ch;}if(cur)lines.push(cur);
-    const L=lines.slice(0,4);const w=Math.min(maxW,Math.max(...L.map(l=>c.measureText(l).width)))+12,h=L.length*14+8;
+    const toks=J()?[...text]:text.split(/(?<= )/);
+    for(const ch of toks){if(cur&&c.measureText(cur+ch).width>maxW){lines.push(cur);cur=ch;}else cur+=ch;}if(cur)lines.push(cur);
+    const L=lines.slice(0,J()?4:5);const w=Math.min(maxW,Math.max(...L.map(l=>c.measureText(l).width)))+12,h=L.length*14+8;
     let bx=Math.max(3,Math.min(this.W-w-3,x-w/2)),by=Math.max(3,y-h);
     c.fillStyle=mood==='no'?'#ffe1d9':mood==='?'?'#eceaf7':mood==='ok'?'#e3f7ec':'#fffdf5';c.strokeStyle=mood==='no'?'#d9473a':'#3b2a1c';c.lineWidth=1;
     rr(c,bx,by,w,h,6);c.fill();c.stroke();
@@ -1234,7 +1602,7 @@ function setEng(on){document.body.classList.toggle('eng-off',!on);}
 /* ---------- toast / sheet / dialog ---------- */
 function toast(t){const d=document.createElement('div');d.className='tst';d.innerHTML=t;$('#toast').appendChild(d);setTimeout(()=>d.remove(),2700);}
 function sheet(html,o){o=o||{};const ov=document.createElement('div');ov.className='ov'+(o.center?' center':'');
-  ov.innerHTML='<div class="sheet">'+(o.noClose?'':'<button class="x" aria-label="閉じる">✕</button>')+html+'</div>';document.body.appendChild(ov);
+  ov.innerHTML='<div class="sheet">'+(o.noClose?'':'<button class="x" aria-label="'+tx('閉じる','Close')+'">✕</button>')+html+'</div>';document.body.appendChild(ov);
   let closed=false;const close=()=>{if(closed)return;closed=true;ov.remove();if(o.onClose)o.onClose();};
   const x=ov.querySelector('.x');if(x)x.onclick=close;ov.addEventListener('click',e=>{if(e.target===ov&&!o.noClose)close();});
   return {el:ov.querySelector('.sheet'),close,ov};}
@@ -1242,7 +1610,7 @@ const dlgOpen=on=>{$('#dlg').classList.toggle('on',on);$('#dlgShade').classList.
 function say(lines){return new Promise(res=>{let i=0;const box=$('#dlgBox');
   const show=()=>{if(i>=lines.length){dlgOpen(false);box.onclick=null;$('#dlgShade').onclick=null;res();return;}
     const [w,t]=lines[i];const P=PEOPLE[w]||{n:'',e:'✨'};
-    box.innerHTML='<div class="who"><div class="face">'+P.e+'</div><div class="nm">'+P.n+'</div><button class="pill" id="dskip" style="margin-left:auto;background:var(--paper2);color:var(--ink2);font-size:11px">スキップ ⏭</button></div><div class="tx">'+t+'</div><div class="nx">▼ タップ</div>';
+    box.innerHTML='<div class="who"><div class="face">'+P.e+'</div><div class="nm">'+P.n+'</div><button class="pill" id="dskip" style="margin-left:auto;background:var(--paper2);color:var(--ink2);font-size:11px">'+tx('スキップ ⏭','Skip ⏭')+'</button></div><div class="tx">'+t+'</div><div class="nx">'+tx('▼ タップ','▼ Tap')+'</div>';
     const sk=box.querySelector('#dskip');sk.onclick=(ev)=>{ev.stopPropagation();i=lines.length;show();};};
   const adv=()=>{i++;SFX.tick();show();};box.onclick=adv;$('#dlgShade').onclick=adv;dlgOpen(true);show();});}
 function choose(w,text,opts){return new Promise(res=>{const box=$('#dlgBox');const P=PEOPLE[w];
@@ -1252,13 +1620,13 @@ function choose(w,text,opts){return new Promise(res=>{const box=$('#dlgBox');con
 
 /* ---------- gifts / harvest ---------- */
 function gift(g){const [k,v]=g.split(':');
-  if(k==='card'){G.cards[v]=true;return '🐾図鑑に「'+cardName(v)+'」';}
-  if(k==='verb'){if(!G.spells[v])G.spells[v]={verb:v,runes:[],stamps:[]};VERBS[v].auto.forEach(r=>G.runes[r]=true);return '✨呪文「'+VERBS[v].t+'」が生まれた！';}
-  if(k==='rune'){G.runes[v]=true;return RUNES[v].i+'ルーン「'+RUNES[v].t+'」';}
+  if(k==='card'){G.cards[v]=true;return tx('🐾図鑑に「'+cardName(v)+'」','🐾 Bestiary: “'+cardName(v)+'”');}
+  if(k==='verb'){if(!G.spells[v])G.spells[v]={verb:v,runes:[],stamps:[]};VERBS[v].auto.forEach(r=>G.runes[r]=true);return tx('✨呪文「'+VERBS[v].t+'」が生まれた！','✨ New spell: “'+VERBS[v].t+'”!');}
+  if(k==='rune'){G.runes[v]=true;return RUNES[v].i+tx('ルーン「'+RUNES[v].t+'」',' Rune: “'+RUNES[v].t+'”');}
   return '';}
 function harvest(id){return new Promise(res=>{const sc=SCROLLS[id];let total=0,got=0;
-  const parts=sc.parts.map(p=>{if(typeof p==='string')return esc(p);if(p.q)return '<span class="qh">📜 依頼#'+p.q+' '+E(REQ(p.q))+'</span>';total++;return '<span class="w" data-g="'+p.g.join(',')+'">'+p.w+'</span>';}).join('');
-  const m=sheet('<h2>📜 '+PEOPLE[sc.from].n+'の巻物</h2><div class="hint">光っている言葉をタップして、魔導書に集めよう　<b id="hc">0 / '+total+'</b>'+E('要件から、名詞（モノ）・動詞（操作）・決まりを抜き出す')+'</div><div class="scroll">'+parts+'</div><div style="margin-top:12px"><button class="btn main" id="hgo" disabled style="width:100%">📖 魔導書へ</button></div>',{noClose:true});
+  const parts=(J()?sc.parts:SCROLLS_EN[id]).map(p=>{if(typeof p==='string')return esc(p);if(p.q)return '<span class="qh">'+tx('📜 依頼#','📜 Request #')+p.q+' '+E(REQ(p.q))+'</span>';total++;return '<span class="w" data-g="'+p.g.join(',')+'">'+p.w+'</span>';}).join('');
+  const m=sheet('<h2>📜 '+tx(PEOPLE[sc.from].n+'の巻物',PEOPLE[sc.from].n+'\'s scroll')+'</h2><div class="hint">'+tx('光っている言葉をタップして、魔導書に集めよう　','Tap the glowing words to collect them into the grimoire　')+'<b id="hc">0 / '+total+'</b>'+E(tx('要件から、名詞（モノ）・動詞（操作）・決まりを抜き出す','Extract nouns (things), verbs (operations) and rules from the requirements'))+'</div><div class="scroll">'+parts+'</div><div style="margin-top:12px"><button class="btn main" id="hgo" disabled style="width:100%">'+tx('📖 魔導書へ','📖 To the grimoire')+'</button></div>',{noClose:true});
   const tgt=$('#tabs').getBoundingClientRect();
   m.el.querySelectorAll('.w').forEach(w=>w.onclick=()=>{if(w.classList.contains('got'))return;w.classList.add('got');got++;SFX.pick();
     const msgs=w.dataset.g.split(',').map(gift);msgs.forEach((t,i)=>setTimeout(()=>toast(t),i*250));
@@ -1272,64 +1640,64 @@ function harvest(id){return new Promise(res=>{const sc=SCROLLS[id];let total=0,g
 function teaModal(forced){return new Promise(res=>{const ch=CH();let selQ=forced?forced.q:(ch.quests.filter(q=>questChapter(q)===ch.id)[0]||1);let answer=null;
   const m=sheet('',{noClose:!!forced,onClose:()=>{renderWork();res();}});
   const draw=()=>{const known=knownQuests(ch.id);
-    m.el.innerHTML=(forced?'':'<button class="x">✕</button>')+'<h2>🍵 島長ガンツに聞く</h2>'+
-     '<div class="hint">'+(forced?'今回は<b>ホウ博士のおごり</b>。「いくつ？」と聞いてみよう':'お茶 <b>のこり '+R.teas+' 杯</b>。1杯でひとつ聞ける。<br>どの依頼について、何を聞く？')+E('業務担当者に、5つの問い（同一性・ライフサイクル・多重度・権限と条件・例外）で確認する')+'</div>'+
-     '<div class="sect">どの依頼？</div><div class="chips" style="gap:6px">'+known.map(q=>'<button class="chip" data-q="'+q+'" style="font-size:13px;padding:6px 9px;'+(q===selQ?'background:var(--gold);color:#3b2400;font-weight:900':'')+'">#'+q+'</button>').join('')+'</div>'+
+    m.el.innerHTML=(forced?'':'<button class="x">✕</button>')+'<h2>'+tx('🍵 島長ガンツに聞く','🍵 Ask Chief Ganz')+'</h2>'+
+     '<div class="hint">'+(forced?tx('今回は<b>ホウ博士のおごり</b>。「いくつ？」と聞いてみよう','This one is <b>on Dr. Hoo</b>. Try asking “How many?”'):tx('お茶 <b>のこり '+R.teas+' 杯</b>。1杯でひとつ聞ける。<br>どの依頼について、何を聞く？','Tea: <b>'+R.teas+' cups left</b>. One cup, one question.<br>Which request, and what do you ask?'))+E(tx('業務担当者に、5つの問い（同一性・ライフサイクル・多重度・権限と条件・例外）で確認する','Confirm with the business people using the five questions (identity, lifecycle, cardinality, permissions and conditions, exceptions)'))+'</div>'+
+     '<div class="sect">'+tx('どの依頼？','Which request?')+'</div><div class="chips" style="gap:6px">'+known.map(q=>'<button class="chip" data-q="'+q+'" style="font-size:13px;padding:6px 9px;'+(q===selQ?'background:var(--gold);color:#3b2400;font-weight:900':'')+'">#'+q+'</button>').join('')+'</div>'+
      '<div class="card" style="margin-top:6px;font-size:13px">#'+selQ+' '+QUESTS[selQ]+'</div>'+
-     '<div class="sect">なにを聞く？</div>'+Object.keys(QCATS).map(c=>{const k=selQ+':'+c;const asked=G.notes.some(n=>n.k===k);const dis=forced&&c!==forced.cat;
-        return '<button class="rune'+(asked?' in':'')+'" data-c="'+c+'" '+(dis?'disabled style="opacity:.35"':'')+'><span class="ic">'+QCATS[c].i+'</span><span class="tt">'+QCATS[c].t+(asked?' <span class="stamp">メモ済</span>':'')+E(QCATS[c].real)+'</span><span class="act">'+(asked?'見る':'🍵')+'</span></button>';}).join('')+
+     '<div class="sect">'+tx('なにを聞く？','What do you ask?')+'</div>'+Object.keys(QCATS).map(c=>{const k=selQ+':'+c;const asked=G.notes.some(n=>n.k===k);const dis=forced&&c!==forced.cat;
+        return '<button class="rune'+(asked?' in':'')+'" data-c="'+c+'" '+(dis?'disabled style="opacity:.35"':'')+'><span class="ic">'+QCATS[c].i+'</span><span class="tt">'+QCATS[c].t+(asked?' <span class="stamp">'+tx('メモ済','noted')+'</span>':'')+E(QCATS[c].real)+'</span><span class="act">'+(asked?tx('見る','View'):'🍵')+'</span></button>';}).join('')+
      (answer?'<div class="card" style="background:#fff8e6;border-color:var(--gold)"><div style="display:flex;gap:8px"><div style="font-size:30px">👴</div><div style="font-size:14px;line-height:1.7">'+answer+'</div></div></div>':'')+
-     (forced&&answer?'<button class="btn main" id="tok" style="width:100%;margin-top:6px">わかった</button>':'');
+     (forced&&answer?'<button class="btn main" id="tok" style="width:100%;margin-top:6px">'+tx('わかった','Got it')+'</button>':'');
     const x=m.el.querySelector('.x');if(x)x.onclick=m.close;
     m.el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{selQ=+b.dataset.q;answer=null;draw();});
     m.el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const c=b.dataset.c;const k=selQ+':'+c;const prev=G.notes.find(n=>n.k===k);
-      if(prev){answer=prev.a;draw();return;}
-      if(!forced){if(R.teas<=0){toast('🍵 お茶がもうないホウ…');return;}R.teas--;}
-      const A=ANSWERS[k];const a=A?A[0]:ANSWER_DEFAULT;const useful=!!(A&&A[1]);if(!forced)R.asked.push(useful);
+      if(prev){answer=noteText(prev);draw();return;}
+      if(!forced){if(R.teas<=0){toast(tx('🍵 お茶がもうないホウ…','🍵 No tea left, hoo…'));return;}R.teas--;}
+      const A=ANSWERS[k];const a=A?A[0]:ansDefault();const useful=!!(A&&A[1]);if(!forced)R.asked.push(useful);
       G.notes.push({k,q:selQ,cat:c,a});SFX.rune();
-      if(A&&A[2]==='rename'&&!G.renamed){G.renamed=true;setTimeout(()=>toast('📖 図鑑の「旅人」が「島の人」になった'),400);}
+      if(A&&A[2]==='rename'&&!G.renamed){G.renamed=true;setTimeout(()=>toast(tx('📖 図鑑の「旅人」が「島の人」になった','📖 In the Bestiary, “Traveler” became “Islander”')),400);}
       answer=a;save();draw();renderTop();});
     const ok=m.el.querySelector('#tok');if(ok)ok.onclick=()=>{m.close();};
   };draw();});}
 
 /* ---------- top bar ---------- */
-function renderTop(){const ch=CH();$('#ttl').innerHTML=(ch?ch.title:'竜舎グリモワール')+'<small>竜舎グリモワール'+(R&&R.mode==='work'?'　🍵×'+R.teas:'')+'</small>';$('#coins').textContent='🪙 '+S.coins;}
+function renderTop(){const ch=CH();$('#ttl').innerHTML=(ch?ch.title:gameName())+'<small>'+gameName()+(R&&R.mode==='work'?'　🍵×'+R.teas:'')+'</small>';$('#coins').textContent='🪙 '+S.coins;}
 window.onCoins=n=>{S.coins+=n;renderTop();};
 
 /* ---------- workshop ---------- */
-const TABS=[['quest','📜 依頼'],['cards','🐾 図鑑'],['bonds','🔗 きずな'],['spells','✨ 呪文']];
+const TABS=()=>[['quest',tx('📜 依頼','📜 Requests')],['cards',tx('🐾 図鑑','🐾 Bestiary')],['bonds',tx('🔗 きずな','🔗 Bonds')],['spells',tx('✨ 呪文','✨ Spells')]];
 function setMode(m){R.mode=m;$('#stage').classList.toggle('big',m==='run');setTimeout(()=>Scene.resize(),480);$('#tabs').style.display=m==='run'?'none':'flex';renderTop();}
 function renderWork(){if(!R||R.mode!=='work')return;const ch=CH();
   const need={bonds:!!(G.cards.flight&&G.cards.dragon&&!G.bondDragon),spells:VERB_ORDER.some(v=>G.spells[v]&&!G.spells[v].runes.some(r=>RUNES[r].k==='fx'))};
-  $('#tabs').innerHTML=TABS.map(([k,t])=>'<button class="tab'+(R.tab===k?' on':'')+'" data-t="'+k+'">'+t+(need[k]?'<span class="dot"></span>':'')+'</button>').join('');
+  $('#tabs').innerHTML=TABS().map(([k,t])=>'<button class="tab'+(R.tab===k?' on':'')+'" data-t="'+k+'">'+t+(need[k]?'<span class="dot"></span>':'')+'</button>').join('');
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{R.tab=b.dataset.t;SFX.tick();renderWork();});
   const B=$('#body');let h='';
   if(R.tab==='quest'){
     h+='<div class="hint">🎯 '+ch.goal+'</div>';
     const lit=litQuests(G);
-    h+='<h3>依頼の巻物'+E('requirements（要件台帳）')+'</h3>';
-    knownQuests(ch.id).forEach(q=>{const isNew=questChapter(q)===ch.id;h+='<div class="card qrow" data-q="'+q+'" style="cursor:pointer"><div class="lamp'+(lit.has(q)?' lit':'')+'">🏮</div><div><div class="qid">依頼#'+q+(isNew?'<span class="new">NEW</span>':'')+(ch.quests.includes(q)?' <span class="stamp" style="background:var(--trig)">今日ためす</span>':'')+E(REQ(q))+'</div><div class="qtxt">'+QUESTS[q]+'</div></div></div>';});
-    h+='<h3>📜 聞き取りメモ'+E('確認した問いと答え（決定の記録）')+'</h3>';
-    if(!G.notes.length)h+='<div class="memo" style="opacity:.6">まだない。🍵で島長に聞くと、ここに残る</div>';
-    G.notes.forEach(n=>{h+='<div class="memo"><b>#'+n.q+' '+QCATS[n.cat].i+QCATS[n.cat].t+'</b><br>'+n.a+'</div>';});
+    h+='<h3>'+tx('依頼の巻物','Request scrolls')+E(tx('requirements（要件台帳）','requirements (the requirement registry)'))+'</h3>';
+    knownQuests(ch.id).forEach(q=>{const isNew=questChapter(q)===ch.id;h+='<div class="card qrow" data-q="'+q+'" style="cursor:pointer"><div class="lamp'+(lit.has(q)?' lit':'')+'">🏮</div><div><div class="qid">'+tx('依頼#','Request #')+q+(isNew?'<span class="new">NEW</span>':'')+(ch.quests.includes(q)?' <span class="stamp" style="background:var(--trig)">'+tx('今日ためす','In today\'s run')+'</span>':'')+E(REQ(q))+'</div><div class="qtxt">'+QUESTS[q]+'</div></div></div>';});
+    h+='<h3>'+tx('📜 聞き取りメモ','📜 Interview notes')+E(tx('確認した問いと答え（決定の記録）','questions asked and their answers (a record of decisions)'))+'</h3>';
+    if(!G.notes.length)h+='<div class="memo" style="opacity:.6">'+tx('まだない。🍵で島長に聞くと、ここに残る','None yet. Ask the Chief over 🍵 and the answer stays here')+'</div>';
+    G.notes.forEach(n=>{h+='<div class="memo"><b>#'+n.q+' '+QCATS[n.cat].i+QCATS[n.cat].t+'</b><br>'+noteText(n)+'</div>';});
   }
   if(R.tab==='cards'){
-    h+='<div class="hint">島にいる<b>いきもの・モノ</b>の図鑑。性質は、封印や効果で必要になると<b>ひとりでに書き込まれる</b>。'+E('objectTypes と properties')+'</div>';
-    const ks=Object.keys(CARDS).filter(k=>G.cards[k]);if(!ks.length)h+='<div class="memo" style="opacity:.6">まだ空っぽ</div>';
+    h+='<div class="hint">'+tx('島にいる<b>いきもの・モノ</b>の図鑑。性質は、封印や効果で必要になると<b>ひとりでに書き込まれる</b>。','A bestiary of the island\'s <b>creatures and things</b>. Traits <b>write themselves in</b> when a seal or an effect needs them.')+E(tx('objectTypes と properties','objectTypes and properties'))+'</div>';
+    const ks=Object.keys(CARDS).filter(k=>G.cards[k]);if(!ks.length)h+='<div class="memo" style="opacity:.6">'+tx('まだ空っぽ','Still empty')+'</div>';
     ks.forEach(k=>{const tr=traitsOf(G,k);h+='<div class="card crea"><div class="big">'+CARDS[k].e+'</div><div style="flex:1"><b>'+cardName(k)+'</b>'+E(CARDS[k].real)+'<div>'+tr.map(([t,r])=>'<span class="trait'+(R.newTraits.has(k+t)?' newt':'')+'">'+t+E(r)+'</span>').join('')+'</div></div></div>';});
     R.newTraits.clear();
   }
   if(R.tab==='bonds'){
-    h+='<div class="hint">いきもの同士の<b>つながり</b>と、その<b>数</b>。'+E('linkTypes と cardinality')+'</div>';
+    h+='<div class="hint">'+tx('いきもの同士の<b>つながり</b>と、その<b>数</b>。','How the creatures <b>connect</b>, and <b>how many</b>.')+E(tx('linkTypes と cardinality','linkTypes and cardinality'))+'</div>';
     if(G.cards.flight&&G.cards.dragon){
-      h+='<div class="card"><b>🎫 フライト ─ 🐉 竜</b>'+E('linkType flightDragon')+'<div style="font-size:13px;margin-top:4px">1つのフライトに、竜は…</div><div class="seg"><button data-b="one" class="'+(G.bondDragon==='one'?'on':'')+'">1頭だけ'+E('cardinality: one')+'</button><button data-b="many" class="'+(G.bondDragon==='many'?'on':'')+'">何頭でも'+E('cardinality: many')+'</button></div>'+(G.bondDragon?'':'<div style="font-size:12px;color:var(--ng);margin-top:6px">まだ決まっていない（▶の前に決めよう）</div>')+'<div style="font-size:12px;color:var(--ink2);margin-top:6px">1頭の竜は、何回でも別のフライトに乗せられる</div></div>';
-    } else h+='<div class="memo" style="opacity:.6">まだつながりはない</div>';
-    if(G.cards.flight&&G.cards.person)h+='<div class="card"><b>🎫 フライト ─ 🧳 '+cardName('person')+'</b>'+E('linkType flightPerson（one）')+'<div style="font-size:13px;margin-top:4px">1つのフライトに、代表は<b>1人</b>（同乗者は人数だけ控える）</div></div>';
+      h+='<div class="card"><b>🎫 '+CARDS.flight.t+' ─ 🐉 '+CARDS.dragon.t+'</b>'+E('linkType flightDragon')+'<div style="font-size:13px;margin-top:4px">'+tx('1つのフライトに、竜は…','One flight gets…')+'</div><div class="seg"><button data-b="one" class="'+(G.bondDragon==='one'?'on':'')+'">'+tx('1頭だけ','One dragon')+E('cardinality: one')+'</button><button data-b="many" class="'+(G.bondDragon==='many'?'on':'')+'">'+tx('何頭でも','Any number')+E('cardinality: many')+'</button></div>'+(G.bondDragon?'':'<div style="font-size:12px;color:var(--ng);margin-top:6px">'+tx('まだ決まっていない（▶の前に決めよう）','Not decided yet (decide before ▶)')+'</div>')+'<div style="font-size:12px;color:var(--ink2);margin-top:6px">'+tx('1頭の竜は、何回でも別のフライトに乗せられる','One dragon can fly any number of different flights')+'</div></div>';
+    } else h+='<div class="memo" style="opacity:.6">'+tx('まだつながりはない','No connections yet')+'</div>';
+    if(G.cards.flight&&G.cards.person)h+='<div class="card"><b>🎫 '+CARDS.flight.t+' ─ 🧳 '+cardName('person')+'</b>'+E(tx('linkType flightPerson（one）','linkType flightPerson (one)'))+'<div style="font-size:13px;margin-top:4px">'+tx('1つのフライトに、代表は<b>1人</b>（同乗者は人数だけ控える）','One flight has <b>one</b> representative (companions are only counted)')+'</div></div>';
   }
   if(R.tab==='spells'){
-    h+='<div class="hint">ゴーレムが唱えられるのは、ここにある呪文だけ。タップして魔法陣にルーンをはめよう。'+E('actionTypes（データを変えてよい唯一の操作）')+'</div>';
-    const vs=VERB_ORDER.filter(v=>G.spells[v]);if(!vs.length)h+='<div class="memo" style="opacity:.6">まだ呪文がない</div>';
-    vs.forEach(v=>{const sp=G.spells[v];h+='<div class="card spell" data-v="'+v+'"><div class="mini">'+VERBS[v].i+'<span class="n">'+sp.runes.length+'</span></div><div style="flex:1;min-width:0"><b>'+VERBS[v].t+'</b>'+spellStamps(sp).map(q=>'<span class="stamp">#'+q+'</span>').join('')+E(VERBS[v].real)+'<div class="chips">'+(sp.runes.length?sp.runes.map(r=>'<span class="chip '+RUNES[r].k+'">'+RUNES[r].i+RUNES[r].t+'</span>').join(''):'<span class="chip" style="background:#fff0d6;color:#8a5a12">ルーンがまだない</span>')+'</div></div><div style="font-size:20px">›</div></div>';});
+    h+='<div class="hint">'+tx('ゴーレムが唱えられるのは、ここにある呪文だけ。タップして魔法陣にルーンをはめよう。','Golems can cast only the spells here. Tap one to set runes in its magic circle.')+E(tx('actionTypes（データを変えてよい唯一の操作）','actionTypes (the only operations allowed to change data)'))+'</div>';
+    const vs=VERB_ORDER.filter(v=>G.spells[v]);if(!vs.length)h+='<div class="memo" style="opacity:.6">'+tx('まだ呪文がない','No spells yet')+'</div>';
+    vs.forEach(v=>{const sp=G.spells[v];h+='<div class="card spell" data-v="'+v+'"><div class="mini">'+VERBS[v].i+'<span class="n">'+sp.runes.length+'</span></div><div style="flex:1;min-width:0"><b>'+VERBS[v].t+'</b>'+spellStamps(sp).map(q=>'<span class="stamp">#'+q+'</span>').join('')+E(VERBS[v].real)+'<div class="chips">'+(sp.runes.length?sp.runes.map(r=>'<span class="chip '+RUNES[r].k+'">'+RUNES[r].i+RUNES[r].t+'</span>').join(''):'<span class="chip" style="background:#fff0d6;color:#8a5a12">'+tx('ルーンがまだない','No runes yet')+'</span>')+'</div></div><div style="font-size:20px">›</div></div>';});
   }
   B.innerHTML=h;
   B.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{G.bondDragon=b.dataset.b;SFX.rune();save();renderWork();});
@@ -1337,53 +1705,53 @@ function renderWork(){if(!R||R.mode!=='work')return;const ch=CH();
   B.querySelectorAll('.qrow').forEach(b=>b.onclick=()=>questInspector(+b.dataset.q));
   // bar
   const bar=$('#bar');
-  const gateBtn=R.gate?'<button class="btn main" id="bGate">🚪 季節の門へ</button>':'<button class="btn main" id="bRun">▶ 一日を回す</button>';
-  bar.innerHTML='<button class="btn sub" id="bTea">🍵 聞く<br><small>'+R.teas+'杯</small></button><button class="btn sub" id="bOwl">🦉 確認'+E('validate')+'</button>'+gateBtn;
+  const gateBtn=R.gate?'<button class="btn main" id="bGate">'+tx('🚪 季節の門へ','🚪 To the Gate of Seasons')+'</button>':'<button class="btn main" id="bRun">'+tx('▶ 一日を回す','▶ Run a day')+'</button>';
+  bar.innerHTML='<button class="btn sub" id="bTea">'+tx('🍵 聞く','🍵 Ask')+'<br><small>'+tx(R.teas+'杯',R.teas+(R.teas===1?' cup':' cups'))+'</small></button><button class="btn sub" id="bOwl">'+tx('🦉 確認','🦉 Check')+E('validate')+'</button>'+gateBtn;
   $('#bTea').onclick=()=>teaModal();$('#bOwl').onclick=()=>owlSheet(false);
   if($('#bRun'))$('#bRun').onclick=runDay;if($('#bGate'))$('#bGate').onclick=gate;
 }
 function questInspector(q){const parts=[];
-  for(const v of VERB_ORDER){const sp=G.spells[v];if(!sp)continue;if(spellStamps(sp).includes(q))parts.push('✨呪文「'+VERBS[v].t+'」'+(VERBS[v].q===q?'':'（📌札）'));sp.runes.forEach(r=>{if(RUNES[r].q===q)parts.push(RUNES[r].i+'「'+RUNES[r].t+'」（「'+VERBS[v].t+'」の中）');});}
-  sheet('<h2>🏮 依頼#'+q+E(REQ(q))+'</h2><div class="card qtxt">'+QUESTS[q]+'</div><h3>この依頼に応えているもの'+E('この要件を実現する要素（トレーサビリティ）')+'</h3>'+(parts.length?parts.map(p=>'<div class="memo">'+p+'</div>').join(''):'<div class="memo" style="color:var(--ng)">まだ何も応えていない（灯りが消えている）</div>'));}
+  for(const v of VERB_ORDER){const sp=G.spells[v];if(!sp)continue;if(spellStamps(sp).includes(q))parts.push(tx('✨呪文「'+VERBS[v].t+'」'+(VERBS[v].q===q?'':'（📌札）'),'✨ Spell “'+VERBS[v].t+'”'+(VERBS[v].q===q?'':' (📌tag)')));sp.runes.forEach(r=>{if(RUNES[r].q===q)parts.push(RUNES[r].i+tx('「'+RUNES[r].t+'」（「'+VERBS[v].t+'」の中）',' “'+RUNES[r].t+'” (in “'+VERBS[v].t+'”)'));});}
+  sheet('<h2>🏮 '+tx('依頼#','Request #')+q+E(REQ(q))+'</h2><div class="card qtxt">'+QUESTS[q]+'</div><h3>'+tx('この依頼に応えているもの','What answers this request')+E(tx('この要件を実現する要素（トレーサビリティ）','the elements that realize this requirement (traceability)'))+'</h3>'+(parts.length?parts.map(p=>'<div class="memo">'+p+'</div>').join(''):'<div class="memo" style="color:var(--ng)">'+tx('まだ何も応えていない（灯りが消えている）','Nothing answers it yet (the lantern is out)')+'</div>'));}
 
 function openSpell(v){const ch=CH();let showStamp=false;
   const m=sheet('',{onClose:()=>{renderWork();}});
   const draw=()=>{const sp=G.spells[v];const placed=sp.runes;
     const n=placed.length;const rn=placed.map((r,i)=>{const a=i/Math.max(1,n)*Math.PI*2-Math.PI/2;return '<div class="rn '+RUNES[r].k+'" style="left:'+(50+40*Math.cos(a))+'%;top:'+(50+40*Math.sin(a))+'%">'+RUNES[r].i+'</div>';}).join('');
-    let h='<button class="x">✕</button><h2>'+VERBS[v].i+' 「'+VERBS[v].t+'」の魔法陣'+E(VERBS[v].real)+'</h2>';
+    let h='<button class="x">✕</button><h2>'+VERBS[v].i+tx(' 「'+VERBS[v].t+'」の魔法陣',' Magic circle: “'+VERBS[v].t+'”')+E(VERBS[v].real)+'</h2>';
     h+='<div class="circle"><svg viewBox="0 0 100 100"><g class="rot"><circle cx="50" cy="50" r="47" fill="none" stroke="#b9a6ff" stroke-width="1.2" stroke-dasharray="3 2"/><circle cx="50" cy="50" r="40" fill="none" stroke="#d9ccff" stroke-width="0.8"/><polygon points="50,6 88,72 12,72" fill="none" stroke="#e7ddff" stroke-width=".8"/><polygon points="50,94 12,28 88,28" fill="none" stroke="#e7ddff" stroke-width=".8"/></g></svg><div class="core">'+VERBS[v].i+'</div>'+rn+'</div>';
     const stamps=spellStamps(sp);
-    h+='<div class="sect">📌 依頼の札'+E('requirements: ['+stamps.map(REQ).join(', ')+']')+'</div><div class="chips" style="gap:6px">'+stamps.map(q=>'<button class="chip" data-st="'+q+'" style="font-size:13px;padding:5px 9px;background:#8a5a12;color:#fff">#'+q+(q===VERBS[v].q?' 🔒':' ✕')+'</button>').join('')+'<button class="chip" id="addSt" style="font-size:13px;padding:5px 9px">＋札を貼る</button></div>';
-    if(showStamp){h+='<div class="card" style="margin-top:6px"><div style="font-size:12px;margin-bottom:4px">この呪文が応えている依頼に札を貼る</div><div class="chips" style="gap:6px">'+knownQuests(ch.id).filter(q=>!stamps.includes(q)).map(q=>'<button class="chip" data-ad="'+q+'" style="font-size:13px;padding:5px 9px">#'+q+'</button>').join('')+'</div></div>';}
+    h+='<div class="sect">'+tx('📌 依頼の札','📌 Request tags')+E('requirements: ['+stamps.map(REQ).join(', ')+']')+'</div><div class="chips" style="gap:6px">'+stamps.map(q=>'<button class="chip" data-st="'+q+'" style="font-size:13px;padding:5px 9px;background:#8a5a12;color:#fff">#'+q+(q===VERBS[v].q?' 🔒':' ✕')+'</button>').join('')+'<button class="chip" id="addSt" style="font-size:13px;padding:5px 9px">'+tx('＋札を貼る','＋ Add a tag')+'</button></div>';
+    if(showStamp){h+='<div class="card" style="margin-top:6px"><div style="font-size:12px;margin-bottom:4px">'+tx('この呪文が応えている依頼に札を貼る','Tag the requests this spell answers')+'</div><div class="chips" style="gap:6px">'+knownQuests(ch.id).filter(q=>!stamps.includes(q)).map(q=>'<button class="chip" data-ad="'+q+'" style="font-size:13px;padding:5px 9px">#'+q+'</button>').join('')+'</div></div>';}
     const avail=Object.keys(RUNES).filter(r=>G.runes[r]&&RUNES[r].v.includes(v));
     for(const k of ['fx','seal','echo','trig']){const list=avail.filter(r=>RUNES[r].k===k);if(!list.length)continue;
       h+='<div class="sect">'+{fx:'✨',seal:'🔒',echo:'📜',trig:'🕰️'}[k]+' '+KIND[k].t+' <i>— '+KIND[k].d+'</i>'+E(KIND[k].real)+'</div>';
-      list.forEach(r=>{const R0=RUNES[r];const on=placed.includes(r);h+='<button class="rune '+k+(on?' in':'')+'" data-r="'+r+'"><span class="ic">'+R0.i+'</span><span class="tt">'+R0.t+(R0.q?'<span class="stamp">#'+R0.q+'</span>':'<span class="stamp unk">札なし：'+R0.scrap+'</span>')+E(R0.real)+'</span><span class="act">'+(on?'外す':'はめる')+'</span></button>';});}
-    if(!avail.length)h+='<div class="memo">ルーンがまだない</div>';
+      list.forEach(r=>{const R0=RUNES[r];const on=placed.includes(r);h+='<button class="rune '+k+(on?' in':'')+'" data-r="'+r+'"><span class="ic">'+R0.i+'</span><span class="tt">'+R0.t+(R0.q?'<span class="stamp">#'+R0.q+'</span>':'<span class="stamp unk">'+tx('札なし：','untagged: ')+R0.scrap+'</span>')+E(R0.real)+'</span><span class="act">'+(on?tx('外す','Remove'):tx('はめる','Set'))+'</span></button>';});}
+    if(!avail.length)h+='<div class="memo">'+tx('ルーンがまだない','No runes yet')+'</div>';
     m.el.innerHTML=h;m.el.querySelector('.x').onclick=m.close;
-    m.el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;const base=t=>t.split('（')[0];const before={};Object.keys(CARDS).forEach(c=>before[c]=traitsOf(G,c).map(x=>base(x[0])));
+    m.el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;const base=t=>t.split(/（| \(/)[0];const before={};Object.keys(CARDS).forEach(c=>before[c]=traitsOf(G,c).map(x=>base(x[0])));
       const i=sp.runes.indexOf(r);if(i>=0)sp.runes.splice(i,1);else{if(RUNES[r].k==='trig')sp.runes=sp.runes.filter(x=>RUNES[x].k!=='trig');sp.runes.push(r);}
       SFX.rune();
-      Object.keys(CARDS).forEach(c=>{if(!G.cards[c])return;traitsOf(G,c).forEach(([t])=>{if(!before[c].includes(base(t))){toast('📖 図鑑の「'+cardName(c)+'」に「'+t+'」が書き込まれた');R.newTraits.add(c+t);}});});
+      Object.keys(CARDS).forEach(c=>{if(!G.cards[c])return;traitsOf(G,c).forEach(([t])=>{if(!before[c].includes(base(t))){toast(tx('📖 図鑑の「'+cardName(c)+'」に「'+t+'」が書き込まれた','📖 “'+t+'” was written into “'+cardName(c)+'” in the Bestiary'));R.newTraits.add(c+t);}});});
       save();draw();});
-    m.el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const q=+b.dataset.st;if(q===VERBS[v].q){toast('この札は呪文と一緒に生まれた札ホウ');return;}sp.stamps=(sp.stamps||[]).filter(x=>x!==q);save();draw();});
+    m.el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const q=+b.dataset.st;if(q===VERBS[v].q){toast(tx('この札は呪文と一緒に生まれた札ホウ','This tag was born with the spell, hoo'));return;}sp.stamps=(sp.stamps||[]).filter(x=>x!==q);save();draw();});
     const as=m.el.querySelector('#addSt');as.onclick=()=>{showStamp=!showStamp;draw();};
-    m.el.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{sp.stamps=(sp.stamps||[]).concat([+b.dataset.ad]);SFX.rune();toast('📌 依頼#'+b.dataset.ad+'の札を貼った');showStamp=false;save();draw();});
+    m.el.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{sp.stamps=(sp.stamps||[]).concat([+b.dataset.ad]);SFX.rune();toast(tx('📌 依頼#'+b.dataset.ad+'の札を貼った','📌 Tagged Request #'+b.dataset.ad));showStamp=false;save();draw();});
   };draw();}
 
 function owlSheet(strict){const ch=CH();const r=owlCheck(G,ch,strict);
-  let h='<h2>🦉 ホウ博士の確認'+E(strict?'oont validate --strict':'oont validate')+'</h2>';
-  if(r.errors.length){h+='<div class="sect" style="color:var(--ng)">✖ このままではゴーレムが読めない'+E('errors')+'</div>'+r.errors.map(e=>'<div class="inc">❌<div>'+e+'</div></div>').join('');}
-  if(r.warns.length){h+='<div class="sect">⚠ 気になるところ'+E('warnings')+'</div>'+r.warns.map(e=>'<div class="inc" style="background:#fff8e6">⚠️<div>'+e+'</div></div>').join('');}
-  if(!r.errors.length&&!r.warns.length)h+='<div class="res-big">🦉✨</div><p style="text-align:center">問題なしホウ！ 灯りもぜんぶついてるホウ</p>';
-  else if(!r.errors.length)h+='<p style="font-size:13px;color:var(--ink2)">気になるところがあっても、一日は回せるホウ。小さく始めて、回しながら直せばいいホウ。</p>';
+  let h='<h2>'+tx('🦉 ホウ博士の確認','🦉 Dr. Hoo\'s check')+E(strict?'oont validate --strict':'oont validate')+'</h2>';
+  if(r.errors.length){h+='<div class="sect" style="color:var(--ng)">'+tx('✖ このままではゴーレムが読めない','✖ The golems can\'t read this as it is')+E('errors')+'</div>'+r.errors.map(e=>'<div class="inc">❌<div>'+e+'</div></div>').join('');}
+  if(r.warns.length){h+='<div class="sect">'+tx('⚠ 気になるところ','⚠ Things to look at')+E('warnings')+'</div>'+r.warns.map(e=>'<div class="inc" style="background:#fff8e6">⚠️<div>'+e+'</div></div>').join('');}
+  if(!r.errors.length&&!r.warns.length)h+='<div class="res-big">🦉✨</div><p style="text-align:center">'+tx('問題なしホウ！ 灯りもぜんぶついてるホウ','No problems, hoo! Every lantern is lit, hoo')+'</p>';
+  else if(!r.errors.length)h+='<p style="font-size:13px;color:var(--ink2)">'+tx('気になるところがあっても、一日は回せるホウ。小さく始めて、回しながら直せばいいホウ。','You can still run a day with these, hoo. Start small and fix as you go, hoo.')+'</p>';
   sheet(h);return r;}
 
 /* ---------- run a day ---------- */
 let LOGN=0;
 function logLine(t,html,cls){const B=$('#body');const d=document.createElement('div');d.className='log'+(cls?' '+cls:'');d.innerHTML='<span class="tm">'+hhmm(Math.max(0,t))+'</span>'+html;B.insertBefore(d,B.firstChild);if(++LOGN>220&&B.lastChild)B.removeChild(B.lastChild);}
 function renderHUD(qs,state){$('#hud').innerHTML=qs.map(q=>'<span class="lan '+(state[q]||'')+'">🏮#'+q+' '+(state[q]==='ok'?'✅':state[q]==='ng'?'❌':'⏳')+'</span>').join('');}
-function runBar(){const bar=$('#bar');const end=R&&R.endless;bar.innerHTML='<div class="spd">'+[1,3,10].map(s=>'<button data-s="'+s+'" class="'+(Scene.speed===s?'on':'')+'">×'+s+'</button>').join('')+'</div>'+(end?'<button class="btn sub" id="bStop">⏹ おわる</button>':'<button class="btn sub" id="bSkip">⏭ 結果へ</button>');
+function runBar(){const bar=$('#bar');const end=R&&R.endless;bar.innerHTML='<div class="spd">'+[1,3,10].map(s=>'<button data-s="'+s+'" class="'+(Scene.speed===s?'on':'')+'">×'+s+'</button>').join('')+'</div>'+(end?'<button class="btn sub" id="bStop">'+tx('⏹ おわる','⏹ Stop')+'</button>':'<button class="btn sub" id="bSkip">'+tx('⏭ 結果へ','⏭ Results')+'</button>');
   bar.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{Scene.speed=+b.dataset.s;runBar();});
   if(end)$('#bStop').onclick=()=>{R.stop=true;Scene.playing=false;title();};else $('#bSkip').onclick=()=>Scene.skip();}
 function playBeats(ch,beats,END,qs,onDone){
@@ -1392,12 +1760,12 @@ function playBeats(ch,beats,END,qs,onDone){
   const gname=i=>{const g=Scene.golems[i]||Scene.golems[0];return g?g.e:'🗿';};
   Scene.play(beats,END,()=>onDone(st),(b)=>{
     const P=b.who&&PEOPLE[b.who];
-    if(b.b==='req')logLine(b.t,(P?P.e+'<b>'+P.n+'</b>':'')+'「'+b.say+'」');
-    else if(b.b==='say'||b.b==='show')logLine(b.t,(P?P.e+'<b>'+P.n+'</b>':'')+'「'+(b.text||b.say)+'」');
+    if(b.b==='req')logLine(b.t,(P?P.e+'<b>'+P.n+'</b>'+tx('',' '):'')+q1(b.say));
+    else if(b.b==='say'||b.b==='show')logLine(b.t,(P?P.e+'<b>'+P.n+'</b>'+tx('',' '):'')+q1(b.text||b.say));
     else if(b.b==='gsay')logLine(b.t,'　'+gname(b.g)+' '+b.text,b.mood==='no'?'':b.mood==='ok'?'good':'');
-    else if(b.b==='bell')logLine(b.t,'🔔 鐘が鳴った');
-    else if(b.b==='incident'){logLine(b.t,'✖ '+(b.q?'依頼#'+b.q+'：':'')+b.text,'bad');if(b.q&&qs.includes(b.q)){st[b.q]='ng';renderHUD(qs,st);}}
-    else if(b.b==='launch'&&!b.chaos&&b.d)logLine(b.t,DRAGONS[b.d].e+' '+DRAGONS[b.d].n+'が飛び立った','good');
+    else if(b.b==='bell')logLine(b.t,tx('🔔 鐘が鳴った','🔔 The bell rang'));
+    else if(b.b==='incident'){logLine(b.t,'✖ '+(b.q?tx('依頼#'+b.q+'：','Request #'+b.q+': '):'')+b.text,'bad');if(b.q&&qs.includes(b.q)){st[b.q]='ng';renderHUD(qs,st);}}
+    else if(b.b==='launch'&&!b.chaos&&b.d)logLine(b.t,DRAGONS[b.d].e+' '+DRAGONS[b.d].n+tx('が飛び立った',' took off'),'good');
   });
   const tick=()=>{if(!R||R.mode!=='run')return;$('#clock').textContent='🕰️ '+hhmm(Math.max(0,Scene.T));requestAnimationFrame(tick);};tick();
 }
@@ -1411,12 +1779,12 @@ function runDay(){const ch=CH();const chk=owlCheck(G,ch,false);
     if(pass)clearChapter(sim);else failSheet(sim);});
 }
 function backToWork(){setMode('work');$('#clock').textContent='';$('#hud').innerHTML='';Scene.setup(CH(),{lizard:CH().id===6&&!S.stallFixed});idleBubble();renderWork();}
-function idleBubble(){const g=Scene.golems[0];if(g)g.bubble={text:R.runs?'魔導書、直ったら教えてゴレ':'魔導書を読んで待ってるゴレ',until:1e9,keep:true};}
+function idleBubble(){const g=Scene.golems[0];if(g)g.bubble={text:R.runs?tx('魔導書、直ったら教えてゴレ','Tell me when the grimoire is fixed, gole'):tx('魔導書を読んで待ってるゴレ','Reading the grimoire while I wait, gole'),until:1e9,keep:true};}
 function failSheet(sim){SFX.no();
   const seen=new Set();const list=sim.inc.filter(i=>{const k=i.kind+':'+i.q;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,7);
-  const h='<h2>💥 うまくいかなかった…</h2><p style="font-size:13px;margin:0 0 8px">ゴーレムは、魔導書に書いたとおりに動いたホウ。つまり、直すのは魔導書ホウ。</p>'+
-    list.map(i=>'<div class="inc">❌<div><b>'+(i.q?'依頼#'+i.q+'：':'')+'</b>'+esc(i.text)+'<div class="ow">🦉 '+(HINTS[i.kind]||'').replace('{seal}',i.seal?RUNES[i.seal].t:'')+'</div></div></div>').join('')+
-    '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sub" id="fRe">🔁 もう一度見る</button><button class="btn main" id="fFix">🔧 魔導書を直す</button></div>';
+  const h='<h2>'+tx('💥 うまくいかなかった…','💥 It didn\'t work…')+'</h2><p style="font-size:13px;margin:0 0 8px">'+tx('ゴーレムは、魔導書に書いたとおりに動いたホウ。つまり、直すのは魔導書ホウ。','The golems did exactly what the grimoire says, hoo. So the grimoire is what needs fixing, hoo.')+'</p>'+
+    list.map(i=>'<div class="inc">❌<div><b>'+(i.q?tx('依頼#'+i.q+'：','Request #'+i.q+': '):'')+'</b>'+esc(i.text)+'<div class="ow">🦉 '+(HINTS[i.kind]||'').replace('{seal}',i.seal?RUNES[i.seal].t:'')+'</div></div></div>').join('')+
+    '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sub" id="fRe">'+tx('🔁 もう一度見る','🔁 Watch again')+'</button><button class="btn main" id="fFix">'+tx('🔧 魔導書を直す','🔧 Fix the grimoire')+'</button></div>';
   const m=sheet(h,{noClose:true});
   m.el.querySelector('#fFix').onclick=()=>{m.close();if(R.chObj){startChapter(6,true);return;}backToWork();R.tab='spells';renderWork();};
   m.el.querySelector('#fRe').onclick=()=>{m.close();playBeats(CH(),sim.beats,sim.END,CH().quests,(st)=>{CH().quests.forEach(q=>st[q]=sim.res[q].ok?'ok':'ng');renderHUD(CH().quests,st);failSheet(sim);});};
@@ -1427,10 +1795,10 @@ async function clearChapter(sim){const ch=CH();SFX.fan();
   S.stars[ch.id]=Math.max(S.stars[ch.id]||0,stars);S.cleared[ch.id]=true;S.unlocked=Math.max(S.unlocked,Math.min(6,ch.id+1));save();
   await say(ch.clear);
   const st=daySummary(sim);
-  const h='<div class="res-big">🎉</div><h2 style="text-align:center">'+ch.title+' クリア！</h2><div class="chips" style="justify-content:center;gap:6px;margin-bottom:6px"><span class="chip" style="font-size:13px">🐉 フライト '+st.flights+'便</span><span class="chip" style="font-size:13px">🙂 お客 '+st.pax+'人</span><span class="chip seal" style="font-size:13px">🛡️ 正しくお断り '+st.refused+'件</span></div><div class="res-big stars" style="font-size:34px">'+'★'.repeat(stars)+'<span style="opacity:.25">'+'★'.repeat(3-stars)+'</span></div>'+
-    '<div style="font-size:12px;text-align:center;color:var(--ink2);margin-bottom:8px">★クリア　★1回目の挑戦でクリア（'+R.runs+'回目）　★むだなお茶なし（'+wasted+'杯むだ）</div>'+
-    '<div class="card" style="background:#fff8e6;border-color:var(--gold)"><b>📖 ゴーレム使いの心得 その'+ch.id+'</b><div style="font-size:14px;line-height:1.7;margin-top:4px">'+ch.lesson+'</div></div>'+
-    '<button class="btn main" id="cNext" style="width:100%;margin-top:8px">'+(ch.id<6?'次の章へ ▶':'🚪 季節の門へ')+'</button><button class="btn" id="cStay" style="width:100%;margin-top:6px">この章の魔導書をもう少し見る</button>';
+  const h='<div class="res-big">🎉</div><h2 style="text-align:center">'+ch.title+tx(' クリア！',' cleared!')+'</h2><div class="chips" style="justify-content:center;gap:6px;margin-bottom:6px"><span class="chip" style="font-size:13px">'+tx('🐉 フライト '+st.flights+'便','🐉 Flights: '+st.flights)+'</span><span class="chip" style="font-size:13px">'+tx('🙂 お客 '+st.pax+'人','🙂 Riders: '+st.pax)+'</span><span class="chip seal" style="font-size:13px">'+tx('🛡️ 正しくお断り '+st.refused+'件','🛡️ Rightly refused: '+st.refused)+'</span></div><div class="res-big stars" style="font-size:34px">'+'★'.repeat(stars)+'<span style="opacity:.25">'+'★'.repeat(3-stars)+'</span></div>'+
+    '<div style="font-size:12px;text-align:center;color:var(--ink2);margin-bottom:8px">'+tx('★クリア　★1回目の挑戦でクリア（'+R.runs+'回目）　★むだなお茶なし（'+wasted+'杯むだ）','★ Cleared　★ First-try clear (took '+R.runs+(R.runs===1?' try':' tries')+')　★ No wasted tea ('+wasted+(wasted===1?' cup':' cups')+' wasted)')+'</div>'+
+    '<div class="card" style="background:#fff8e6;border-color:var(--gold)"><b>'+tx('📖 ゴーレム使いの心得 その'+ch.id,'📖 Golem keeper\'s lesson '+ch.id)+'</b><div style="font-size:14px;line-height:1.7;margin-top:4px">'+ch.lesson+'</div></div>'+
+    '<button class="btn main" id="cNext" style="width:100%;margin-top:8px">'+(ch.id<6?tx('次の章へ ▶','Next chapter ▶'):tx('🚪 季節の門へ','🚪 To the Gate of Seasons'))+'</button><button class="btn" id="cStay" style="width:100%;margin-top:6px">'+tx('この章の魔導書をもう少し見る','Keep looking at this chapter\'s grimoire')+'</button>';
   const m=sheet(h,{noClose:true,center:true});
   m.el.querySelector('#cNext').onclick=()=>{m.close();if(ch.id<6)startChapter(ch.id+1);else{R.gate=true;backToWork();gate();}};
   m.el.querySelector('#cStay').onclick=()=>{m.close();if(ch.id===6)R.gate=true;backToWork();};
@@ -1444,59 +1812,59 @@ function genEndless(day){const rnd=mulberry(day*7919+13);const E=[];const busy={
   const slot=(d0)=>{for(let k=0;k<80;k++){const d=d0||ds[Math.floor(rnd()*4)];const at=18+Math.floor(rnd()*95);if(free(d,at))return [d,at];}return null;};
   const normals=[];
   for(let i=0;i<15;i++){const s=slot();if(!s)break;const [d,at]=s;occ(d,at);const who=person();const n=1+Math.floor(rnd()*DRAGONS[d].cap);const tr=Math.max(1,at-12-Math.floor(rnd()*14));
-    E.push({t:tr,who,verb:'reserve',a:{dragon:d,n,at},exp:'ok',q:1,say:DRAGONS[d].n+'、'+hhmm(at)+'から'+(n>1?n+'人で':'')+'！'});
+    E.push({t:tr,who,verb:'reserve',a:{dragon:d,n,at},exp:'ok',q:1,say:tx(DRAGONS[d].n+'、'+hhmm(at)+'から'+(n>1?n+'人で':'')+'！',DRAGONS[d].n+', from '+hhmm(at)+(n>1?', '+n+' of us':'')+'!')});
     const k=rnd();
-    if(k<0.12){E.push({t:at+WIN+BELL+6,who,verb:'late',a:{owner:who},exp:'ok',q:7,say:'寝坊しちゃった…'});}
-    else if(k<0.24&&at-tr>4){E.push({t:tr+2,who,verb:'cancel',a:{owner:who},exp:'ok',q:4,say:'ごめん、やっぱり取り消して！'});}
-    else if(k<0.34&&at-tr>4){const s2=slot(d);if(s2&&s2[1]>tr+6){occ(d,s2[1]);E.push({t:tr+2,who,verb:'change',a:{owner:who,at:s2[1]},exp:'ok',q:8,say:hhmm(s2[1])+'にずらせる？'});E.push({t:s2[1]-3,who,verb:'checkin',a:{owner:who},exp:'ok',q:6,say:'受付！'});}
-      else E.push({t:at-3,who,verb:'checkin',a:{owner:who},exp:'ok',q:6,say:'受付！'});}
-    else{const ci=Math.max(tr+1,at-2-Math.floor(rnd()*9));E.push({t:ci,who,verb:'checkin',a:{owner:who},exp:'ok',q:6,say:'受付おねがい！'});normals.push({d,at,who,tr});}
+    if(k<0.12){E.push({t:at+WIN+BELL+6,who,verb:'late',a:{owner:who},exp:'ok',q:7,say:tj('寝坊しちゃった…')});}
+    else if(k<0.24&&at-tr>4){E.push({t:tr+2,who,verb:'cancel',a:{owner:who},exp:'ok',q:4,say:tj('ごめん、やっぱり取り消して！')});}
+    else if(k<0.34&&at-tr>4){const s2=slot(d);if(s2&&s2[1]>tr+6){occ(d,s2[1]);E.push({t:tr+2,who,verb:'change',a:{owner:who,at:s2[1]},exp:'ok',q:8,say:tx(hhmm(s2[1])+'にずらせる？','Can I move it to '+hhmm(s2[1])+'?')});E.push({t:s2[1]-3,who,verb:'checkin',a:{owner:who},exp:'ok',q:6,say:tj('受付！')});}
+      else E.push({t:at-3,who,verb:'checkin',a:{owner:who},exp:'ok',q:6,say:tj('受付！')});}
+    else{const ci=Math.max(tr+1,at-2-Math.floor(rnd()*9));E.push({t:ci,who,verb:'checkin',a:{owner:who},exp:'ok',q:6,say:tj('受付おねがい！')});normals.push({d,at,who,tr});}
   }
   const tricky=normals.slice(0,3);
-  if(tricky[0]){const f=tricky[0];E.push({t:Math.max(f.tr+1,f.at-10),who:person(),verb:'reserve',a:{dragon:f.d,n:1,at:f.at+6},exp:'refuse',q:2,say:DRAGONS[f.d].n+'、'+hhmm(f.at+6)+'！ 割りこませて！'});}
-  if(tricky[1]){const f=tricky[1];E.push({t:Math.max(f.tr+1,f.at-8),who:'pixie',verb:'cancel',a:{owner:f.who},exp:'refuse',q:4,say:'えいっ、取り消しちゃえ♪',slip:'prank'});}
-  E.push({t:20+Math.floor(rnd()*60),who:person(),verb:'reserve',a:{dragon:'mochi',n:3,at:130},exp:'refuse',q:3,say:'モチに3人で！'});
-  E.push({t:30+Math.floor(rnd()*60),who:person(),verb:'rename',a:{dragon:'sora'},exp:'refuse',q:0,say:'ソラの名前、かっこよくしといて'});
+  if(tricky[0]){const f=tricky[0];E.push({t:Math.max(f.tr+1,f.at-10),who:person(),verb:'reserve',a:{dragon:f.d,n:1,at:f.at+6},exp:'refuse',q:2,say:tx(DRAGONS[f.d].n+'、'+hhmm(f.at+6)+'！ 割りこませて！',DRAGONS[f.d].n+', '+hhmm(f.at+6)+'! Let me cut in!')});}
+  if(tricky[1]){const f=tricky[1];E.push({t:Math.max(f.tr+1,f.at-8),who:'pixie',verb:'cancel',a:{owner:f.who},exp:'refuse',q:4,say:tj('えいっ、取り消しちゃえ♪'),slip:'prank'});}
+  E.push({t:20+Math.floor(rnd()*60),who:person(),verb:'reserve',a:{dragon:'mochi',n:3,at:130},exp:'refuse',q:3,say:tj('モチに3人で！')});
+  E.push({t:30+Math.floor(rnd()*60),who:person(),verb:'rename',a:{dragon:'sora'},exp:'refuse',q:0,say:tj('ソラの名前、かっこよくしといて')});
   E.sort((a,b)=>a.t-b.t);for(let i=1;i<E.length;i++)if(E[i].t<=E[i-1].t)E[i].t=E[i-1].t+0.5;
   return E;}
 function endless(){S.day=S.day||0;const RR=R={ch:7,endless:true,teas:0,asked:[],runs:0,tab:'quest',newTraits:new Set(),mode:'work'};$('#title').style.display='none';
   const next=()=>{if(RR!==R||RR.stop||!RR.endless)return;S.day++;save();
-    const ch={id:7,title:'♾ 繁栄モード Day '+S.day,dragons:['blaze','lumina','mochi','sora'],golems:4,nora:true,checkin:true,bells:true,library:true,clock:true,castle:true,quests:[1,2,3,4,6,7,8],events:genEndless(S.day)};
+    const ch={id:7,title:tx('♾ 繁栄モード','♾ Prosperity mode')+' Day '+S.day,dragons:['blaze','lumina','mochi','sora'],golems:4,nora:true,checkin:true,bells:true,library:true,clock:true,castle:true,quests:[1,2,3,4,6,7,8],events:genEndless(S.day)};
     R.chObj=ch;const sim=simulate(ch,G);
     playBeats(ch,sim.beats,sim.END,ch.quests,(st)=>{if(RR!==R||RR.stop)return;ch.quests.forEach(q=>st[q]=sim.res[q]&&sim.res[q].ok?'ok':'ng');renderHUD(ch.quests,st);
       const sm=daySummary(sim);
       if(sim.inc.length){RR.endless=false;failSheet(sim);return;}
-      toast('🌙 Day '+S.day+' おしまい　🐉'+sm.flights+'便　🙂'+sm.pax+'人　🛡️'+sm.refused+'件');setTimeout(next,1800);});};
+      toast(tx('🌙 Day '+S.day+' おしまい　🐉'+sm.flights+'便　🙂'+sm.pax+'人　🛡️'+sm.refused+'件','🌙 Day '+S.day+' is over　🐉'+sm.flights+' flights　🙂'+sm.pax+' riders　🛡️'+sm.refused+' refused'));setTimeout(next,1800);});};
   if(Scene.speed<3)Scene.speed=3;next();}
 async function gate(){const ch=CHAPTERS[5];
-  await say([['owl','ここが<b>季節の門</b>ホウ。わしがいちばん厳しく魔導書を確かめるホウ'],['owl','<b>依頼の灯りがすべてともり</b>、<b>札のない思い込みのルーンがひとつもない</b>…そのときだけ、門は開くホウ']]);
+  await say([['owl',tx('ここが<b>季節の門</b>ホウ。わしがいちばん厳しく魔導書を確かめるホウ','This is the <b>Gate of Seasons</b>, hoo. Here I check the grimoire at my very strictest, hoo')],['owl',tx('<b>依頼の灯りがすべてともり</b>、<b>札のない思い込みのルーンがひとつもない</b>…そのときだけ、門は開くホウ','Only when <b>every request lantern is lit</b> and <b>not one untagged hunch rune remains</b>… does the gate open, hoo')]]);
   const r=owlCheck(G,ch,true);
-  if(!r.ok){owlSheet(true);await say([['owl','…門は開かなかったホウ。気になるところを直して、また来るホウ'],['owl','灯りのついていない依頼は、<b>📌依頼の札</b>を貼ると、どの呪文が応えているか示せるホウ']]);R.gate=true;renderWork();return;}
+  if(!r.ok){owlSheet(true);await say([['owl',tx('…門は開かなかったホウ。気になるところを直して、また来るホウ','…The gate didn\'t open, hoo. Fix what needs looking at, then come back, hoo')],['owl',tx('灯りのついていない依頼は、<b>📌依頼の札</b>を貼ると、どの呪文が応えているか示せるホウ','For a request whose lantern is out, a <b>📌request tag</b> shows which spell answers it, hoo')]]);R.gate=true;renderWork();return;}
   SFX.fan();
-  await say([['owl','…灯りは<b>10個すべて</b>、思い込みのルーンもなし。見事ホウ！'],['sys','ゴゴゴゴ……　季節の門が、ゆっくりと開いていく。'],['sys','門の向こうから光があふれ、魔導書のページが風にめくられていく——'],['owl','…さて。そろそろ、<b>種明かし</b>をしてもいいころホウ']]);
+  await say([['owl',tx('…灯りは<b>10個すべて</b>、思い込みのルーンもなし。見事ホウ！','…<b>All 10</b> lanterns are lit, and no hunch runes. Splendid, hoo!')],['sys',tx('ゴゴゴゴ……　季節の門が、ゆっくりと開いていく。','Rumble, rumble……　The Gate of Seasons slowly opens.')],['sys',tx('門の向こうから光があふれ、魔導書のページが風にめくられていく——','Light pours through the gate, and the wind turns the grimoire\'s pages——')],['owl',tx('…さて。そろそろ、<b>種明かし</b>をしてもいいころホウ','…Well. I think it\'s time for <b>the reveal</b>, hoo')]]);
   S.finale=true;S.eng=true;save();finale();}
 
 /* ---------- special pre steps ---------- */
 function montage(){return new Promise(res=>{const ch=CH();const B=MONTAGE.map(b=>Object.assign({},b,b.b==='req'?{g:3}:{}));
   playBeats(ch,B,80,[],()=>{setTimeout(()=>{backToWork();res();},400);});});}
-async function choiceNora(){for(;;){const i=await choose('owl','ノラに、何を渡す？',['🗣️ 口で、くわしく説明する','📒 竜舎の帳簿（データ）を見せる','📖 魔導書の写しを渡す']);
-  if(i===0){await say([['owl','口で言ったことは、次の日には忘れるホウ。それに、ゴーレムが10体いたら10回言うホウ？ 言うたびに中身もぶれるホウ']]);continue;}
-  if(i===1){await say([['owl','帳簿には「何があるか」は書いてあるホウ。でも「<b>何をしてよいか</b>」「<b>どんな決まりか</b>」は書いてないホウ']]);continue;}
-  SFX.fan();toast('📖 魔導書の写しをノラに渡した');
-  await say([['owl','写しには、<b>言葉の意味</b>も、<b>唱えていい呪文</b>も、<b>封印</b>も、ぜんぶ入ってるホウ！']]);return;}}
-async function choiceStall(){for(;;){const i=await choose('owl','トカゲ小屋と魔導書が食いちがっている。どうする？',['🦎 魔導書に「トカゲ」を書き足して、小屋に合わせる','👴 島長に聞いてから決める','🗿 ゴーレムに、いい感じにしてもらう']);
-  if(i===0){await say([['owl','そうすると、トカゲ用の予約・取消・受付…<b>呪文も封印も、ぜんぶ二重</b>になるホウ。それに、モチが竜かどうかを決めるのは<b>小屋じゃない</b>ホウ']]);continue;}
-  if(i===2){await say([['gole','いい感じ…？ 魔導書に書いてないことは、わからないゴレ…']]);continue;}
-  await say([['ganz','モチ？ <b>れっきとした竜</b>だ！ ちびだけどな'],['dwa','そ、そうなのか…']]);
-  await choose('owl','なら、答えは決まりホウ',['🏠 魔導書のとおりに、小屋を建て直す']);
+async function choiceNora(){for(;;){const i=await choose('owl',tx('ノラに、何を渡す？','What do you give Nora?'),[tx('🗣️ 口で、くわしく説明する','🗣️ Explain it all out loud'),tx('📒 竜舎の帳簿（データ）を見せる','📒 Show her the roost\'s ledger (the data)'),tx('📖 魔導書の写しを渡す','📖 Give her a copy of the grimoire')]);
+  if(i===0){await say([['owl',tx('口で言ったことは、次の日には忘れるホウ。それに、ゴーレムが10体いたら10回言うホウ？ 言うたびに中身もぶれるホウ','Spoken words are forgotten by tomorrow, hoo. And with 10 golems, will you say it 10 times? It comes out a little different every time, hoo')]]);continue;}
+  if(i===1){await say([['owl',tx('帳簿には「何があるか」は書いてあるホウ。でも「<b>何をしてよいか</b>」「<b>どんな決まりか</b>」は書いてないホウ','The ledger says “what exists”, hoo. But not “<b>what may be done</b>” or “<b>what the rules are</b>”, hoo')]]);continue;}
+  SFX.fan();toast(tx('📖 魔導書の写しをノラに渡した','📖 You gave Nora a copy of the grimoire'));
+  await say([['owl',tx('写しには、<b>言葉の意味</b>も、<b>唱えていい呪文</b>も、<b>封印</b>も、ぜんぶ入ってるホウ！','The copy holds <b>what the words mean</b>, <b>which spells may be cast</b> and <b>the seals</b>. All of it, hoo!')]]);return;}}
+async function choiceStall(){for(;;){const i=await choose('owl',tx('トカゲ小屋と魔導書が食いちがっている。どうする？','The lizard hut and the grimoire disagree. What do you do?'),[tx('🦎 魔導書に「トカゲ」を書き足して、小屋に合わせる','🦎 Add “lizard” to the grimoire to match the hut'),tx('👴 島長に聞いてから決める','👴 Ask the Chief before deciding'),tx('🗿 ゴーレムに、いい感じにしてもらう','🗿 Let the golem sort it out')]);
+  if(i===0){await say([['owl',tx('そうすると、トカゲ用の予約・取消・受付…<b>呪文も封印も、ぜんぶ二重</b>になるホウ。それに、モチが竜かどうかを決めるのは<b>小屋じゃない</b>ホウ','Then booking, cancelling, check-in for lizards… <b>every spell and seal doubles up</b>, hoo. And it\'s <b>not the hut</b> that decides whether Mochi is a dragon, hoo')]]);continue;}
+  if(i===2){await say([['gole',tx('いい感じ…？ 魔導書に書いてないことは、わからないゴレ…','Sort it out…? I don\'t know anything the grimoire doesn\'t say, gole…')]]);continue;}
+  await say([['ganz',tx('モチ？ <b>れっきとした竜</b>だ！ ちびだけどな','Mochi? <b>A proper dragon</b>! A tiny one, mind you')],['dwa',tx('そ、そうなのか…','Oh, r-really…')]]);
+  await choose('owl',tx('なら、答えは決まりホウ','Then the answer is clear, hoo'),[tx('🏠 魔導書のとおりに、小屋を建て直す','🏠 Rebuild the hut to match the grimoire')]);
   S.stallFixed=true;Scene.deco.lizard=false;Scene.fxBurst('✨',372,Scene.baseY-20,8);SFX.fan();save();
-  await say([['owl','<b>食い違ったら、正しいのは魔導書</b>ホウ。小屋も帳簿も、魔導書から作るホウ']]);return;}}
+  await say([['owl',tx('<b>食い違ったら、正しいのは魔導書</b>ホウ。小屋も帳簿も、魔導書から作るホウ','<b>When they disagree, the grimoire is right</b>, hoo. Build the hut and the ledger from the grimoire, hoo')]]);return;}}
 function mirror(){return new Promise(res=>{
-  const touches=[];for(const v of VERB_ORDER){const sp=G.spells[v];if(!sp)continue;const why=[];if(sp.runes.includes('fx_link_dragon'))why.push('🔗竜を結ぶ');sp.runes.filter(r=>['sl_free','sl_cap'].includes(r)).forEach(r=>why.push('🔒'+RUNES[r].t));if(why.length)touches.push([v,why]);}
-  const h='<h2>🪞 波紋の鏡'+E('影響分析（例：SPARQL で Dragon に触れるアクションを列挙）')+'</h2><div class="hint">おふれで、図鑑の<b>竜</b>に〈様子（元気／療養中）〉が増えるホウ。<br>竜にかかわる呪文に、波紋が広がるホウ…</div>'+
-   touches.map(([v,w])=>'<div class="inc" style="background:#eef4ff">🌊<div><b>✨「'+VERBS[v].t+'」</b>'+E(VERBS[v].real)+'<div class="ow">竜にふれている：'+w.join('、')+'</div></div></div>').join('')+
-   '<div class="inc" style="background:#ecfaf3">🆕<div><b>✨「療養させる」</b>（新しい呪文）<div class="ow">竜の様子を変える</div></div></div>'+
-   '<div class="card" style="font-size:13px;line-height:1.6">ゴーレム4体、受付、竜舎の小屋…は、<b>魔導書を直せば、あとからついてくる</b>ホウ。まず魔導書から直すホウ。</div><button class="btn main" id="mOk" style="width:100%">わかった</button>';
+  const touches=[];for(const v of VERB_ORDER){const sp=G.spells[v];if(!sp)continue;const why=[];if(sp.runes.includes('fx_link_dragon'))why.push(tx('🔗竜を結ぶ','🔗 links a dragon'));sp.runes.filter(r=>['sl_free','sl_cap'].includes(r)).forEach(r=>why.push('🔒'+RUNES[r].t));if(why.length)touches.push([v,why]);}
+  const h='<h2>'+tx('🪞 波紋の鏡','🪞 Ripple Mirror')+E(tx('影響分析（例：SPARQL で Dragon に触れるアクションを列挙）','impact analysis (e.g. SPARQL listing the actions that touch Dragon)'))+'</h2><div class="hint">'+tx('おふれで、図鑑の<b>竜</b>に〈様子（元気／療養中）〉が増えるホウ。<br>竜にかかわる呪文に、波紋が広がるホウ…','The decree adds 〈condition (active / resting)〉 to the <b>dragon</b> in the Bestiary, hoo.<br>Ripples spread to every spell that involves dragons, hoo…')+'</div>'+
+   touches.map(([v,w])=>'<div class="inc" style="background:#eef4ff">🌊<div><b>'+tx('✨「'+VERBS[v].t+'」','✨ “'+VERBS[v].t+'”')+'</b>'+E(VERBS[v].real)+'<div class="ow">'+tx('竜にふれている：','Touches dragons: ')+w.join(tx('、',', '))+'</div></div></div>').join('')+
+   '<div class="inc" style="background:#ecfaf3">🆕<div>'+tx('<b>✨「'+VERBS.rest.t+'」</b>（新しい呪文）','<b>✨ “'+VERBS.rest.t+'”</b> (new spell)')+'<div class="ow">'+tx('竜の様子を変える','Changes the dragon\'s condition')+'</div></div></div>'+
+   '<div class="card" style="font-size:13px;line-height:1.6">'+tx('ゴーレム4体、受付、竜舎の小屋…は、<b>魔導書を直せば、あとからついてくる</b>ホウ。まず魔導書から直すホウ。','Four golems, check-in, the roost\'s huts… <b>all follow once the grimoire is fixed</b>, hoo. Fix the grimoire first, hoo.')+'</div><button class="btn main" id="mOk" style="width:100%">'+tx('わかった','Got it')+'</button>';
   const m=sheet(h,{noClose:true});m.el.querySelector('#mOk').onclick=()=>{m.close();res();};});}
 
 /* ---------- chapter flow ---------- */
@@ -1507,7 +1875,7 @@ async function startChapter(id,skipPre){const ch=CHAPTERS[id-1];S.cur=id;save();
   for(const st of (skipPre?[]:ch.pre)){
     if(st.d)await say(st.d);
     else if(st.harvest)await harvest(st.harvest);
-    else if(st.scraps){st.scraps.forEach((r,i)=>{G.runes[r]=true;setTimeout(()=>toast(RUNES[r].i+'「'+RUNES[r].t+'」<br><small>札なし：'+RUNES[r].scrap+'</small>'),i*300);});save();renderWork();}
+    else if(st.scraps){st.scraps.forEach((r,i)=>{G.runes[r]=true;setTimeout(()=>toast(RUNES[r].i+q1(RUNES[r].t)+'<br><small>'+tx('札なし：','untagged: ')+RUNES[r].scrap+'</small>'),i*300);});save();renderWork();}
     else if(st.tea){await teaModal(st.tea);}
     else if(st.montage){await montage();}
     else if(st.choice==='nora')await choiceNora();
@@ -1520,27 +1888,30 @@ async function startChapter(id,skipPre){const ch=CHAPTERS[id-1];S.cur=id;save();
 }
 
 /* ---------- menu / title ---------- */
-function menu(){const h='<h2>☰ メニュー</h2><div class="sect">章をえらぶ</div><div class="chsel">'+CHAPTERS.map(c=>'<button data-c="'+c.id+'" '+(c.id>S.unlocked?'disabled':'')+'><span>'+c.title+'</span><span class="stars">'+(S.stars[c.id]?'★'.repeat(S.stars[c.id]):(c.id>S.unlocked?'🔒':''))+'</span></button>').join('')+
-  (S.finale?'<button data-f="1"><span>✨ 種明かし（オントロジー駆動開発）</span><span>📖</span></button>':'')+'</div>'+
-  '<div class="sect">📖 ゴーレム使いの心得</div>'+CHAPTERS.filter(c=>S.cleared[c.id]).map(c=>'<div class="memo"><b>その'+c.id+'</b> '+c.lesson+'</div>').join('')+(Object.keys(S.cleared).length?'':'<div class="memo" style="opacity:.6">章をクリアすると増えていく</div>')+
-  '<div class="sect">せってい</div><div class="chsel"><button id="mSnd"><span>🔊 サウンド</span><span>'+(S.sound?'ON':'OFF')+'</span></button>'+
-  '<button id="mEng" '+(S.finale?'':'disabled')+'><span>🔍 種明かしモード（現実の用語を表示）'+(S.finale?'':'<br><small>全クリア後に解放</small>')+'</span><span>'+(S.eng?'ON':'OFF')+'</span></button>'+
-  '<button id="mTitle"><span>🏝️ タイトルへ</span><span>›</span></button><button id="mReset"><span>🗑️ 最初からやり直す（記録を消す）</span><span>›</span></button></div>';
+function menu(){const h='<h2>'+tx('☰ メニュー','☰ Menu')+'</h2><div class="sect">'+tx('章をえらぶ','Chapters')+'</div><div class="chsel">'+CHAPTERS.map(c=>'<button data-c="'+c.id+'" '+(c.id>S.unlocked?'disabled':'')+'><span>'+c.title+'</span><span class="stars">'+(S.stars[c.id]?'★'.repeat(S.stars[c.id]):(c.id>S.unlocked?'🔒':''))+'</span></button>').join('')+
+  (S.finale?'<button data-f="1"><span>'+tx('✨ 種明かし（オントロジー駆動開発）','✨ The reveal (ontology-driven development)')+'</span><span>📖</span></button>':'')+'</div>'+
+  '<div class="sect">'+tx('📖 ゴーレム使いの心得','📖 Golem keeper\'s lessons')+'</div>'+CHAPTERS.filter(c=>S.cleared[c.id]).map(c=>'<div class="memo"><b>'+tx('その','No. ')+c.id+'</b> '+c.lesson+'</div>').join('')+(Object.keys(S.cleared).length?'':'<div class="memo" style="opacity:.6">'+tx('章をクリアすると増えていく','Clear chapters to collect them')+'</div>')+
+  '<div class="sect">'+tx('せってい','Settings')+'</div><div class="chsel"><button id="mLang"><span>🌐 言語 / Language</span><span>'+tx('日本語','English')+'</span></button><button id="mSnd"><span>'+tx('🔊 サウンド','🔊 Sound')+'</span><span>'+(S.sound?'ON':'OFF')+'</span></button>'+
+  '<button id="mEng" '+(S.finale?'':'disabled')+'><span>'+tx('🔍 種明かしモード（現実の用語を表示）','🔍 Reveal mode (show the real terms)')+(S.finale?'':'<br><small>'+tx('全クリア後に解放','Unlocked after you finish the game')+'</small>')+'</span><span>'+(S.eng?'ON':'OFF')+'</span></button>'+
+  '<button id="mTitle"><span>'+tx('🏝️ タイトルへ','🏝️ Title screen')+'</span><span>›</span></button><button id="mReset"><span>'+tx('🗑️ 最初からやり直す（記録を消す）','🗑️ Start over (erase progress)')+'</span><span>›</span></button></div>';
   const m=sheet(h);
   m.el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.close();startChapter(+b.dataset.c);});
   const f=m.el.querySelector('[data-f]');if(f)f.onclick=()=>{m.close();finale();};
+  m.el.querySelector('#mLang').onclick=()=>{setLang(J()?'en':'ja');m.close();menu();};
   m.el.querySelector('#mSnd').onclick=()=>{S.sound=!S.sound;SFX.on=S.sound;save();m.close();menu();};
   m.el.querySelector('#mEng').onclick=()=>{if(!S.finale)return;S.eng=!S.eng;setEng(S.eng);save();m.close();menu();renderWork();};
   m.el.querySelector('#mTitle').onclick=()=>{m.close();title();};
-  m.el.querySelector('#mReset').onclick=()=>{if(!confirm('記録を消して最初からはじめますか？'))return;S=freshSave();G=S.G;save();m.close();title();};}
+  m.el.querySelector('#mReset').onclick=()=>{if(!confirm(tx('記録を消して最初からはじめますか？','Erase your progress and start over?')))return;S=freshSave();G=S.G;save();m.close();title();};}
 function title(){const t=$('#title');t.style.display='flex';R=null;
   const cont=S.cleared[1]||S.cur>1||Object.keys(S.G.cards).length;
   t.innerHTML='<div class="dragon">🐉</div><div style="position:absolute;top:9%;right:14%;font-size:34px;opacity:.9">🏰</div><div class="tisle"><div class="grass"></div><div class="rock"></div><span style="left:14px;top:52px;font-size:34px">🦉</span><span style="left:62px;top:58px;font-size:30px">🏛️</span><span style="left:108px;top:54px;font-size:36px">🗿</span><span style="left:160px;top:40px;font-size:50px">🐲</span><span style="left:228px;top:62px;font-size:28px">🦎</span><span style="left:126px;top:6px;font-size:30px">📖</span></div>'+
-   '<div class="logo">竜舎<br>グリモワール</div><div class="tag">〜ゴーレムは魔導書しか読まない〜</div>'+
-   '<button class="btn main" id="tGo">'+(cont?'▶ つづきから（'+CHAPTERS[S.cur-1].title.split(' ')[0]+'）':'▶ はじめる')+'</button>'+
-   (cont?'<button class="btn" id="tSel">☰ 章をえらぶ・せってい</button>':'')+
-   (S.finale?'<button class="btn" id="tFin">✨ 種明かしを見る</button><button class="btn" id="tEnd">♾ 繁栄モード</button>':'')+
-   '<div style="font-size:11px;opacity:.75;margin-top:14px">音が出ます 🔊　・　スマホは縦持ちがおすすめ</div>';
+   '<button class="pill" id="tLang" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;color:#fff;min-height:36px">🌐 '+tx('English','日本語')+'</button>'+
+   '<div class="logo">'+tx('竜舎<br>グリモワール','Dragon Roost<br>Grimoire')+'</div><div class="tag">'+tx('〜ゴーレムは魔導書しか読まない〜','~ Golems only read the grimoire ~')+'</div>'+
+   '<button class="btn main" id="tGo">'+(cont?tx('▶ つづきから（'+CHAPTERS[S.cur-1].title.split(' ')[0]+'）','▶ Continue (Chapter '+S.cur+')'):tx('▶ はじめる','▶ Start'))+'</button>'+
+   (cont?'<button class="btn" id="tSel">'+tx('☰ 章をえらぶ・せってい','☰ Chapters & settings')+'</button>':'')+
+   (S.finale?'<button class="btn" id="tFin">'+tx('✨ 種明かしを見る','✨ See the reveal')+'</button><button class="btn" id="tEnd">'+tx('♾ 繁栄モード','♾ Prosperity mode')+'</button>':'')+
+   '<div style="font-size:11px;opacity:.75;margin-top:14px">'+tx('音が出ます 🔊　・　スマホは縦持ちがおすすめ','This game has sound 🔊　·　Best played upright on a phone')+'</div>';
+  $('#tLang').onclick=()=>setLang(J()?'en':'ja');
   $('#tGo').onclick=()=>{SFX.ctx();startChapter(S.cur||1);};
   if($('#tSel'))$('#tSel').onclick=()=>{SFX.ctx();menu();};
   if($('#tFin'))$('#tFin').onclick=()=>finale();
@@ -1554,37 +1925,45 @@ function recordCard(y){
   const lines=y.split('\n').filter(l=>l.trim()&&!/^\s*#/.test(l)).length;
   const spells=Object.keys(G.spells).length;let seals=0;for(const v in G.spells)seals+=G.spells[v].runes.filter(r=>RUNES[r].k==='seal').length;
   const kinds=(S.seenKinds||[]).length;const runs=S.totalRuns||0;
-  const found=kinds?'一日を<b>'+runs+'回</b>回して、<b>'+kinds+'種類</b>の事故を見つけました。直したのは、ぜんぶ<b>魔導書</b>。ゴーレムには一度も手を入れていません。':'一度も事故を起こさずに、ここまで来ました。お見事！';
-  return '<div class="card" style="font-size:13.5px;line-height:1.8;background:#fff8e6;border-color:var(--gold)"><b>🏅 あなたの記録</b><br>'+found+'<br>最後の魔導書は<b>'+lines+'行</b>。呪文<b>'+spells+'個</b>と封印<b>'+seals+'個</b>だけで、ゴーレム4体も、写しを持ったノラも、竜舎の小屋も動きました。<br><small style="color:var(--ink2)">現実の開発でいえば、事故は本番の前に見つかり、直したのはコードではなくオントロジー。コードは、そのあとについてきます。</small></div>';}
+  const found=kinds?tx('一日を<b>'+runs+'回</b>回して、<b>'+kinds+'種類</b>の事故を見つけました。直したのは、ぜんぶ<b>魔導書</b>。ゴーレムには一度も手を入れていません。','You ran <b>'+runs+' days</b> and found <b>'+kinds+' kinds</b> of accidents. Every fix went into the <b>grimoire</b>. You never touched a golem.'):tx('一度も事故を起こさずに、ここまで来ました。お見事！','You made it here without a single accident. Well done!');
+  return '<div class="card" style="font-size:13.5px;line-height:1.8;background:#fff8e6;border-color:var(--gold)"><b>'+tx('🏅 あなたの記録','🏅 Your record')+'</b><br>'+found+'<br>'+tx('最後の魔導書は<b>'+lines+'行</b>。呪文<b>'+spells+'個</b>と封印<b>'+seals+'個</b>だけで、ゴーレム4体も、写しを持ったノラも、竜舎の小屋も動きました。','Your final grimoire is <b>'+lines+' lines</b>. With just <b>'+spells+' spells</b> and <b>'+seals+' seals</b>, it ran four golems, Nora with her copy, and the roost\'s huts.')+'<br><small style="color:var(--ink2)">'+tx('現実の開発でいえば、事故は本番の前に見つかり、直したのはコードではなくオントロジー。コードは、そのあとについてきます。','In real development, the accidents were caught before production, and what you fixed was the ontology, not the code. The code follows after.')+'</small></div>';}
 function finale(){setEng(true);const y=toYAML(G);
-  const MAP=[['📜 依頼の巻物（#番号）','要件と要件ID（REQ-001…）'],['✨ 光る言葉を集める','要件から名詞（モノ）・動詞（操作）・決まりを抜き出す'],['🐾 図鑑のいきもの','objectTypes（自動で増えた性質は properties）'],['🔗 きずなと、その数','linkTypes と cardinality（one / many）'],['✨ 呪文','actionTypes ＝ データを変えてよい唯一の操作'],['✨ 効果のルーン（生む・結ぶ・変える・消す）','rules（createObject / createLink / modifyObject / deleteObject）'],['🔒 封印','validations（Rejected unless …）'],['📜 響き','sideEffects'],['🕰️ 鐘','trigger: { kind: schedule }'],['🍵 お茶で島長に聞く','業務担当者への5つの問い（同一性・ライフサイクル・多重度・権限と条件・例外）'],['📜 聞き取りメモ','確認した問いと答えの記録（オントロジーの根拠）'],['🏮 依頼の灯り・📌 札','requirements: [REQ-…] による要件トレーサビリティ'],['🦉 ホウ博士の確認','oont validate（requirement-unreferenced などの診断）'],['🚪 季節の門','oont validate --strict（CI のゲート）'],['🧻 札のない古い切れ端・うわさ話','要件に根拠のない思い込み'],['▶ 一日を回す','検証（実装がオントロジーどおりか。アクション型ごとのテスト）'],['🗿 ゴーレム','実装（検証の関数・テスト）。書いたとおりに、毎回同じに動く（決定論）'],['📖 魔導書の写し','oont export summary / oont export tools（エージェントのコンテキストとツール定義）'],['🤖 写しのないノラ','オントロジーを持たないAIエージェント（名前を推測し、架空の更新APIを作る）'],['🤖📖 写しを持ったノラ','オントロジーを渡されたAIエージェント。賢さ（確率）を、魔導書の言葉と封印の中で使う'],['🛖 トカゲ小屋','テーブルや設計の都合で、概念が勝手に決まってしまうこと'],['🪞 波紋の鏡','影響分析（SPARQL：どのアクションが Dragon に触れる？）'],['🤴 王様のおふれ','要件変更 → コードより先にオントロジーを直す']];
-  const LAWS=[['概念を先に、実装を後に','「消える？変わる？」（第3章）、「モチは竜か？」（第6章）を、小屋より先に決めた'],['存在だけでなく、操作まで書く','ゴーレムは呪文しか唱えない。封印は呪文のすぐそば（第1・2章）'],['オントロジーはコードと同じリポジトリに（Ontology as Code）','魔導書は竜舎に1冊。写しを配り、おふれの差分で直した'],['小さく始めて、反復で育てる','6章かけて、図鑑も呪文も少しずつ育った。灯りが消えたままでも一日は回せた'],['オントロジーが下流を駆動する','小屋もゴーレムも魔導書に合わせて作り直した。食い違ったら、正しいのは魔導書'],['人間とAIが同じオントロジーを読む','島長との約束も、ノラへの指示も、同じ1冊'],['要件までたどれるようにする','依頼の灯りと📌札。季節の門は、全部の灯りがともるまで開かない']];
-  const h='<div class="res-big">📖✨</div><h2 style="text-align:center;font-size:20px">種明かし</h2>'+
-  '<p style="font-size:14.5px;line-height:1.8">あなたが6章かけて書いてきた<b>魔導書</b>。実はこれ、<b>オントロジー</b>でした。<br>そして、依頼を読み → 島長に確かめ → 魔導書を書き → ゴーレムに渡して → 一日を回して確かめる…というあなたの遊び方そのものが、<b>オントロジー駆動開発（ODD）</b>です。</p>'+
-  '<div class="card" style="font-size:13.5px;line-height:1.7"><b>オントロジー駆動開発とは</b><br>要件定義のあと、設計に入る前にオントロジー（<b>何が存在するか</b>と、<b>それをどう変えてよいか</b>を機械可読で書いたもの）を作り、開発の最後まで<b>正本</b>として使い続ける進め方。記法は軽量な YAML の <code>Object Ontology（*.oont.yaml）</code>。</div>'+
+  const MAP=J()?[['📜 依頼の巻物（#番号）','要件と要件ID（REQ-001…）'],['✨ 光る言葉を集める','要件から名詞（モノ）・動詞（操作）・決まりを抜き出す'],['🐾 図鑑のいきもの','objectTypes（自動で増えた性質は properties）'],['🔗 きずなと、その数','linkTypes と cardinality（one / many）'],['✨ 呪文','actionTypes ＝ データを変えてよい唯一の操作'],['✨ 効果のルーン（生む・結ぶ・変える・消す）','rules（createObject / createLink / modifyObject / deleteObject）'],['🔒 封印','validations（Rejected unless …）'],['📜 響き','sideEffects'],['🕰️ 鐘','trigger: { kind: schedule }'],['🍵 お茶で島長に聞く','業務担当者への5つの問い（同一性・ライフサイクル・多重度・権限と条件・例外）'],['📜 聞き取りメモ','確認した問いと答えの記録（オントロジーの根拠）'],['🏮 依頼の灯り・📌 札','requirements: [REQ-…] による要件トレーサビリティ'],['🦉 ホウ博士の確認','oont validate（requirement-unreferenced などの診断）'],['🚪 季節の門','oont validate --strict（CI のゲート）'],['🧻 札のない古い切れ端・うわさ話','要件に根拠のない思い込み'],['▶ 一日を回す','検証（実装がオントロジーどおりか。アクション型ごとのテスト）'],['🗿 ゴーレム','実装（検証の関数・テスト）。書いたとおりに、毎回同じに動く（決定論）'],['📖 魔導書の写し','oont export summary / oont export tools（エージェントのコンテキストとツール定義）'],['🤖 写しのないノラ','オントロジーを持たないAIエージェント（名前を推測し、架空の更新APIを作る）'],['🤖📖 写しを持ったノラ','オントロジーを渡されたAIエージェント。賢さ（確率）を、魔導書の言葉と封印の中で使う'],['🛖 トカゲ小屋','テーブルや設計の都合で、概念が勝手に決まってしまうこと'],['🪞 波紋の鏡','影響分析（SPARQL：どのアクションが Dragon に触れる？）'],['🤴 王様のおふれ','要件変更 → コードより先にオントロジーを直す']]:[['📜 Request scrolls (#number)','Requirements and requirement IDs (REQ-001…)'],['✨ Collecting glowing words','Extracting nouns (things), verbs (operations) and rules from the requirements'],['🐾 Bestiary creatures','objectTypes (the traits that appeared by themselves are properties)'],['🔗 Bonds and their count','linkTypes and cardinality (one / many)'],['✨ Spells','actionTypes: the only operations allowed to change data'],['✨ Effect runes (create, link, change, erase)','rules (createObject / createLink / modifyObject / deleteObject)'],['🔒 Seals','validations (Rejected unless …)'],['📜 Echoes','sideEffects'],['🕰️ Bells','trigger: { kind: schedule }'],['🍵 Asking the Chief over tea','The five questions for the business people (identity, lifecycle, cardinality, permissions and conditions, exceptions)'],['📜 Interview notes','A record of the questions and answers (the grounds for the ontology)'],['🏮 Request lanterns and 📌 tags','Requirement traceability through requirements: [REQ-…]'],['🦉 Dr. Hoo\'s check','oont validate (diagnostics such as requirement-unreferenced)'],['🚪 Gate of Seasons','oont validate --strict (the CI gate)'],['🧻 Untagged old scraps and gossip','Hunches with no grounds in the requirements'],['▶ Running a day','Verification (does the implementation follow the ontology? tests for each action type)'],['🗿 Golems','The implementation (validation functions and tests). It does what is written, the same way every time (deterministic)'],['📖 A copy of the grimoire','oont export summary / oont export tools (context and tool definitions for agents)'],['🤖 Nora without a copy','An AI agent with no ontology (it guesses names and invents update APIs)'],['🤖📖 Nora with a copy','An AI agent given the ontology. It uses its smarts (probability) within the grimoire\'s words and seals'],['🛖 Lizard hut','Letting tables or design convenience decide a concept'],['🪞 Ripple Mirror','Impact analysis (SPARQL: which actions touch Dragon?)'],['🤴 The King\'s decree','A requirement change: fix the ontology before the code']];
+  const LAWS=J()?[['概念を先に、実装を後に','「消える？変わる？」（第3章）、「モチは竜か？」（第6章）を、小屋より先に決めた'],['存在だけでなく、操作まで書く','ゴーレムは呪文しか唱えない。封印は呪文のすぐそば（第1・2章）'],['オントロジーはコードと同じリポジトリに（Ontology as Code）','魔導書は竜舎に1冊。写しを配り、おふれの差分で直した'],['小さく始めて、反復で育てる','6章かけて、図鑑も呪文も少しずつ育った。灯りが消えたままでも一日は回せた'],['オントロジーが下流を駆動する','小屋もゴーレムも魔導書に合わせて作り直した。食い違ったら、正しいのは魔導書'],['人間とAIが同じオントロジーを読む','島長との約束も、ノラへの指示も、同じ1冊'],['要件までたどれるようにする','依頼の灯りと📌札。季節の門は、全部の灯りがともるまで開かない']]:[['Concepts first, implementation after','You settled “Removed or changed?” (Chapter 3) and “Is Mochi a dragon?” (Chapter 6) before the hut'],['Write the operations, not just what exists','Golems cast only spells. Seals sit right next to the spell (Chapters 1 and 2)'],['Keep the ontology in the same repository as the code (Ontology as Code)','One grimoire per roost. You handed out copies and fixed it with the decree\'s diff'],['Start small and grow it by iterating','Over six chapters the Bestiary and the spells grew bit by bit. You could run a day even with lanterns out'],['The ontology drives everything downstream','The hut and the golems were rebuilt to match the grimoire. If they disagree, the grimoire is right'],['Humans and AI read the same ontology','The promise to the Chief and the instructions to Nora are the same book'],['Keep everything traceable to the requirements','Request lanterns and 📌 tags. The Gate of Seasons stays shut until every lantern is lit']];
+  const h='<div class="res-big">📖✨</div><h2 style="text-align:center;font-size:20px">'+tx('種明かし','The reveal')+'</h2>'+
+  tx('<p style="font-size:14.5px;line-height:1.8">あなたが6章かけて書いてきた<b>魔導書</b>。実はこれ、<b>オントロジー</b>でした。<br>そして、依頼を読み → 島長に確かめ → 魔導書を書き → ゴーレムに渡して → 一日を回して確かめる…というあなたの遊び方そのものが、<b>オントロジー駆動開発（ODD）</b>です。</p>','<p style="font-size:14.5px;line-height:1.8">The <b>grimoire</b> you wrote over six chapters was really an <b>ontology</b>.<br>And the way you played (read the requests → check with the Chief → write the grimoire → hand it to the golems → run a day to check) is <b>ontology-driven development (ODD)</b> itself.</p>')+
+  tx('<div class="card" style="font-size:13.5px;line-height:1.7"><b>オントロジー駆動開発とは</b><br>要件定義のあと、設計に入る前にオントロジー（<b>何が存在するか</b>と、<b>それをどう変えてよいか</b>を機械可読で書いたもの）を作り、開発の最後まで<b>正本</b>として使い続ける進め方。記法は軽量な YAML の <code>Object Ontology（*.oont.yaml）</code>。</div>','<div class="card" style="font-size:13.5px;line-height:1.7"><b>What is ontology-driven development?</b><br>After the requirements and before the design, you write an ontology (a machine-readable description of <b>what exists</b> and <b>how it may change</b>) and keep it as the <b>source of truth</b> until the end of development. It is written in <code>Object Ontology (*.oont.yaml)</code>, a lightweight YAML format.</div>')+
   recordCard(y)+
-  '<div class="card" style="font-size:13.5px;line-height:1.7"><b>🗿 ゴーレムと 🤖 ノラのちがい</b><br>ゴーレムは、魔導書に書いたとおりに<b>毎回同じに</b>動く。これは<b>実装</b>（検証の関数やテスト）。ノラは<b>賢い</b>けれど、答えはその場の判断で、毎回すこしずつちがう。これは <b>AI エージェント</b>。<br>だから、<b>AI には魔導書の写しを渡して賢さを使ってもらい、決まりごとは書いたとおりに動く仕組みで守る</b>。その両方の正本が、1冊の魔導書（オントロジー）です。</div>'+
-  '<h3>📖 あなたの魔導書の正体：<code>ryusha.oont.yaml</code></h3><pre class="yaml" id="yml">'+hlYaml(y)+'</pre><div style="display:flex;gap:6px;margin-top:6px"><button class="btn sub" id="cp">📋 コピー</button>'+(window.self===window.top?'<button class="btn sub" id="dl">💾 保存</button>':'')+'</div>'+
-  '<p style="font-size:12px;color:var(--ink2)">これは、あなたがはめたルーンから生成しています。VS Code 拡張機能で開くと、図・Inspector・アクションパネルで見られます。</p>'+
-  '<h3>🔁 あなたが遊んだ流れ ＝ ODD のプロセス</h3><div class="flow"><span>要件<small>依頼の巻物</small></span><em>→</em><span>オントロジー<small>魔導書</small></span><em>→</em><span>レビュー<small>お茶・ホウ博士</small></span><em>→</em><span>設計<small>竜舎・小屋</small></span><em>→</em><span>実装<small>ゴーレム</small></span><em>→</em><span>検証<small>一日を回す</small></span><em>↺</em><span>要件変更<small>王様のおふれ</small></span></div>'+
-  '<h3>🗺️ 対応表</h3><table class="map">'+MAP.map(([a,b])=>'<tr><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</table>'+
-  '<h3>📜 ゴーレム使いの七つの掟 ＝ ODD の7原則</h3>'+LAWS.map(([a,b],i)=>'<div class="step"><div class="no">'+(i+1)+'</div><div class="c"><b>'+a+'</b><br><span style="color:var(--ink2)">'+b+'</span></div></div>').join('')+
-  '<h3>💡 エンジニアにとって、何がうれしいのか</h3>'+
-  ['「予約とフライトは同じ？」「取り消したら消す？ 状態を変える？」が、<b>テーブル設計の前に業務の言葉で</b>決着する。第3章の「消えた記録」は、現実では「分析したいのにレコードが物理削除済み」という事故そのもの','AIエージェントは、正確な名前・リンク・<b>許された書き込み（アクション）だけ</b>を受け取る。ノラのように名前を推測したり、<code>updateDragon</code> みたいな架空のAPIを作ったりしない','バリデーションがアクションの隣にあるので、<b>ツールの説明・バックエンドのチェック・テスト</b>の根拠が1か所にまとまる。第5章で「時刻を変える」にも重なりの封印が要ったように、アクションごとに条件を漏れなく確かめられる','要件IDでつながっているので、<b>要件変更の影響範囲をオントロジーの差分で説明</b>できる。灯り（未参照の要件）は、そのまま To-Do リストになる'].map(t=>'<div class="memo">'+t+'</div>').join('')+
-  '<h3>🚀 明日からはじめる ODD</h3>'+
-  [['VS Code に拡張機能を入れる','拡張機能で「<b>Ontology-Driven Development</b>」（公開者 AkihiroYAGASAKI）を探して入れ、コマンドパレットで <code>ODD: サンプルオントロジーを作成...</code> →「会議室予約（Object Ontology）」を開く。ゲームと同じ形（予約・取消・チェックイン・すっぽかし解放）が入っている'],['要件に ID を振る（依頼の巻物）','<code>requirements.md</code> に <code>REQ-001</code> から番号つきで書く'],['5つの問いで業務の人に聞く（お茶）','同じ？違う？／消える？変わる？／いくつ？／だれが？いつ？／例外は？　答えは要件の隣に残す'],['オントロジーを書く（魔導書）','<code>*.oont.yaml</code> に objectTypes → linkTypes → actionTypes（rules・validations・sideEffects・trigger）の順で書き、各要素に <code>requirements: [REQ-…]</code>。図は <code>Cmd+Alt+O</code> / <code>Ctrl+Alt+O</code>'],['ホウ博士を CI に置く（季節の門）','<pre class="sh">npm install -g @yaggytter/object-ontology-cli\noont validate ryusha.oont.yaml --strict</pre>'],['ゴーレムに写しを渡す（AIエージェント）','<pre class="sh">oont export summary ryusha.oont.yaml\noont export tools ryusha.oont.yaml -o ryusha.tools.json</pre>Claude Code と MCP サーバーで動かす例は、リポジトリのチュートリアル8にある'],['おふれが来たら、魔導書から直す','要件が変わったら、コードより先にオントロジーを直してPRで差分をレビュー。型・スキーマ・API・テスト・ツールはそこから作るか、突き合わせる']].map(([a,b],i)=>'<div class="step"><div class="no">'+(i+1)+'</div><div class="c"><b>'+a+'</b><br>'+b+'</div></div>').join('')+
-  '<div class="card sel" style="font-size:13px;line-height:1.8">📚 くわしくは<br><a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/ja/odd/what-is-odd.md" target="_blank" rel="noopener">オントロジー駆動開発とは</a><br><a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/ja/odd/tutorial-requirements-to-ontology.md" target="_blank" rel="noopener">チュートリアル：要件からオントロジーへ</a><br><a href="https://github.com/yaggytter/vscode-ontology-driven-development" target="_blank" rel="noopener">リポジトリ（vscode-ontology-driven-development）</a></div>'+
-  '<div class="card" style="font-size:13px;background:#f4f0ff">🔍 <b>種明かしモード</b>がONになりました。各章をもう一度遊ぶと、ゲームの言葉の下に<b>現実の用語</b>が出ます（メニューで切り替え）。</div>'+
-  '<button class="btn main" id="fEnd" style="width:100%;margin-top:6px">♾ 繁栄モード：あなたの魔導書で島を回しつづける</button><button class="btn" id="fTop" style="width:100%;margin-top:6px">🏝️ タイトルへ</button>';
+  tx('<div class="card" style="font-size:13.5px;line-height:1.7"><b>🗿 ゴーレムと 🤖 ノラのちがい</b><br>ゴーレムは、魔導書に書いたとおりに<b>毎回同じに</b>動く。これは<b>実装</b>（検証の関数やテスト）。ノラは<b>賢い</b>けれど、答えはその場の判断で、毎回すこしずつちがう。これは <b>AI エージェント</b>。<br>だから、<b>AI には魔導書の写しを渡して賢さを使ってもらい、決まりごとは書いたとおりに動く仕組みで守る</b>。その両方の正本が、1冊の魔導書（オントロジー）です。</div>','<div class="card" style="font-size:13.5px;line-height:1.7"><b>🗿 Golems vs. 🤖 Nora</b><br>A golem does what the grimoire says, <b>the same way every time</b>. That is the <b>implementation</b> (validation functions and tests). Nora is <b>smart</b>, but she decides on the spot, and her answers differ a little each time. That is an <b>AI agent</b>.<br>So <b>give the AI a copy of the grimoire and use its smarts, and enforce the rules with something that does exactly what is written</b>. One grimoire (the ontology) is the source of truth for both.</div>')+
+  '<h3>'+tx('📖 あなたの魔導書の正体：','📖 What your grimoire really is: ')+'<code>ryusha.oont.yaml</code></h3><pre class="yaml" id="yml">'+hlYaml(y)+'</pre><div style="display:flex;gap:6px;margin-top:6px"><button class="btn sub" id="cp">'+tx('📋 コピー','📋 Copy')+'</button>'+(window.self===window.top?'<button class="btn sub" id="dl">'+tx('💾 保存','💾 Save')+'</button>':'')+'</div>'+
+  tx('<p style="font-size:12px;color:var(--ink2)">これは、あなたがはめたルーンから生成しています。VS Code 拡張機能で開くと、図・Inspector・アクションパネルで見られます。</p>','<p style="font-size:12px;color:var(--ink2)">This is generated from the runes you set. Open it with the VS Code extension to see it in the diagram, the Inspector and the Actions panel.</p>')+
+  tx('<h3>🔁 あなたが遊んだ流れ ＝ ODD のプロセス</h3><div class="flow"><span>要件<small>依頼の巻物</small></span><em>→</em><span>オントロジー<small>魔導書</small></span><em>→</em><span>レビュー<small>お茶・ホウ博士</small></span><em>→</em><span>設計<small>竜舎・小屋</small></span><em>→</em><span>実装<small>ゴーレム</small></span><em>→</em><span>検証<small>一日を回す</small></span><em>↺</em><span>要件変更<small>王様のおふれ</small></span></div>','<h3>🔁 How you played = the ODD process</h3><div class="flow"><span>Requirements<small>Request scrolls</small></span><em>→</em><span>Ontology<small>Grimoire</small></span><em>→</em><span>Review<small>Tea, Dr. Hoo</small></span><em>→</em><span>Design<small>Roost, huts</small></span><em>→</em><span>Implementation<small>Golems</small></span><em>→</em><span>Verification<small>Run a day</small></span><em>↺</em><span>Requirement change<small>The King\'s decree</small></span></div>')+
+  '<h3>'+tx('🗺️ 対応表','🗺️ What maps to what')+'</h3><table class="map">'+MAP.map(([a,b])=>'<tr><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</table>'+
+  '<h3>'+tx('📜 ゴーレム使いの七つの掟 ＝ ODD の7原則','📜 The golem keeper\'s seven laws = the 7 principles of ODD')+'</h3>'+LAWS.map(([a,b],i)=>'<div class="step"><div class="no">'+(i+1)+'</div><div class="c"><b>'+a+'</b><br><span style="color:var(--ink2)">'+b+'</span></div></div>').join('')+
+  '<h3>'+tx('💡 エンジニアにとって、何がうれしいのか','💡 What engineers get out of it')+'</h3>'+
+  (J()?['「予約とフライトは同じ？」「取り消したら消す？ 状態を変える？」が、<b>テーブル設計の前に業務の言葉で</b>決着する。第3章の「消えた記録」は、現実では「分析したいのにレコードが物理削除済み」という事故そのもの','AIエージェントは、正確な名前・リンク・<b>許された書き込み（アクション）だけ</b>を受け取る。ノラのように名前を推測したり、<code>updateDragon</code> みたいな架空のAPIを作ったりしない','バリデーションがアクションの隣にあるので、<b>ツールの説明・バックエンドのチェック・テスト</b>の根拠が1か所にまとまる。第5章で「時刻を変える」にも重なりの封印が要ったように、アクションごとに条件を漏れなく確かめられる','要件IDでつながっているので、<b>要件変更の影響範囲をオントロジーの差分で説明</b>できる。灯り（未参照の要件）は、そのまま To-Do リストになる']:['“Are a booking and a flight the same?” and “When cancelled, is it erased or does its state change?” get settled <b>in business words, before table design</b>. Chapter 3\'s “vanished records” is exactly the real-world accident of “we want to analyze it, but the rows were physically deleted”','AI agents get the exact names, links and <b>only the writes that are allowed (actions)</b>. Unlike Nora, they don\'t guess names or invent APIs like <code>updateDragon</code>','Validations sit next to their actions, so the grounds for <b>tool descriptions, backend checks and tests</b> live in one place. Just as “Change the time” also needed the overlap seal in Chapter 5, you can check every action\'s conditions without gaps','Everything is linked by requirement IDs, so you can <b>explain the impact of a requirement change with the ontology diff</b>. The unlit lanterns (unreferenced requirements) become your to-do list']).map(t=>'<div class="memo">'+t+'</div>').join('')+
+  '<h3>'+tx('🚀 明日からはじめる ODD','🚀 Start ODD tomorrow')+'</h3>'+
+  (J()?[['VS Code に拡張機能を入れる','拡張機能で「<b>Ontology-Driven Development</b>」（公開者 AkihiroYAGASAKI）を探して入れ、コマンドパレットで <code>ODD: サンプルオントロジーを作成...</code> →「会議室予約（Object Ontology）」を開く。ゲームと同じ形（予約・取消・チェックイン・すっぽかし解放）が入っている'],['要件に ID を振る（依頼の巻物）','<code>requirements.md</code> に <code>REQ-001</code> から番号つきで書く'],['5つの問いで業務の人に聞く（お茶）','同じ？違う？／消える？変わる？／いくつ？／だれが？いつ？／例外は？　答えは要件の隣に残す'],['オントロジーを書く（魔導書）','<code>*.oont.yaml</code> に objectTypes → linkTypes → actionTypes（rules・validations・sideEffects・trigger）の順で書き、各要素に <code>requirements: [REQ-…]</code>。図は <code>Cmd+Alt+O</code> / <code>Ctrl+Alt+O</code>'],['ホウ博士を CI に置く（季節の門）','<pre class="sh">npm install -g @yaggytter/object-ontology-cli\noont validate ryusha.oont.yaml --strict</pre>'],['ゴーレムに写しを渡す（AIエージェント）','<pre class="sh">oont export summary ryusha.oont.yaml\noont export tools ryusha.oont.yaml -o ryusha.tools.json</pre>Claude Code と MCP サーバーで動かす例は、リポジトリのチュートリアル8にある'],['おふれが来たら、魔導書から直す','要件が変わったら、コードより先にオントロジーを直してPRで差分をレビュー。型・スキーマ・API・テスト・ツールはそこから作るか、突き合わせる']]:[['Install the VS Code extension','Find “<b>Ontology-Driven Development</b>” (publisher AkihiroYAGASAKI) in Extensions and install it. Run <code>ODD: Create Sample Ontology...</code> from the Command Palette and open “Meeting Room Booking (Object Ontology)”. It has the same shape as the game (reserve, cancel, check in, release no-shows)'],['Number your requirements (request scrolls)','Write them in <code>requirements.md</code>, numbered from <code>REQ-001</code>'],['Ask the business people the five questions (tea)','Same or different? / Removed or changed? / How many? / Who? When? / Any exceptions?　Keep the answers next to the requirements'],['Write the ontology (the grimoire)','In <code>*.oont.yaml</code>, write objectTypes → linkTypes → actionTypes (rules, validations, sideEffects, trigger), with <code>requirements: [REQ-…]</code> on each element. Open the diagram with <code>Cmd+Alt+O</code> / <code>Ctrl+Alt+O</code>'],['Put Dr. Hoo in CI (the Gate of Seasons)','<pre class="sh">npm install -g @yaggytter/object-ontology-cli\noont validate ryusha.oont.yaml --strict</pre>'],['Give the golems a copy (AI agents)','<pre class="sh">oont export summary ryusha.oont.yaml\noont export tools ryusha.oont.yaml -o ryusha.tools.json</pre>Tutorial 8 in the repository shows an example running it with Claude Code and an MCP server'],['When a decree comes, fix the grimoire first','When requirements change, fix the ontology before the code and review the diff in a PR. Generate types, schemas, APIs, tests and tools from it, or check them against it']]).map(([a,b],i)=>'<div class="step"><div class="no">'+(i+1)+'</div><div class="c"><b>'+a+'</b><br>'+b+'</div></div>').join('')+
+  '<div class="card sel" style="font-size:13px;line-height:1.8">'+tx('📚 くわしくは','📚 Learn more')+'<br><a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/'+LANG+'/odd/what-is-odd.md" target="_blank" rel="noopener">'+tx('オントロジー駆動開発とは','What is ontology-driven development?')+'</a><br><a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/'+LANG+'/odd/tutorial-requirements-to-ontology.md" target="_blank" rel="noopener">'+tx('チュートリアル：要件からオントロジーへ','Tutorial: from requirements to an ontology')+'</a><br><a href="https://github.com/yaggytter/vscode-ontology-driven-development" target="_blank" rel="noopener">'+tx('リポジトリ（vscode-ontology-driven-development）','Repository (vscode-ontology-driven-development)')+'</a></div>'+
+  tx('<div class="card" style="font-size:13px;background:#f4f0ff">🔍 <b>種明かしモード</b>がONになりました。各章をもう一度遊ぶと、ゲームの言葉の下に<b>現実の用語</b>が出ます（メニューで切り替え）。</div>','<div class="card" style="font-size:13px;background:#f4f0ff">🔍 <b>Reveal mode</b> is now ON. Play any chapter again and the <b>real terms</b> appear under the game\'s words (switch it in the menu).</div>')+
+  '<button class="btn main" id="fEnd" style="width:100%;margin-top:6px">'+tx('♾ 繁栄モード：あなたの魔導書で島を回しつづける','♾ Prosperity mode: keep the island running with your grimoire')+'</button><button class="btn" id="fTop" style="width:100%;margin-top:6px">'+tx('🏝️ タイトルへ','🏝️ Title screen')+'</button>';
   const m=sheet(h,{onClose:()=>{setEng(S.eng);}});
-  m.el.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(y);toast('📋 コピーしたホウ');}catch(e){const r=document.createRange();r.selectNodeContents(m.el.querySelector('#yml'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('選択したホウ。長押しでコピーしてね');}};
-  if(m.el.querySelector('#dl'))m.el.querySelector('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([y],{type:'text/yaml'}));a.download='ryusha.oont.yaml';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){toast('保存できなかったホウ。コピーを使ってね');}};
+  m.el.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(y);toast(tx('📋 コピーしたホウ','📋 Copied, hoo'));}catch(e){const r=document.createRange();r.selectNodeContents(m.el.querySelector('#yml'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast(tx('選択したホウ。長押しでコピーしてね','Selected, hoo. Long-press to copy'));}};
+  if(m.el.querySelector('#dl'))m.el.querySelector('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([y],{type:'text/yaml'}));a.download='ryusha.oont.yaml';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){toast(tx('保存できなかったホウ。コピーを使ってね','Couldn\'t save, hoo. Use Copy instead'));}};
   m.el.querySelector('#fTop').onclick=()=>{m.close();title();};
   m.el.querySelector('#fEnd').onclick=()=>{m.close();endless();};
 }
 
+/* ---------- language switch ---------- */
+const gameName=()=>tx('竜舎グリモワール','Dragon Roost Grimoire');
+function applyStatic(){document.documentElement.lang=LANG;document.title=tx('竜舎グリモワール 〜ゴーレムは魔導書しか読まない〜','Dragon Roost Grimoire ~ Golems only read the grimoire ~');$('#menuBtn').setAttribute('aria-label',tx('メニュー','Menu'));}
+function setLang(l){LANG=l;try{localStorage.setItem(LK,l);}catch(e){}
+  applyDataLang();applyStatic();renderTop();
+  if(R&&R.mode==='work'){idleBubble();renderWork();}
+  if($('#title').style.display!=='none')title();}
+
 /* ---------- boot ---------- */
-function boot(){S=load()||freshSave();G=S.G;if(!G.notes)G.notes=[];SFX.on=S.sound!==false;
+function boot(){applyStatic();S=load()||freshSave();G=S.G;if(!G.notes)G.notes=[];SFX.on=S.sound!==false;
   if(/dev/.test(location.hash)){S.unlocked=6;}
   setEng(S.eng&&S.finale);Scene.init($('#cv'));
   $('#menuBtn').onclick=menu;
