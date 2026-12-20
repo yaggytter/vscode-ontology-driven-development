@@ -9,6 +9,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 Core, the CLI and the VS Code extension are unchanged apart from the version and a dependency update.
 
 - **Two browser games for learning.** The README (which is also the extension page), What Is ODD?, Getting Started, the ODD tutorial and Tutorial 1 now link to two free games on GitHub Pages, in English and Japanese: [Poko's Sorting Village](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html) teaches ontology basics without the jargon, and [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html) lets you experience ontology-driven development.
+- **An animation of graph exploration in the README.** It shows the Triples view exploring the delivery sample from a root, one edge at a time. The extension page loads it from GitHub, so the package does not grow.
 - **Dependencies**: `semver` is updated to 7.8.6 for [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
 
 ## [0.10.0] — A plain-language description on rules

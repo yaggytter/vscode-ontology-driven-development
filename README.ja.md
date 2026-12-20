@@ -167,6 +167,8 @@ actionTypes:
 - 有機的に広がる`fcose`と、階層を追いやすい`dagre`のレイアウトを選べます。
 - 現在の図をPNGに、保存済みレイアウトをJSONに書き出せます。
 
+![配送サンプルをトリプルビューで探索している様子。起点の一覧を絞り込んで出荷 S-5001 を選び、横の一覧から車両 V-101、営業所 D-01 と、辺1本ずつ広げていく](packages/vscode/media/triples-exploration.ja.gif)
+
 ### SPARQLで検索する
 
 ツールバーの **SPARQL** ボタンでパネルを開くと、開いているオントロジーに対して SPARQL 1.1 クエリを実行できます。SELECT・ASK・CONSTRUCT/DESCRIBE に対応しています。**実行**ボタンか `Ctrl`/`Cmd`+`Enter` で実行します。
