@@ -2,6 +2,8 @@
 
 This walks through creating a tiny ontology from scratch and watching it appear in the diagram as you type.
 
+> **New to ontologies?** Warm up with [Poko's Sorting Village](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html), a browser game that teaches the same ideas (groups of things, parent groups, and how things relate) without the jargon.
+
 ## 1. Create a new file
 
 Create `animals.ttl` and start with the prefixes you'll need:

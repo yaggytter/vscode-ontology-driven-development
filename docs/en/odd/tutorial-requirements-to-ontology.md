@@ -383,3 +383,4 @@ Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontol
 - [Object Ontology Format Reference](../reference/object-ontology-format.md): every field in one place.
 - [CLI Reference](../reference/cli.md): options, exit codes and CI.
 - [Tutorial 6: Object Ontology × AI Agents](../ai/tutorial-6-object-ontology-ai-agents.md): turn the actions into agent tools.
+- [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html): play the same loop as a browser game, with a dragon flight booking that changes over six chapters.

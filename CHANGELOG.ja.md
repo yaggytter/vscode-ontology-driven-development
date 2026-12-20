@@ -4,6 +4,13 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
+## [0.10.1] — 遊んで学ぶ
+
+core、CLI、VS Code 拡張機能は、版と依存の更新のほかに変更はありません。
+
+- **学べるブラウザゲームを2つ紹介しました。** README（拡張機能のページを兼ねます）、「オントロジー駆動開発とは」、「はじめに」、オントロジー駆動開発のチュートリアル、チュートリアル1から、GitHub Pages で無料で遊べるゲームにリンクしました。どちらも日本語・英語に対応しています。[ポコと仕分けの村](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html)では、専門用語なしでオントロジーの基本を学べます。[竜舎グリモワール](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html)では、オントロジー駆動開発を体験できます。
+- **依存**：[GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) に対応するため、`semver` を 7.8.6 に更新しました。
+
 ## [0.10.0] — ルールに平文の説明を
 
 - **ルールに `description` を書けるようになりました**（省略可）。`op` と `set` では書けない意味（条件、計算した値、あれば上書き、連鎖して消す、要素ごとに作る）を一行で書きます。アクション全体を拒否する条件は、これまでどおり validation に書きます。空のもの、文字列でないもの（数値・真偽値・リストなど）はエラーです。要約、ツール定義、アクションパネルではそのルールの後ろに表示し、Turtle ではそのルールの `rdfs:comment` にします。`x-when` や `x-upsert` のようなメモは、ここに移せます。

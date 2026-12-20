@@ -2,6 +2,8 @@
 
 ゼロから小さなオントロジーを作り、入力するそばから図に反映されていく様子を見ていきます。
 
+> **オントロジーがはじめての方へ：** 先に[ポコと仕分けの村](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html)で肩慣らしをしておくと、わかりやすくなります。モノの分類、親グループ、モノ同士の関係といった同じ考え方を、専門用語なしで学べるブラウザゲームです。
+
 ## 1. 新しいファイルを作る
 
 `animals.ttl` を作成し、必要なプレフィックスから書き始めます。

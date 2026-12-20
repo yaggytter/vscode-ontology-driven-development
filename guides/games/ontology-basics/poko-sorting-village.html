@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ポコと仕分けの村</title>
+<meta name="claude:search" content="A browser puzzle game where you teach Poko the sorting robot to group items and follow rules, delivering them to the pantry, fridge and other storehouses. Through parent groups, can't-be-both pairs, same-meaning links, a mystery chapter and actions, players learn ontology ideas without the jargon. Single HTML file, plays offline, Japanese and English. Similar to Factorio-style automation and educational games. 村の倉庫番になり、ポコに分類とルールを教えるオントロジー学習ゲーム。">
+<style>
+:root{color-scheme:light dark;--bg:#1d3b2a;--panel:#fff;--ink:#1c2a22;--sub:#5d6d63;--line:#dfe7e1;--chip:#edf4ef;--acc:#ff6a3d;--acc2:#c9431b;--ok:#23854b;--ng:#d2372c;--sky:#8fd0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--panel:#12241a;--ink:#e9f2eb;--sub:#a7bcaf;--line:#2a4535;--chip:#1c3627;--acc2:#ff8d66;--ok:#5fd38f;--ng:#ff7a70}}
+:root[data-theme=dark]{color-scheme:dark;--panel:#12241a;--ink:#e9f2eb;--sub:#a7bcaf;--line:#2a4535;--chip:#1c3627;--acc2:#ff8d66;--ok:#5fd38f;--ng:#ff7a70}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,-apple-system,"Segoe UI","Yu Gothic UI",Meiryo,Roboto,"Noto Sans JP",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left,0px)) 48px max(12px,env(safe-area-inset-left,0px))}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+select,input[type=text]{min-height:44px;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel)}
+.chip{display:inline-flex;align-items:center;padding:1px 10px;border-radius:999px;background:var(--chip);font-size:13px;font-weight:700;line-height:1.7;white-space:nowrap}
+.chip.lock{background:transparent;border:1.5px dashed var(--sub)}
+.note{color:var(--sub);font-size:14px;margin:4px 0 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{color:#fff}
+.hd{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:6px;flex-wrap:wrap}
+.hd h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800;flex:1 1 auto}
+.hd .btn{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+#dots{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+#dots span{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.7);font-weight:700}
+#dots span.on{background:var(--acc);color:#fff}
+#dots span.done{background:rgba(255,255,255,.28);color:#fff}
+</style>
+<header class="top"><div class="wrap hd" style="padding-bottom:6px">
+  <h1 id="h1">ポコと仕分けの村</h1>
+  <button id="menuBtn" class="btn">メニュー</button>
+  <div id="dots"></div>
+</div></header>
+
+<main class="wrap">
+
+<style>
+#scene{position:relative;height:clamp(260px,56vw,340px);border-radius:22px;overflow:hidden;background:linear-gradient(#6fc2ff,#cdeeff 70%);margin-top:6px}
+#scene .bgsvg{position:absolute;inset:0;width:100%;height:100%}
+#belt{position:absolute;left:0;width:56%;top:40%;height:24px;background:repeating-linear-gradient(90deg,#3b4048 0 18px,#4b525b 18px 36px);border-top:4px solid #262a30;border-bottom:5px solid #1d2024;animation:belt .6s linear infinite;animation-play-state:paused}
+#belt::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:rgba(0,0,0,.18)}
+#scene.run #belt{animation-play-state:running}
+@keyframes belt{to{background-position:36px 0}}
+#robot{position:absolute;left:56%;top:calc(40% - 76px);width:84px;height:104px;margin-left:-14px}
+#robot.alarm #rHead{fill:#e0453a}
+#bubble{position:absolute;right:10px;top:10px;max-width:46%;background:#fff;color:#1c2a22;border-radius:14px;padding:6px 12px;font-size:14px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+#bubble:empty{display:none}
+#houses{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:0 8px 8px;justify-content:space-around;align-items:flex-end}
+.house{flex:1 1 0;max-width:132px;text-align:center}
+.house .roof{height:26px;clip-path:polygon(50% 0,100% 100%,0 100%);background:var(--rc);position:relative}
+.house .wall{background:#fff9ef;color:#2b2b2b;border-radius:0 0 10px 10px;padding:3px 2px 5px;font-size:13px;font-weight:800;line-height:1.3;box-shadow:inset -10px 0 0 rgba(0,0,0,.07),0 4px 0 rgba(0,0,0,.18)}
+.house .wall b{display:block;font-size:20px;line-height:1.1}
+.house[data-d=quar] .wall{background:repeating-linear-gradient(135deg,#ffd60a 0 8px,#2b2b2b 8px 16px);padding:3px}
+.house[data-d=quar] .wall span{display:block;background:#fff9ef;border-radius:0 0 8px 8px;padding:2px 0 4px}
+.house.bump{animation:bump .35s}
+@keyframes bump{40%{transform:translateY(-8px) scale(1.06)}}
+#mover{position:absolute;left:0;top:0;font-size:36px;line-height:1;opacity:0;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+#mover.shake{animation:shake .3s 2}
+@keyframes shake{25%{margin-left:-6px}75%{margin-left:6px}}
+</style>
+<section id="game">
+<div id="scene">
+  <svg class="bgsvg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="330" cy="46" r="24" fill="#fff4b8"/>
+    <circle cx="330" cy="46" r="34" fill="#fff4b8" opacity=".35"/>
+    <path d="M0 118 Q70 84 150 108 T300 96 T400 104 V260 H0Z" fill="#bfe5c3"/>
+    <path d="M0 150 Q90 112 190 140 T400 128 V260 H0Z" fill="#86c995"/>
+    <g fill="#5aa86d"><path d="M40 140 l12 -30 l12 30z"/><path d="M58 138 l9 -22 l9 22z"/><path d="M350 128 l11 -28 l11 28z"/></g>
+    <g fill="#3f8b54"><path d="M52 140 l0 -30 l12 30z"/><path d="M361 128 l0 -28 l11 28z"/></g>
+    <path d="M0 196 Q120 176 240 190 T400 184 V260 H0Z" fill="#4f9e63"/>
+    <rect x="0" y="214" width="400" height="46" fill="#3f8653"/>
+  </svg>
+  <div id="belt"></div>
+  <svg id="robot" viewBox="0 0 84 104" aria-label="仕分けロボのポコ">
+    <ellipse cx="42" cy="99" rx="30" ry="4" fill="rgba(0,0,0,.22)"/>
+    <line x1="42" y1="6" x2="42" y2="18" stroke="#262a30" stroke-width="3"/>
+    <circle cx="42" cy="7" r="5" fill="#ffd60a"/>
+    <rect id="rHead" x="8" y="18" width="68" height="46" rx="15" fill="#ff6a3d"/>
+    <rect x="62" y="22" width="10" height="38" rx="5" fill="rgba(0,0,0,.12)"/>
+    <rect x="16" y="20" width="40" height="6" rx="3" fill="rgba(255,255,255,.35)"/>
+    <rect x="17" y="27" width="50" height="29" rx="10" fill="#1f2a30"/>
+    <ellipse id="eL" cx="32" cy="39" rx="4" ry="5" fill="#8fffd0"/>
+    <ellipse id="eR" cx="52" cy="39" rx="4" ry="5" fill="#8fffd0"/>
+    <path id="mouth" d="M34 48 Q42 53 50 48" stroke="#8fffd0" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="22" y="66" width="40" height="22" rx="8" fill="#e8582c"/>
+    <rect x="54" y="66" width="8" height="22" rx="4" fill="rgba(0,0,0,.14)"/>
+    <circle cx="29" cy="91" r="7" fill="#262a30"/><circle cx="55" cy="91" r="7" fill="#262a30"/>
+    <circle cx="27" cy="89" r="2" fill="#5b6470"/><circle cx="53" cy="89" r="2" fill="#5b6470"/>
+  </svg>
+  <div id="bubble"></div>
+  <div id="houses"></div>
+  <div id="mover"></div>
+</div>
+
+<style>
+.ctl{background:var(--panel);border-radius:20px;padding:14px 16px;margin-top:10px}
+.ctl .chn{font-size:13px;font-weight:800;color:var(--acc2)}
+.ctl h2{font-size:clamp(22px,5vw,28px);line-height:1.15;margin:0 0 4px}
+.ctl #goal{margin:0 0 10px;font-weight:700}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.acts .grow{flex:1 1 auto}
+.spd{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;min-height:44px;cursor:pointer}
+.spd input{width:20px;height:20px}
+#runBtn{font-size:18px;padding:8px 22px}
+.mem{display:inline-flex;gap:3px;align-items:center;font-size:13px;font-weight:700;color:var(--sub)}
+.mem i{width:12px;height:12px;border-radius:4px;background:var(--line);display:inline-block}
+.mem i.f{background:var(--acc)}.mem i.over{background:var(--ng)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+.tab{min-height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:800;cursor:pointer;font-size:15px}
+.tab[aria-selected=true]{background:var(--panel);color:var(--ink)}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+#panel{background:var(--panel);border-radius:20px;padding:14px 14px 18px;min-height:200px}
+#panel h3{margin:18px 0 4px;font-size:18px}
+#panel h3:first-child{margin-top:0}
+</style>
+<div class="ctl">
+  <div class="chn" id="chN"></div>
+  <h2 id="chT"></h2>
+  <p id="goal"></p>
+  <div class="acts">
+    <button id="hintBtn" class="btn">ヒント</button>
+    <span class="mem" id="mem"></span>
+    <span class="grow"></span>
+    <label class="spd"><input type="checkbox" id="fast"><span id="fastL">はやおくり</span></label>
+    <button id="runBtn" class="btn p">仕分け開始</button>
+  </div>
+</div>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-tab="rule" id="t-rule">ルール</button>
+  <button class="tab" role="tab" data-tab="zukan" id="t-zukan">図鑑</button>
+  <button class="tab" role="tab" data-tab="cls" id="t-cls">分類</button>
+  <button class="tab" role="tab" data-tab="log" id="t-log">結果</button>
+</div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.it{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--panel);cursor:pointer;min-height:44px}
+.it[aria-disabled=true]{cursor:default}
+.it .em{font-size:32px;line-height:1.1}
+.it .nm{font-weight:800}
+.it .from{font-size:13px;color:var(--sub)}
+.it .tags{display:flex;flex-wrap:wrap;gap:4px}
+.it .pred{font-size:13px;font-weight:700;color:var(--ok)}
+.it .pred.q{color:var(--ng)}
+.new{font-size:12px;background:var(--acc);color:#fff;border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:2px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.addrow input,.addrow select{flex:1 1 140px}
+.node{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0 6px calc(var(--d)*22px);border-bottom:1px solid var(--line)}
+.node .br{color:var(--sub);font-weight:800}
+.node .org{font-size:12px;color:var(--sub)}
+.node .sp{flex:1 1 auto}
+.mini{min-height:36px;padding:4px 10px;font-size:14px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
+.mini.x{color:var(--ng)}
+.pair{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.pair .sp{flex:1 1 auto}
+.rule{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--chip);margin-bottom:6px;font-weight:800}
+.rule .sp{flex:1 1 auto}
+.dst{padding:1px 10px;border-radius:8px;background:var(--rc);color:#1c1c1c;font-size:14px}
+.sum{font-size:22px;font-weight:800;margin:0 0 6px}
+.lg{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lg .em{font-size:30px;line-height:1.2;text-align:center}
+.lg .t{font-weight:800}
+.lg .t .okk{color:var(--ok)}.lg .t .ngg{color:var(--ng)}
+.lg .w{font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.lg .w small{width:100%}
+.op{color:var(--sub);font-weight:800}
+.act{border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.act .an{font-weight:800;font-size:19px;margin-bottom:4px}
+.fl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-weight:700;font-size:15px}
+@media(max-width:480px){.fl{grid-template-columns:minmax(0,1fr)}}
+.prev{margin:8px 0 0;background:var(--chip);border-radius:10px;padding:8px 10px;font-weight:700;font-size:15px}
+</style>
+<div id="panel" role="tabpanel"></div>
+</section>
+
+<style>
+#det,#end{display:none}
+.dmap{border-radius:22px;overflow:hidden;background:#17223f;margin-top:6px}
+.dmap svg{display:block;width:100%;height:auto}
+.box{background:var(--panel);border-radius:20px;padding:14px 16px;margin-top:10px}
+.box h2{font-size:clamp(22px,5vw,28px);line-height:1.15;margin:0 0 6px}
+.box h3{font-size:18px;margin:0 0 6px}
+.law{display:grid;gap:6px;margin:8px 0}
+.law div{background:var(--chip);border-radius:12px;padding:8px 12px;font-weight:700}
+.rel{border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.rel .rn{font-weight:800;font-size:17px;width:100%}
+.tg{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer}
+.tg input{width:22px;height:22px}
+.fact{padding:6px 0;border-bottom:1px solid var(--line);font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fact .nw{font-size:12px;background:var(--acc);color:#fff;border-radius:6px;padding:0 6px}
+.sus{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.su{border:2px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.su.cl{opacity:.55}
+.su.left{border-color:var(--acc)}
+.su b{font-size:17px}
+.su small{font-size:13px;color:var(--sub);font-weight:700}
+.av{width:40px;height:40px}
+.steps{margin:6px 0 0;padding-left:1.4em;font-weight:700}
+.sc.clr{opacity:.75}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sh b{font-size:20px;flex:1 1 auto}
+.stt{font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px}
+.stt.n{background:var(--acc);color:#fff}.stt.y{background:var(--chip);color:var(--ok)}
+.cl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.cl .lb{font-size:13px;font-weight:800;color:var(--sub)}
+.cf{background:var(--chip);border-radius:10px;padding:3px 10px;font-weight:700}
+.why{margin:4px 0 8px;font-weight:700;color:var(--ng)}.why.ok{color:var(--ok)}
+.dq{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.kl{display:inline-block;background:var(--ink);color:var(--panel);border-radius:6px;padding:0 8px;margin-right:6px;font-size:13px}
+.qq{font-weight:800;margin-bottom:8px}
+.yn{display:flex;gap:8px;flex-wrap:wrap}
+.yn .btn.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.nf{margin-top:8px;font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nf .nw{font-size:12px;background:var(--ok);color:#fff;border-radius:6px;padding:0 6px}
+.nf.bd .nw{background:var(--ng)}
+.warn{color:var(--ng);font-weight:700;margin:8px 0 0}
+</style>
+<section id="det"></section>
+
+<style>
+.hero{background:var(--acc);color:#fff;border-radius:22px;padding:26px 18px;margin-top:6px}
+.hero h2{font-size:clamp(30px,7vw,48px);line-height:1.05;margin:0 0 10px}
+.hero p{margin:0;font-weight:700;font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.stats div{background:var(--panel);border-radius:16px;padding:12px}
+.stats b{display:block;font-size:34px;line-height:1.1;color:var(--acc2)}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--sub)}
+td code{font-size:13px;background:var(--chip);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.uses{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.uses div{background:var(--chip);border-radius:14px;padding:10px 12px}
+.uses b{display:block}
+textarea{width:100%;min-height:220px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border-radius:12px;border:2px solid var(--line);background:var(--panel);padding:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub);font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section id="end"></section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(10,20,14,.6);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+#modal.on{display:flex}
+@media(min-width:640px){#modal{align-items:center}}
+#mbox{background:var(--panel);color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:560px;max-height:86vh;overflow:auto}
+#mbox h3{font-size:22px;line-height:1.2;margin:0 0 8px}
+.line{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;margin:10px 0;align-items:start}
+.line p{margin:0;background:var(--chip);border-radius:14px;padding:8px 12px;font-weight:700}
+.unl{border:2px solid var(--acc);border-radius:14px;padding:8px 12px;margin:10px 0;font-weight:700}
+.mact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 2px;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer}
+.ck input{width:22px;height:22px}
+.ck small{color:var(--sub)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2a22;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:30;display:none;max-width:90vw}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div id="mbox"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- language ---------- */
+const LK='poko-lang';
+let LANG=(()=>{try{const v=localStorage.getItem(LK);if(v==='ja'||v==='en')return v}catch(e){}const l=((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase();return l.startsWith('ja')?'ja':'en'})();
+const J=()=>LANG==='ja';
+const L=a=>Array.isArray(a)?a[J()?0:1]:a;
+const tx=(ja,en)=>J()?ja:en;
+const q1=s=>J()?`「${s}」`:`“${s}”`;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+/* ---------- data ---------- */
+const DEST={food:[['食料庫','Pantry'],'#ffa94d'],mat:[['資材庫','Supply shed'],'#a3aeb9'],cold:[['冷蔵庫','Fridge'],'#6cc7f0'],quar:[['検疫所','Quarantine'],'#ffd60a']};
+const HAL=['ハル商会','Hal Trading Co.'],MID=['ミドリ村','Midori Village'];
+const SUPC={fruit:[['果物','Fruit'],HAL],veg:[['野菜','Vegetable'],HAL],grain:[['穀物','Grain'],HAL],sea:[['魚介','Seafood'],HAL],mush:[['キノコ','Mushroom'],HAL],toxic:[['有毒','Toxic'],['ハル商会の検査係',"Hal's inspector"]],m_food:[['糧','Provisions'],MID],m_mat:[['材','Supplies'],MID],m_cold:[['冷し物','Chillables'],MID],m_toxic:[['毒','Venom'],MID],tool:[['道具','Tool'],['鍛冶屋の親方','the master smith']],m_tool:[['具','Implement'],MID]};
+const I=(id,n,e,ch,g,b,f='',d=['',''],h=0,st='')=>({id,n,e,ch,g,b,cold:f.includes('c'),toxic:f.includes('t'),d,h:!!h,st});
+const ITEMS=[
+I('apple',['りんご','Apple'],'🍎',0,[],'food','',['木になる赤い実','A red fruit from the trees']),
+I('bread',['パン','Bread'],'🍞',0,[],'food','',['パン屋の焼きたて','Fresh from the bakery']),
+I('wood',['木材','Lumber'],'🪵',0,[],'mat','',['家や柵の材料','For houses and fences']),
+I('stone',['石材','Stone'],'🪨',0,[],'mat','',['かたくて重い','Hard and heavy']),
+I('carrot',['にんじん','Carrot'],'🥕',1,[],'food','',['畑でとれた','From the fields']),
+I('potato',['じゃがいも','Potato'],'🥔',1,[],'food','',['畑でとれた','From the fields']),
+I('rice',['米','Rice'],'🍚',1,[],'food','',['たんぼの恵み','From the paddies']),
+I('fish',['魚','Fish'],'🐟',1,[],'food','c',['川でとれた','Caught in the river']),
+I('cheese',['チーズ','Cheese'],'🧀',1,[],'food','c',['牛乳からつくる','Made from milk']),
+I('iron',['鉄','Iron'],'🔩',1,[],'mat','',['鍛冶場で使う','Used at the forge']),
+I('brick',['レンガ','Brick'],'🧱',1,[],'mat','',['かまどや壁に','For ovens and walls']),
+I('rope',['ロープ','Rope'],'🪢',1,[],'mat','',['荷物をしばる','For tying cargo']),
+I('grape',['ぶどう','Grapes'],'🍇',2,['fruit'],'food'),
+I('peach',['もも','Peach'],'🍑',2,['fruit'],'food'),
+I('corn',['とうもろこし','Corn'],'🌽',2,['grain'],'food'),
+I('broc',['ブロッコリー','Broccoli'],'🥦',2,['veg'],'food'),
+I('wheat',['小麦','Wheat'],'🌾',2,['grain'],'food'),
+I('mango',['マンゴー','Mango'],'🥭',2,['fruit'],'food','',['南の国から','From the southern lands'],1),
+I('pepper',['ピーマン','Green pepper'],'🫑',2,['veg'],'food','',['',''],1),
+I('kiwi',['キウイ','Kiwi'],'🥝',2,['fruit'],'food','',['',''],1),
+I('shrimp',['エビ','Shrimp'],'🦐',3,['sea'],'food','c'),
+I('crab',['カニ','Crab'],'🦀',3,['sea'],'food','c'),
+I('milk',['牛乳','Milk'],'🥛',3,[],'food','c',['村の牛からしぼった','From the village cows']),
+I('squid',['イカ','Squid'],'🦑',3,['sea'],'food','c',['',''],1),
+I('shiitake',['しいたけ','Shiitake'],'🍄',4,['mush'],'food'),
+I('beni',['ベニテングタケ','Fly agaric'],'🍄',4,['mush','toxic'],'food','t',['赤に白い水玉','Red with white spots']),
+I('maitake',['まいたけ','Maitake'],'🍄',4,['mush'],'food','',['',''],1),
+I('tsuru',['ドクツルタケ','Destroying angel'],'🍄',4,['mush','toxic'],'food','t',['真っ白なキノコ','A pure white mushroom'],1),
+I('ichigo',['ドクイチゴ','Poison berry'],'🍓',4,['fruit','toxic'],'food','t',['いちごに似ている','Looks like a strawberry'],1),
+I('walnut',['くるみ','Walnut'],'🌰',6,['m_food'],'food'),
+I('bamboo',['竹','Bamboo'],'🎋',6,['m_mat'],'mat'),
+I('hemp',['麻糸','Hemp thread'],'🧵',6,['m_mat'],'mat'),
+I('goat',['ヤギ乳','Goat milk'],'🫙',6,['m_food','m_cold'],'food','c'),
+I('yama',['山ぶどう','Wild grapes'],'🫐',6,['m_food'],'food','',['',''],1),
+I('uri',['冷やし瓜','Chilled melon'],'🍈',6,['m_food','m_cold'],'food','c',['',''],1),
+I('seri',['毒ぜり','Water hemlock'],'🌿',6,['m_food','m_toxic'],'food','t',['せりに似た草','Looks like parsley'],1),
+I('kago',['竹かご','Bamboo basket'],'🧺',6,['m_mat'],'mat','',['',''],1),
+I('hammer',['ハンマー','Hammer'],'🔨',7,['tool'],'mat','',['柄がぐらぐら','Loose handle'],0,'壊れている'),
+I('saw',['のこぎり','Saw'],'🪚',7,['tool'],'mat','',['刃がかけた','Chipped blade'],0,'壊れている'),
+I('ladder',['はしご','Ladder'],'🪜',7,['tool'],'mat','',['しっかりしている','Sturdy'],0,'使える'),
+I('cart',['荷車','Cart'],'🛒',7,['m_tool'],'mat','',['車輪が外れた','Lost a wheel'],1,'壊れている')];
+const IT=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const nm=it=>L(it.n);
+const VERB={ship:[['出荷する','出荷','Ship','shipped'],'市場へ出荷して'],fix:[['修理する','修理','Repair','repaired'],'直して']};
+const vb=v=>J()?VERB[v][0][0]:VERB[v][0][2];
+const vstem=v=>J()?VERB[v][0][1]:VERB[v][0][2].toLowerCase();
+const vpast=v=>J()?VERB[v][0][1]+'した':cap(VERB[v][0][3]);
+const STATES=['在庫','出荷済み','壊れている','使える'];
+const STN={'在庫':'In stock','出荷済み':'Shipped','壊れている':'Broken','使える':'Working'};
+const stN=x=>J()?x:(STN[x]||x);
+const ACTP={ship:[['市場','Market'],'#f59ac0'],fix:[['工房','Workshop'],'#c9a06a'],no:[['お断り','Declined'],'#cfd6dc']};
+const REQ=[['apple','ship','do'],['hammer','fix','do'],['apple','fix','no'],['bread','ship','do'],['ladder','fix','no'],['hammer','ship','no'],['beni','ship','no'],['apple','ship','no'],['saw','fix','do'],['mango','ship','do',1],['cart','fix','do',1],['seri','ship','no',1],['hammer','fix','no',1],['goat','ship','do',1]].map(([id,v,x,h],i)=>({i,id,v,x,h:!!h}));
+const reqT=q=>J()?`${nm(IT[q.id])}を${VERB[q.v][1]}`:(q.v==='ship'?`Ship ${nm(IT[q.id])} to market`:`Repair ${nm(IT[q.id])}`);
+const newActs=()=>({ship:{t:'',need:'',eff:''},fix:{t:'',need:'',eff:''}});
+
+const STAGES=[['仕分け','Sorting'],['分類','Groups'],['仕入れ','Supplier'],['冷蔵庫','Fridge'],['毒キノコ','Toxic'],['事件','Mystery'],['合併','Merger'],['アクション','Actions'],['種明かし','Reveal']];
+const CH=[
+{t:['はじめての仕分け','First sorting'],tab:'rule',
+ story:[['m','ようこそ、新しい倉庫番さん！ この村の荷物は、仕分けロボのポコが運んでくれるの。','Welcome, new warehouse keeper! Poko, our sorting robot, carries all the village goods.'],['p','ピピッ。ボクは教えられたルールどおりにしか運べないよ。「りんご → 食料庫」みたいに教えてね。','Beep boop. I can only follow the rules you teach me. Tell me things like “Apple → Pantry”.']],
+ goal:['4つの品物を、正しい倉庫へ運ぼう。','Carry the 4 items to the right storehouses.'],
+ hints:[['「ルール」タブで、品物と行き先を選んで追加しよう。','In the Rules tab, pick an item and a destination, then add it.'],['食べられる物は食料庫、木材と石材は資材庫だよ。','Things you can eat go to the Pantry. Lumber and Stone go to the Supply shed.']],
+ clear:['全部運べた！ でも…品物がもっと増えたら、ルールが足りなくなりそう。','Everything delivered! But if more items show up, I will run out of rules…']},
+{t:['品物が増えた！','More items!'],tab:'cls',unlock:['分類：品物に「〇〇の仲間」という札をつけられる','Groups: put a “belongs to…” tag on items'],
+ story:[['m','畑と鍛冶場ができて、品物が一気に12種類に増えたよ！','With the new farm and forge, we suddenly have 12 kinds of items!'],['p','でもボクが覚えられるルールは4つまで…。品物ごとにルールを書いていたら、とても足りないよ。','But I can only remember 4 rules… One rule per item will not be nearly enough.'],['m','そこで「分類」を使ってみて。品物に札をつけて、札に対してルールを書けばいいの。','So try using Groups. Put tags on items, and write rules for the tags.']],
+ goal:['12種類の品物を、ルール4つ以内で全部正しく運ぼう。','Deliver all 12 items correctly with 4 rules or fewer.'],
+ hints:[['「分類」タブで、たとえば「食べ物」という分類をつくってみよう。名前は自由だよ。','In the Groups tab, create a group such as “Food”. Any name is fine.'],['「図鑑」で品物をタップすると、札をつけられる。','Tap an item in the Catalog to put tags on it.'],['ルールの対象に分類を選べば、その札がついた品物すべてに効くよ。前の章の品物ごとのルールは消してOK。','A rule that targets a group works for every item with that tag. You can delete the per-item rules from chapter 1.']],
+ clear:['札1枚で、たくさんの品物をまとめて運べた！ ルールが2つで済んじゃった。','One tag handled lots of items at once! Only 2 rules needed.']},
+{t:['となり町からの仕入れ','Goods from the next town'],tab:'cls',
+ story:[['m','となり町のハル商会から、仕入れが始まったよ。','Hal Trading Co. from the next town has started supplying us.'],['p','商会の品物には、最初から「果物」「野菜」「穀物」っていう札がついてる。ボクたちの札とは違うし、はがせないみたい。','Their goods already come tagged “Fruit”, “Vegetable” and “Grain”. Those are not our tags, and I cannot peel them off.'],['m','しかも商会は、図鑑に載っていない新しい品物も、ときどき送ってくるらしいの。','And they say they sometimes send new items that are not even in our catalog.']],
+ goal:['見たことのない品物も含めて、全部正しく運ぼう。','Deliver everything correctly, including items you have never seen.'],
+ hints:[['果物・野菜・穀物ごとにルールを書くと、4つでは足りないね。','One rule each for Fruit, Vegetable and Grain will not fit in 4 rules.'],['「分類」タブで「果物」の親を決められる。「果物は、食べ物の一種」と教えてあげよう。','In the Groups tab you can set the parent of “Fruit”. Teach Poko that “Fruit is a kind of Food”.'],['親子をつなげば、果物の札がついた品物は、食べ物のルールでも運ばれるよ。','Once parent and child are linked, items tagged Fruit are carried by the Food rule too.']],
+ clear:['図鑑にない品物まで食料庫に運べた！ 「果物は食べ物の一種」と教えただけなのに！','I delivered items that are not even in the catalog! All you did was say “Fruit is a kind of Food”!']},
+{t:['冷蔵庫ができた','The fridge is ready'],tab:'zukan',unlock:['冷蔵庫：魚・チーズ・牛乳・魚介はここへ','Fridge: Fish, Cheese, Milk and Seafood go here'],
+ story:[['m','冷蔵庫が完成したよ！ 魚、チーズ、牛乳、それにハル商会の「魚介」は、これからは冷蔵庫へ運んでね。','The fridge is finished! From now on, Fish, Cheese, Milk and Hal’s “Seafood” go to the Fridge.'],['p','でも魚には「食べ物」の札もついてるよ？ 食料庫と冷蔵庫、どっちに運べばいいの？','But Fish also has a “Food” tag, right? Should it go to the Pantry or the Fridge?']],
+ goal:['冷やす物は冷蔵庫へ、ほかの食べ物は食料庫へ。ルールは4つまで。','Cold things go to the Fridge, other food to the Pantry. Still 4 rules max.'],
+ hints:[['2つのルールが同時に当てはまって、どちらが具体的か分からないと、ポコは止まってしまう。','If two rules match and Poko cannot tell which is more specific, he stops.'],['ポコは、より具体的な分類のルールを優先するよ。冷やす物の分類を「食べ物の一種」にすると、どちらが具体的か分かる。','Poko prefers the rule for the more specific group. If the cold group is “a kind of Food”, he can tell which one is more specific.'],['「要冷蔵」のような分類をつくって食べ物の下に置き、魚介もその下につなぐと、ルール1つで済むよ。','Make a group like “Chilled”, put it under Food, and link Seafood under it too. Then one rule is enough.']],
+ clear:['「食べ物の中でも、特に冷やす物」って分かれば迷わない！','“Food, and specifically the cold kind.” Now I know where to go!']},
+{t:['毒キノコ事件','The poison mushroom incident'],tab:'cls',unlock:['両立しない組み合わせ：同時に成り立つはずがない2つの分類','Can’t be both: two groups that can never be true at the same time'],
+ story:[['m','大変！ ハル商会がキノコを仕入れてきたんだけど、毒キノコがまざっているかもしれないの。','Oh no! Hal brought in mushrooms, and some of them might be poisonous.'],['p','商会の検査係が、毒のある物には「有毒」の札をつけてくれてるよ。','Their inspector puts a “Toxic” tag on anything poisonous.'],['m','毒のある物は検疫所へ。まちがって食料庫に入れたら、村のみんながお腹をこわしちゃう！','Toxic things go to Quarantine. If one ends up in the Pantry, the whole village gets sick!']],
+ goal:['毒のある物は検疫所へ、食べられる物は食料庫へ。','Toxic things to Quarantine, edible things to the Pantry.'],
+ hints:[['「有毒 → 検疫所」というルールを足しても、食べ物のルールとぶつかってポコが迷うかも。','Adding a “Toxic → Quarantine” rule may clash with the Food rule and confuse Poko.'],['「分類」タブに「両立しない組み合わせ」ができた。「食べ物」と「有毒」は、同時に成り立つはずがないよね？','The Groups tab now has “Can’t be both”. “Food” and “Toxic” cannot both be true, can they?'],['両立しない札が両方当てはまる品物を見つけると、ポコは「おかしい！」と気づいて、自動で検疫所に運ぶよ。','When an item matches both groups of a can’t-be-both pair, Poko notices something is wrong and sends it to Quarantine on his own.']],
+ clear:['「食べ物なのに有毒？ そんなはずない！」って気づけた。ボク、おかしなデータを見つけられるようになったよ！','“Food, but toxic? That can’t be right!” I can spot bad data now!']},
+{t:['消えたチーズ','The missing cheese'],det:1,
+ story:[['m','事件よ！ ゆうべ22時、東棟の食料庫からチーズがごっそり消えたの。アリバイがない人が犯人よ。','There has been a crime! Last night at 10 pm, all the cheese vanished from the Pantry in the East Wing. Whoever has no alibi is the culprit.'],['p','村のアリバイ判定機に証拠を入れたけど、判定機は書かれたとおりにしか読めないんだ。だから、本当はアリバイがある人まで疑われてる…！ ボクもだよ！','We fed the evidence to the village alibi checker, but it only reads things exactly as written. So even people with real alibis are suspects… including me!'],['m','「ことばのきまり」の候補が8つあるわ。正しいものだけを判定機に教えてあげて。まちがったきまりが混ざると、判定機はおかしな事実まで信じちゃうから気をつけてね。','There are 8 candidate “word rules”. Teach the checker only the correct ones. If a wrong rule slips in, it will start believing strange things too.']],
+ goal:['正しい「ことばのきまり」だけを選んで、容疑者を1人に絞ろう。','Choose only the correct word rules and narrow it down to one suspect.'],
+ hints:[['証拠ボードの「ポコはガロと一緒にいた」「ルゥはネムを目撃した」を、それぞれのきまりに当てはめて読んでみよう。どれならガロやネムのアリバイにつながる？','Read the evidence “Poko was with Garo” and “Ruu saw Nemu” through each rule. Which ones lead to an alibi for Garo or Nemu?'],['目撃したからといって、一緒にいたとは限らない。遠くから見ていたかもしれないよね。見られた側が見ていたとも限らない。','Seeing someone does not mean you were with them. You might have watched from far away. And the one being seen did not necessarily see back.'],['ルゥは、監視室が西棟とつながれば③に当てはまる。方法は2通りあるよ。きまりFとHは、具体的な場所や人に当てはめて読むと、おかしな文になるよ。','Ruu fits ③ once the Watch Room connects to the West Wing. There are two ways to do it. Rules F and H turn into strange sentences when you try them on real people and places.']],
+ clear:['犯人はジン！ 書かれていない事実を、言葉の性質から導き出せたね。','Jin did it! You worked out facts that were never written down, just from how words behave.']},
+{t:['ミドリ村との合併','Merging with Midori Village'],tab:'cls',unlock:['同じ意味：ちがう言葉どうしを「同じ意味」と結びつけられる','Same meaning: link different words that mean the same thing'],
+ story:[['m','となりのミドリ村と、ひとつの村になることになったよ！','We are merging with our neighbor, Midori Village!'],['p','ミドリ村の品物には「糧」「材」「冷し物」「毒」っていう札がついてる。ボクたちと言葉が違うよ…。','Their goods are tagged “Provisions”, “Supplies”, “Chillables” and “Venom”. They use different words from us…'],['m','ルールの枠はもう増やせない。でも、言葉の意味が同じだと分かれば…？','We cannot add any more rules. But if we know the words mean the same thing…?']],
+ goal:['ミドリ村の品物も、今のルールのまま全部正しく運ぼう。','Deliver Midori’s goods correctly too, using the rules you already have.'],
+ hints:[['「分類」タブに「同じ意味」ができた。「糧」は、こちらの言葉でいうと何だろう？','The Groups tab now has “Same meaning”. What is “Provisions” in our words?'],['「糧＝食べ物」「材＝資材」「毒＝有毒」のように結びつけると、ミドリ村の品物にも今のルールが効くよ。','Link “Provisions = Food”, “Supplies = Materials”, “Venom = Toxic”, and your current rules will work for Midori’s goods too.'],['「冷し物」と結べる分類がなければ、冷やす物をまとめる「要冷蔵」のような分類をつくって、ルールを整理しよう。','If there is nothing to link “Chillables” to, make a group like “Chilled” that gathers all the cold things, and tidy up your rules.']],
+ clear:['言葉のちがう2つの村の倉庫が、ひとつのルールで動き出した！','Two villages with different words, now running on one set of rules!']},
+{t:['ポコに仕事を教える','Teaching Poko jobs'],act:1,tab:'rule',unlock:['アクション：仕事ごとに「どの分類にできるか」「どんな状態のときにできるか」「やったら状態がどう変わるか」を決められる','Actions: for each job, choose which group it applies to, which state it is allowed in, and how the state changes'],
+ story:[['m','村がひとつになって、注文がどんどん届くようになったよ！ 「市場へ出荷して」「道具を直して」って。','Now that we are one village, orders keep pouring in! “Ship this to market”, “Repair that tool”.'],['p','でも、何にどの仕事をしていいのか、ボク分からないよ。りんごを修理しちゃうかも…。','But I do not know which jobs I am allowed to do to what. I might try to repair an apple…'],['m','仕事ごとに「どの分類にできるか」「どんな状態のときにできるか」「やったら状態がどう変わるか」を教えてあげて。鍛冶屋の親方の道具には「道具」、ミドリ村の道具には「具」の札がついているよ。','For each job, teach him which group it applies to, which state it is allowed in, and how the state changes afterwards. The master smith’s tools are tagged “Tool”, and Midori’s are tagged “Implement”.'],['p','注文の中には、やっちゃいけないものもまざってるみたい。そういうのは、ちゃんと断らなきゃ。','Some orders should not be done at all. I need to decline those properly.']],
+ goal:['今日の注文をすべて正しくさばこう。やってはいけない注文は断ること。','Handle all of today’s orders correctly. Decline the ones that should not be done.'],
+ hints:[['「アクション」タブで「出荷する」の対象を食べ物の分類にしよう。道具は売り物じゃないよ。','In the Actions tab, set Ship’s target to your food group. Tools are not for sale.'],['同じりんごは2回出荷できない。出荷したら状態が「出荷済み」になるようにして、出荷できるのは「在庫」のときだけにしよう。','The same apple cannot be shipped twice. Make shipping set the state to “Shipped”, and only allow it when the state is “In stock”.'],['「修理する」は道具が「壊れている」ときだけ。直したら「使える」に。ミドリ村の「具」は、こちらの言葉でいうと何だろう？','Repair only when a tool is “Broken”, and set it to “Working” afterwards. What is Midori’s “Implement” in our words?']],
+ clear:['ボク、品物が何なのかだけじゃなく、それに何をしていいのかも分かるようになった！','Now I know not just what things are, but what I am allowed to do with them!']}];
+
+const REL=[{id:'with',n:['一緒にいた','was with']},{id:'saw',n:['目撃した','saw']},{id:'seen',n:['目撃された','was seen by']},{id:'at',n:['いた','was in']},{id:'in',n:['の中にある','is inside']}];
+const SUS=[{n:'ポコ',c:'#ff6a3d'},{n:'ガロ',c:'#5d86ff'},{n:'ネム',c:'#b07cff'},{n:'ルゥ',c:'#2fbf8f'},{n:'ジン',c:'#8a8f98'}];
+const ENT={'ポコ':'Poko','ガロ':'Garo','ネム':'Nemu','ルゥ':'Ruu','ジン':'Jin','監視室':'the Watch Room','2階':'the 2nd Floor','西棟':'the West Wing','廊下':'the Hallway','東棟':'the East Wing','食料庫':'the Pantry'};
+const en=x=>J()?x:(ENT[x]||x);
+const BASE=[['ポコ','with','ガロ'],['ルゥ','saw','ネム'],['ルゥ','at','監視室'],['監視室','in','2階'],['2階','in','西棟'],['ジン','at','廊下'],['廊下','in','東棟'],['食料庫','in','東棟']];
+const sent=([s,p,o])=>{if(J())return({with:`${s}は${o}と一緒にいた`,saw:`${s}は${o}を目撃した`,seen:`${s}は${o}に目撃された`,at:`${s}は${o}にいた`,in:`${s}は${o}の中にある`})[p];const a=en(s),b=en(o);return cap(({with:`${a} was with ${b}`,saw:`${a} saw ${b}`,seen:`${a} was seen by ${b}`,at:`${a} was in ${b}`,in:`${a} is inside ${b}`})[p])};
+
+const SLOTS=4;
+const newState=()=>({v:1,ch:0,classes:[],im:{},rules:[],disj:[],eq:[],seen:{},seq:1,tab:'rule',last:null,hint:{},story:{},acts:newActs(),dq:{}});
+let S=newState(),busy=false;
+const KEY='poko-sort-v1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');return d&&d.v===1?d:null}catch(e){return null}};
+
+const feat=k=>({cls:1,disj:4,eq:6})[k]<=S.ch;
+const dests=()=>['food','mat',...(S.ch>=3?['cold']:[]),...(S.ch>=4?['quar']:[])];
+const truth=it=>it.toxic?'quar':(it.cold&&S.ch>=3?'cold':it.b);
+const cls=id=>S.classes.find(c=>c.id===id);
+const cname=id=>{const c=cls(id);if(!c)return tx('（消した分類）','(deleted group)');return SUPC[c.id]?L(SUPC[c.id][0]):c.name};
+const corg=c=>SUPC[c.id]?L(SUPC[c.id][1]):'';
+const items=()=>ITEMS.filter(i=>i.ch<=S.ch);
+const visible=()=>items().filter(i=>!i.h||i.ch<S.ch||S.seen[i.id]);
+const asserted=it=>[...it.g,...(S.im[it.id]||[])].filter(id=>cls(id));
+const ensureSup=()=>{for(const it of items())for(const g of it.g)if(!cls(g))S.classes.push({id:g,name:SUPC[g][0][0],parents:[],o:'sup'})};
+const chN=n=>J()?`第${n}章`:`Chapter ${n}`;
+
+function clos(starts){
+  const m=new Map(),q=[];
+  for(const s of starts)if(!m.has(s)){m.set(s,[{id:s,v:''}]);q.push(s)}
+  while(q.length){
+    const id=q.shift(),p=m.get(id),c=cls(id);if(!c)continue;
+    const nb=[...c.parents.map(x=>[x,'sub']),...S.eq.filter(e=>e.includes(id)).map(e=>[e[0]===id?e[1]:e[0],'eq'])];
+    for(const [n,v] of nb)if(!m.has(n)&&cls(n)){m.set(n,[...p,{id:n,v}]);q.push(n)}
+  }
+  return m;
+}
+function route(it){
+  const cl=clos(asserted(it));
+  if(feat('disj'))for(const [a,b] of S.disj)if(cl.has(a)&&cl.has(b))return{w:'contra',d:'quar',a,b,pa:cl.get(a),pb:cl.get(b)};
+  const ir=S.rules.find(r=>r.s==='i:'+it.id);
+  if(ir)return{w:'item',d:ir.d};
+  const M=S.rules.filter(r=>r.s[0]==='c'&&cl.has(r.s.slice(2))).map(r=>({c:r.s.slice(2),d:r.d}));
+  if(!M.length)return{w:'none',d:null,t:[...cl.keys()]};
+  const R=new Map(M.map(x=>[x.c,new Set(clos([x.c]).keys())]));
+  const cand=M.filter(x=>!M.some(y=>y.c!==x.c&&R.get(y.c).has(x.c)&&!R.get(x.c).has(y.c)));
+  const ds=[...new Set(cand.map(x=>x.d))];
+  if(ds.length>1)return{w:'clash',d:null,cs:cand};
+  return{w:'class',d:ds[0],c:cand[0].c,p:cl.get(cand[0].c),o:M.filter(x=>!cand.includes(x)).map(x=>x.c)};
+}
+const dn=d=>DEST[d]?L(DEST[d][0]):'?';
+const pathH=p=>p.map((x,i)=>(i?`<span class="op">${x.v==='eq'?'＝':'→'}</span>`:'')+`<span class="chip">${esc(cname(x.id))}</span>`).join('');
+const rl=(a,b)=>q1(`${a} → ${b}`);
+function why(it,r){
+  const c=id=>esc(cname(id));
+  if(r.w==='item')return tx(`品物のルール${rl(esc(nm(it)),dn(r.d))}`,`Item rule ${rl(esc(nm(it)),dn(r.d))}`);
+  if(r.w==='class')return `${tx('札をたどる：','Following tags: ')}${pathH(r.p)} <span>${tx('ルール','Rule ')}${rl(c(r.c),dn(r.d))}</span>${r.o.length?`<small>${tx(`${r.o.map(x=>q1(c(x))).join('')}のルールより具体的なので、こちらを優先`,`More specific than the rule for ${r.o.map(x=>q1(c(x))).join(', ')}, so it wins`)}</small>`:''}`;
+  if(r.w==='clash')return tx(`${r.cs.map(x=>rl(c(x.c),dn(x.d))).join('と')}が両方当てはまって、どちらが具体的か分からない`,`${r.cs.map(x=>rl(c(x.c),dn(x.d))).join(' and ')} both match, and it is unclear which is more specific`);
+  if(r.w==='none')return r.t.length?tx(`札（${r.t.map(c).join('、')}）に当てはまるルールがない`,`No rule matches its tags (${r.t.map(c).join(', ')})`):tx('札もルールもなくて、運び先が分からない','No tags and no rule, so there is nowhere to send it');
+  return tx(`${q1(c(r.a))}と${q1(c(r.b))}は両立しないはずなのに、両方に当てはまる`,`${q1(c(r.a))} and ${q1(c(r.b))} can’t both be true, yet it matches both`)+` <small>${pathH(r.pa)}　/　${pathH(r.pb)}</small>`;
+}
+
+/* ---------- modal & toast ---------- */
+const modal=h=>{$('#mbox').innerHTML=h;$('#modal').classList.add('on');$('#mbox').scrollTop=0;const f=$('#mbox').querySelector('button,input,select');f&&f.focus({preventScroll:true})};
+const close=()=>{$('#modal').classList.remove('on')};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)};
+const bot=c=>`<svg viewBox="0 0 40 40" class="av" aria-hidden="true"><line x1="20" y1="2" x2="20" y2="9" stroke="#262a30" stroke-width="2"/><circle cx="20" cy="3" r="2.6" fill="#ffd60a"/><rect x="3" y="9" width="34" height="27" rx="10" fill="${c}"/><rect x="8" y="14" width="24" height="16" rx="6" fill="#1f2a30"/><circle cx="15" cy="22" r="2.6" fill="#8fffd0"/><circle cx="25" cy="22" r="2.6" fill="#8fffd0"/></svg>`;
+const mina=`<svg viewBox="0 0 40 40" class="av" aria-hidden="true"><circle cx="20" cy="23" r="14" fill="#ffd9b8"/><path d="M5 22 Q6 6 20 6 Q34 6 35 22 Q31 12 20 13 Q9 12 5 22Z" fill="#5a3b2e"/><circle cx="15" cy="24" r="1.8" fill="#2a2a2a"/><circle cx="25" cy="24" r="1.8" fill="#2a2a2a"/><path d="M16 30 Q20 33 24 30" stroke="#c0584a" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M27 8 l6 -4 l1 6z" fill="#ff6a3d"/></svg>`;
+const said=(w,t)=>`<div class="line">${w==='p'?bot('#ff6a3d'):mina}<p>${t}</p></div>`;
+const btn=(a,label,p)=>`<button class="btn${p?' p':''}" data-a="${a}">${label}</button>`;
+
+function story(){
+  const c=CH[S.ch];
+  modal(`<h3>${chN(S.ch+1)}${J()?'　':': '}${L(c.t)}</h3>${c.story.map(x=>said(x[0],J()?x[1]:x[2])).join('')}${c.unlock?`<div class="unl">${tx('新しくできること ― ','New: ')}${L(c.unlock)}</div>`:''}<p><b>${tx('目標：','Goal: ')}</b>${L(c.goal)}</p><div class="mact">${btn('close',tx('はじめる','Start'),1)}</div>`);
+  S.story[S.ch]=1;save();
+}
+function hint(){
+  const c=CH[S.ch],n=Math.min((S.hint[S.ch]||0)+1,c.hints.length);S.hint[S.ch]=n;save();
+  modal(`<h3>${tx('ヒント','Hints')}</h3>${c.hints.slice(0,n).map(h=>said('p',L(h))).join('')}<div class="mact">${n<c.hints.length?btn('hint',tx('もうひとつ','One more')):''}${btn('close',tx('閉じる','Close'),1)}</div>`);
+}
+
+/* ---------- scene ---------- */
+function mood(m){
+  const e={ok:'M34 48 Q42 54 50 48',q:'M35 49 L49 49',alarm:'M34 51 Q42 44 50 51','':'M34 48 Q42 53 50 48'}[m];
+  $('#mouth').setAttribute('d',e);
+  $('#robot').classList.toggle('alarm',m==='alarm');
+  const col=m==='alarm'?'#ffd0cc':'#8fffd0';$('#eL').setAttribute('fill',col);$('#eR').setAttribute('fill',col);
+}
+function houses(){
+  const act=CH[S.ch]?.act,P=act?ACTP:DEST,ks=act?Object.keys(ACTP):dests();
+  $('#houses').innerHTML=ks.map(d=>`<div class="house" data-d="${d}" style="--rc:${P[d][1]}"><div class="roof"></div><div class="wall"><span>${L(P[d][0])}<b class="cnt">0</b></span></div></div>`).join('');
+}
+const st0=()=>Object.fromEntries(ITEMS.map(i=>[i.id,i.st||'在庫']));
+function decide(q,stt){
+  const it=IT[q.id],a=S.acts[q.v],cl=clos(asserted(it)),cur=stt[it.id];
+  if(!a.t||!cls(a.t))return{w:'noact'};
+  for(const [x,y] of S.disj)if(cl.has(x)&&cl.has(y))return{w:'contra',a:x,b:y};
+  if(!cl.has(a.t))return{w:'type',t:a.t};
+  if(a.need&&cur!==a.need)return{w:'state',cur,need:a.need};
+  return{w:'do',p:cl.get(a.t),from:cur,to:a.eff||cur};
+}
+const goal=q=>q.v==='ship'?'出荷済み':'使える';
+function whyAct(q,d){
+  const it=IT[q.id],c=id=>esc(cname(id));
+  if(d.w==='noact')return tx(`${q1(vb(q.v))}の対象の分類が、まだ決まっていない`,`No target group has been set for ${q1(vb(q.v))} yet`);
+  if(d.w==='contra')return tx(`${q1(c(d.a))}と${q1(c(d.b))}の両方に当てはまる。おかしいので実行しない`,`It matches both ${q1(c(d.a))} and ${q1(c(d.b))}. Something is wrong, so it is not done`);
+  if(d.w==='type')return tx(`${esc(nm(it))}は${q1(c(d.t))}ではないので、${vstem(q.v)}できない`,`${esc(nm(it))} is not ${q1(c(d.t))}, so it cannot be ${VERB[q.v][0][3]}`);
+  if(d.w==='state')return tx(`状態が${q1(d.cur)}なので、条件「${d.need}のとき」に合わない`,`Its state is ${q1(stN(d.cur))}, which does not meet “only when ${stN(d.need)}”`);
+  return `${tx('札をたどる：','Following tags: ')}${pathH(d.p)} <span>${tx('状態','State ')}${q1(stN(d.from))} → ${q1(stN(d.to))}</span>`;
+}
+async function scrollScene(){const sr=$('#scene').getBoundingClientRect();if(sr.top<0||sr.bottom>innerHeight){$('#scene').scrollIntoView({behavior:'smooth',block:'start'});await sleep(350)}}
+const clearModal=()=>modal(`<h3>${tx(`第${S.ch+1}章 クリア！`,`Chapter ${S.ch+1} cleared!`)}</h3>${said('p',L(CH[S.ch].clear))}<div class="mact">${btn('next',tx('次へ','Next'),1)}</div>`);
+async function runOrders(){
+  busy=true;renderCtl();$('#scene').classList.add('run');houses();await scrollScene();
+  const stt=st0(),res=[];
+  for(const q of REQ){
+    const it=IT[q.id],d=decide(q,stt),first=q.h&&!S.seen['q'+q.i];
+    if(d.w==='do')stt[it.id]=d.to;
+    const ok=q.x==='no'?d.w!=='do':(d.w==='do'&&d.to===goal(q));
+    S.seen['q'+q.i]=1;S.seen[it.id]=1;res.push({q:q.i,d,ok,first});
+    await anim(it.e,first,`${reqT(q)}${tx('：',': ')}`+(d.w==='do'?tx('やります！','On it!'):d.w==='contra'?tx('おかしい！ 断る','Something is wrong! Declined'):tx('できません','Can’t do that')),d.w==='do'?q.v:'no',d.w==='do'?'ok':d.w==='contra'?'alarm':'q');
+  }
+  $('#scene').classList.remove('run');mood('');
+  S.last={ch:S.ch,res};S.tab='log';busy=false;save();render();
+  const ng=res.filter(x=>!x.ok);
+  if(!ng.length){$('#bubble').textContent=tx('全部さばけた！','All handled!');clearModal()}
+  else{$('#bubble').textContent=tx(`${ng.length}件まちがえた…`,`${ng.length} wrong…`);modal(`<h3>${tx('おしい！','So close!')}</h3>${said('p',tx(`${res.length}件中 ${res.length-ng.length}件は正しくさばけたよ。「結果」タブで、まちがえた理由を見てみよう。`,`${res.length-ng.length} of ${res.length} orders were handled correctly. Check the Results tab to see what went wrong.`))}<div class="mact">${btn('hint',tx('ヒント','Hint'))}${btn('close',tx('結果を見る','See results'),1)}</div>`)}
+}
+async function anim(e,first,txt,target,md){
+  const sc=$('#scene'),W=sc.clientWidth,H=sc.clientHeight,fast=$('#fast').checked,t=fast?30:430,mv=$('#mover');
+  const y=H*.40-34,rx=W*.56-30;
+  mv.style.transition='none';mv.textContent=e;mv.style.opacity=1;mv.style.transform=`translate(-50px,${y}px)`;void mv.offsetWidth;
+  mv.style.transition=`transform ${t}ms linear`;mv.style.transform=`translate(${rx}px,${y}px)`;
+  mood('');$('#bubble').textContent=first?tx('見たことない品物だ！','Never seen this one!'):'…';
+  await sleep(t);
+  mood(md);$('#bubble').textContent=txt;
+  await sleep(fast?15:t*.9);
+  if(target){
+    const h=document.querySelector(`.house[data-d="${target}"]`),hb=h.getBoundingClientRect(),sb=sc.getBoundingClientRect();
+    mv.style.transition=`transform ${t}ms ease-in`;mv.style.transform=`translate(${hb.left-sb.left+hb.width/2-18}px,${hb.top-sb.top+6}px) scale(.6)`;
+    await sleep(t);
+    h.classList.remove('bump');void h.offsetWidth;h.classList.add('bump');const c=h.querySelector('.cnt');c.textContent=+c.textContent+1;
+  }else{mv.classList.add('shake');await sleep(fast?60:Math.max(t,300));mv.classList.remove('shake')}
+  mv.style.opacity=0;
+}
+async function run(){
+  if(busy)return;
+  if(CH[S.ch].act)return runOrders();
+  if(S.rules.length>SLOTS)return toast(tx('ルールが多すぎて、ポコが覚えきれない！ 4つまでに減らしてね','Too many rules for Poko to remember! Cut them down to 4.'));
+  busy=true;renderCtl();$('#scene').classList.add('run');houses();await scrollScene();
+  const list=[...items().filter(i=>!i.h||i.ch<S.ch),...items().filter(i=>i.h&&i.ch===S.ch)];
+  const res=[];
+  for(const it of list){
+    const r=route(it),t=truth(it),first=it.h&&!S.seen[it.id];
+    S.seen[it.id]=1;res.push({id:it.id,r,t,ok:r.d===t,first});
+    await anim(it.e,first,`${nm(it)}${tx('：',': ')}`+(r.w==='contra'?tx('おかしい！ 検疫所へ','Something is wrong! To Quarantine'):r.d?tx(dn(r.d)+'へ','To '+dn(r.d)):r.w==='clash'?tx('どっち…？','Which one…?'):tx('わからない…','No idea…')),r.d,r.w==='contra'?'alarm':r.d?'ok':'q');
+  }
+  $('#scene').classList.remove('run');mood('');
+  S.last={ch:S.ch,res};S.tab='log';busy=false;save();render();
+  const ng=res.filter(x=>!x.ok),poison=res.some(x=>x.r.d==='food'&&IT[x.id].toxic);
+  if(!ng.length){$('#bubble').textContent=tx('全部できた！','All done!');clearModal()}
+  else{
+    $('#bubble').textContent=tx(`${ng.length}個まちがえた…`,`${ng.length} wrong…`);
+    modal(`<h3>${poison?tx('村のみんながお腹をこわした！','The villagers got sick!'):tx('おしい！','So close!')}</h3>${said('p',poison?tx('毒のある物を食料庫に運んじゃった…。「結果」タブで、どうしてそうなったか見てみよう。','I carried something toxic to the Pantry… Check the Results tab to see why.'):tx(`${res.length}個中 ${res.length-ng.length}個は正しく運べたよ。「結果」タブで、まちがえた理由を見てみよう。`,`${res.length-ng.length} of ${res.length} items were delivered correctly. Check the Results tab to see what went wrong.`))}<div class="mact">${btn('hint',tx('ヒント','Hint'))}${btn('close',tx('結果を見る','See results'),1)}</div>`);
+  }
+}
+function next(){
+  S.ch++;S.last=null;
+  if(S.ch<CH.length){ensureSup();S.tab=CH[S.ch].tab||'cls'}
+  save();render();
+  if(S.ch<CH.length)story();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- panels ---------- */
+const delB=(a,i)=>`<button class="mini x" data-a="${a}" data-i="${i}">${tx('消す','Delete')}</button>`;
+function pRule(){
+  const n=S.rules.length;
+  const subj=s=>s[0]==='c'?`<span class="chip">${esc(cname(s.slice(2)))}</span>`:`${IT[s.slice(2)].e} ${esc(nm(IT[s.slice(2)]))}`;
+  const opts=[...(feat('cls')&&S.classes.length?[`<optgroup label="${tx('分類','Groups')}">${S.classes.map(c=>`<option value="c:${esc(c.id)}">${esc(cname(c.id))}</option>`).join('')}</optgroup>`]:[]),`<optgroup label="${tx('品物','Items')}">${visible().map(i=>`<option value="i:${i.id}">${i.e} ${esc(nm(i))}</option>`).join('')}</optgroup>`].join('');
+  return `<h3>${tx('ポコが覚えているルール','Rules Poko remembers')}（${n} / ${SLOTS}）</h3><p class="note">${tx('上から順ではなく、当てはまるルールのうち、いちばん具体的なものが使われるよ。','Rules are not checked top to bottom. Of the rules that match, the most specific one is used.')}</p>
+  ${n?S.rules.map((r,i)=>`<div class="rule">${subj(r.s)}<span class="op">→</span><span class="dst" style="--rc:${DEST[r.d][1]}">${dn(r.d)}</span><span class="sp"></span>${delB('delRule',i)}</div>`).join(''):`<p class="note">${tx('まだルールがないよ。','No rules yet.')}</p>`}
+  ${n>SLOTS?`<p class="note" style="color:var(--ng)">${tx(`ルールが${n-SLOTS}個多い！ 消して4つ以内にしよう。`,`${n-SLOTS} rule(s) too many! Delete some to get down to 4.`)}</p>`:''}
+  <h3>${tx('ルールを追加','Add a rule')}</h3>
+  <div class="addrow"><select id="rS" aria-label="${tx('対象','Target')}">${opts}</select><select id="rD" aria-label="${tx('行き先','Destination')}">${dests().map(d=>`<option value="${d}">${dn(d)}</option>`).join('')}</select>${btn('addRule',tx('追加','Add'),1)}</div>
+  <p class="note">${tx('同じ対象のルールを追加すると、行き先が上書きされるよ。','Adding a rule for the same target replaces its destination.')}</p>`;
+}
+function pZukan(){
+  const c=feat('cls'),act=CH[S.ch].act;
+  return `<p class="note">${c?tx('品物をタップすると、分類の札をつけたり外したりできるよ。点線の札は仕入れ先がつけたもので、外せない。','Tap an item to add or remove group tags. Dashed tags were added by the supplier and cannot be removed.'):tx('第2章から、品物に分類の札をつけられるようになるよ。','From chapter 2, you can put group tags on items.')}</p><div class="grid">${visible().map(it=>{
+    const r=route(it);
+    const tags=[...it.g.filter(g=>cls(g)).map(g=>`<span class="chip lock">${esc(cname(g))}</span>`),...(S.im[it.id]||[]).filter(x=>cls(x)).map(g=>`<span class="chip">${esc(cname(g))}</span>`)].join('');
+    const from=it.g.length?L(SUPC[it.g[0]][1]):tx('村の品','Village goods');
+    const pred=r.w==='contra'?tx('検疫所（おかしい！）','Quarantine (something is wrong!)'):r.d?dn(r.d):r.w==='clash'?tx('迷って止まる','stuck, unsure'):tx('運べない','cannot deliver');
+    const d=L(it.d);
+    return `<div class="it" ${c?`role="button" tabindex="0" data-a="tagItem" data-id="${it.id}"`:'aria-disabled="true"'}><span class="em">${it.e}</span><span class="nm">${esc(nm(it))}${it.h&&it.ch===S.ch?'<span class="new">NEW</span>':''}</span><span class="from">${esc(from)}${d?tx('・',' · ')+esc(d):''}</span><span class="tags">${tags||`<span class="from">${tx('札なし','No tags')}</span>`}</span>${act?`<span class="pred">${tx('状態：','State: ')}${stN(it.st||'在庫')}</span>`:`<span class="pred ${r.d?'':'q'}">${tx('いまのルールだと → ','With current rules → ')}${pred}</span>`}</div>`}).join('')}</div>`;
+}
+function tree(){
+  const out=[],kids=id=>S.classes.filter(c=>c.parents.includes(id));
+  const walk=(c,d,seen)=>{out.push([c,d]);if(seen.has(c.id))return;const s=new Set(seen).add(c.id);kids(c.id).forEach(k=>walk(k,d+1,s))};
+  S.classes.filter(c=>!c.parents.some(p=>cls(p))).forEach(c=>walk(c,0,new Set()));
+  return out.map(([c,d])=>`<div class="node" style="--d:${d}">${d?'<span class="br">└</span>':''}<span class="chip">${esc(cname(c.id))}</span><span class="org">${c.o?esc(tx(corg(c)+'の言葉',`${corg(c)}’s word`)):''}${c.parents.length>1?tx('　親：',' · parents: ')+c.parents.map(p=>esc(cname(p))).join(tx('・',', ')):''}</span><span class="sp"></span><button class="mini" data-a="par" data-id="${esc(c.id)}">${tx('親を決める','Kind of…')}</button>${c.o?'':`<button class="mini" data-a="ren" data-id="${esc(c.id)}">${tx('名前','Rename')}</button><button class="mini x" data-a="delCls" data-id="${esc(c.id)}">${tx('消す','Delete')}</button>`}</div>`).join('');
+}
+const sel=(id,lab)=>`<select id="${id}" aria-label="${lab}">${S.classes.map(c=>`<option value="${esc(c.id)}">${esc(cname(c.id))}</option>`).join('')}</select>`;
+function pCls(){
+  if(!feat('cls'))return `<p class="note">${tx('第2章で使えるようになるよ。','Unlocks in chapter 2.')}</p>`;
+  let h=`<h3>${tx('分類の木','Group tree')}</h3><p class="note">${tx('右下にある分類は、上の分類の一種。たとえば「果物」を「食べ物」の下に置くと、果物の札がついた品物は食べ物としても扱われる。','A group placed under another is a kind of it. Put “Fruit” under “Food”, for example, and items tagged Fruit are treated as Food too.')}</p>
+  <div class="addrow"><input type="text" id="newCls" maxlength="16" placeholder="${tx('新しい分類の名前（例：食べ物）','New group name (e.g. Food)')}">${btn('addCls',tx('つくる','Create'),1)}</div>
+  ${S.classes.length?tree():`<p class="note">${tx('まだ分類がないよ。','No groups yet.')}</p>`}`;
+  if(feat('disj'))h+=`<h3>${tx('両立しない組み合わせ','Can’t be both')}</h3><p class="note">${tx('同時に成り立つはずがない2つの分類。品物が両方に当てはまると、ポコは「おかしい！」と気づいて検疫所へ運ぶ。','Two groups that can never both be true. If an item matches both, Poko notices something is wrong and sends it to Quarantine.')}</p>
+  ${S.disj.map((p,i)=>`<div class="pair"><span class="chip">${esc(cname(p[0]))}</span><span class="op">${tx('と','and')}</span><span class="chip">${esc(cname(p[1]))}</span><span class="op">${tx('は両立しない','can’t both be true')}</span><span class="sp"></span>${delB('delDisj',i)}</div>`).join('')}
+  <div class="addrow">${sel('dA',tx('分類A','Group A'))}${sel('dB',tx('分類B','Group B'))}${btn('addDisj',tx('追加','Add'),1)}</div>`;
+  if(feat('eq'))h+=`<h3>${tx('同じ意味','Same meaning')}</h3><p class="note">${tx('言葉はちがっても、意味が同じ分類どうしを結ぶ。結ばれた分類は、ひとつの分類として扱われる。','Link groups that mean the same thing even though the words differ. Linked groups are treated as one.')}</p>
+  ${S.eq.map((p,i)=>`<div class="pair"><span class="chip">${esc(cname(p[0]))}</span><span class="op">＝</span><span class="chip">${esc(cname(p[1]))}</span><span class="sp"></span>${delB('delEq',i)}</div>`).join('')}
+  <div class="addrow">${sel('eA',tx('分類A','Group A'))}${sel('eB',tx('分類B','Group B'))}${btn('addEq',tx('結ぶ','Link'),1)}</div>`;
+  return h;
+}
+function pAct(){
+  const stt=st0();
+  return `<h3>${tx('ポコに教える仕事','Jobs to teach Poko')}</h3><p class="note">${tx('仕事ごとに、どの分類にできるか、どんな状態のときにできるか、やったら状態がどう変わるかを決めよう。親の分類を選べば、その下の分類にもまとめて効くよ。','For each job, choose which group it applies to, which state it is allowed in, and how the state changes. Choosing a parent group covers every group under it.')}</p>
+  ${Object.keys(VERB).map(v=>{const a=S.acts[v];return `<div class="act"><div class="an">${q1(vb(v))}</div>
+  <label class="fl"><span>${tx('対象にできる分類','Can be done to')}</span><select data-act="${v}" data-k="t"><option value="">${tx('（まだ決めない）','(not yet)')}</option>${S.classes.map(c=>`<option value="${esc(c.id)}" ${a.t===c.id?'selected':''}>${esc(cname(c.id))}</option>`).join('')}</select></label>
+  <label class="fl"><span>${tx('実行できるのは、状態が','Allowed when the state is')}</span><select data-act="${v}" data-k="need"><option value="">${tx('いつでも','any time')}</option>${STATES.map(x=>`<option value="${x}" ${a.need===x?'selected':''}>${stN(x)}</option>`).join('')}</select></label>
+  <label class="fl"><span>${tx('実行すると、状態を','Afterwards, set the state to')}</span><select data-act="${v}" data-k="eff"><option value="">${tx('変えない','leave unchanged')}</option>${STATES.map(x=>`<option value="${x}" ${a.eff===x?'selected':''}>${tx(`「${x}」にする`,q1(stN(x)))}</option>`).join('')}</select></label>
+  <p class="prev">${a.t&&cls(a.t)?(J()?`「${esc(cname(a.t))}」を${vstem(v)}できる。${a.need?`ただし状態が「${a.need}」のときだけ。`:''}${a.eff?`やると状態は「${a.eff}」になる。`:'やっても状態は変わらない。'}`:`Can ${vstem(v)} ${q1(esc(cname(a.t)))}.${a.need?` Only when the state is ${q1(stN(a.need))}.`:''}${a.eff?` Afterwards the state becomes ${q1(stN(a.eff))}.`:' The state stays the same.'}`):tx('まだ何にもできない。','Cannot do anything yet.')}</p></div>`}).join('')}
+  <h3>${tx('今日の注文票','Today’s orders')}</h3><p class="note">${tx('ほかにも、まだ見ていない注文が届くかも。上から順にさばくよ。','More orders you have not seen may arrive. They are handled from top to bottom.')}</p>
+  ${REQ.filter(q=>!q.h||S.seen['q'+q.i]).map(q=>`<div class="pair"><span style="font-size:24px">${IT[q.id].e}</span><b>${esc(reqT(q))}</b><span class="sp"></span><span class="note" style="margin:0">${tx('いま：','now: ')}${stN(stt[q.id])}</span></div>`).join('')}`;
+}
+function pLog(){
+  if(!S.last||S.last.ch!==S.ch)return `<p class="note">${tx('まだ試していないよ。上のボタンを押してみよう。','Nothing tried yet. Press the button above.')}</p>`;
+  const Lr=S.last.res,ok=Lr.filter(x=>x.ok).length,srt=[...Lr.filter(x=>!x.ok),...Lr.filter(x=>x.ok)],nb=`<span class="new">${tx('初登場','New')}</span>`;
+  const sum=`<p class="sum">${tx(`${Lr.length}${CH[S.ch].act?'件':'個'}中 ${ok}${CH[S.ch].act?'件':'個'} 正解`,`${ok} of ${Lr.length} correct`)}</p>`;
+  if(CH[S.ch].act)return `${sum}<p class="note">${tx('まちがえた注文を上に並べているよ。','Mistakes are listed first.')}</p>${srt.map(x=>{const q=REQ[x.q],it=IT[q.id],did=x.d.w==='do'?tx(`${vstem(q.v)}した（→${x.d.to}）`,`${vpast(q.v)} (→ ${stN(x.d.to)})`):tx('断った','Declined'),want=q.x==='no'?tx('断る','decline'):tx(`${vstem(q.v)}して「${goal(q)}」にする`,`${vstem(q.v)} and set to ${q1(stN(goal(q)))}`);
+    return `<div class="lg"><div class="em">${it.e}</div><div><div class="t">${esc(reqT(q))}${x.first?nb:''}　${x.ok?`<span class="okk">○ ${did}</span>`:`<span class="ngg">× ${did}${tx(`（正しくは${want}）`,` (correct: ${want})`)}</span>`}</div><div class="w">${whyAct(q,x.d)}</div></div></div>`}).join('')}`;
+  return `${sum}<p class="note">${tx('まちがえた品物を上に並べているよ。運んだ理由をたどって、どこを直せばいいか考えよう。','Mistakes are listed first. Follow Poko’s reasoning to see what to fix.')}</p>${srt.map(x=>{const it=IT[x.id];return `<div class="lg"><div class="em">${it.e}</div><div><div class="t">${esc(nm(it))}${x.first?nb:''}　${x.ok?`<span class="okk">○ ${dn(x.t)}</span>`:`<span class="ngg">× ${x.r.d?tx(dn(x.r.d)+'に運んだ','sent to '+dn(x.r.d)):tx('運べなかった','not delivered')}${tx(`（正しくは${dn(x.t)}）`,` (correct: ${dn(x.t)})`)}</span>`}</div><div class="w">${why(it,x.r)}</div></div></div>`}).join('')}`;
+}
+
+/* ---------- detective ---------- */
+const DQ=[
+  {id:'with_sym',k:'sym',p:'with',ok:1,q:[['AがBと一緒にいた','BもAと一緒にいた'],['A was with B','B was with A']],t:'ex:prop_with a owl:SymmetricProperty .'},
+  {id:'saw_with',k:'sub',p:'saw',p2:'with',ok:0,q:[['AがBを目撃した','AはBと一緒にいた'],['A saw B','A was with B']],t:'ex:prop_saw rdfs:subPropertyOf ex:prop_with .'},
+  {id:'in_trans',k:'trans',p:'in',ok:1,q:[['AがBの中にあり、BがCの中にある','AはCの中にある'],['A is inside B, and B is inside C','A is inside C']],t:'ex:prop_in a owl:TransitiveProperty .'},
+  {id:'saw_sym',k:'sym',p:'saw',ok:0,q:[['AがBを目撃した','BもAを目撃した'],['A saw B','B saw A']],t:'ex:prop_saw a owl:SymmetricProperty .'},
+  {id:'at_chain',k:'chain',p:'at',p2:'in',ok:1,q:[['AがBにいて、BがCの中にある','AはCにいた'],['A was in B, and B is inside C','A was in C']],t:'ex:prop_at owl:propertyChainAxiom ( ex:prop_at ex:prop_in ) .'},
+  {id:'in_sym',k:'sym',p:'in',ok:0,q:[['AがBの中にある','BもAの中にある'],['A is inside B','B is inside A']],t:'ex:prop_in a owl:SymmetricProperty .'},
+  {id:'saw_inv',k:'inv',p:'saw',p2:'seen',ok:1,q:[['AがBを目撃した','BはAに目撃された'],['A saw B','B was seen by A']],t:'ex:prop_saw owl:inverseOf ex:prop_seen .'},
+  {id:'at_sym',k:'sym',p:'at',ok:0,q:[['AがBにいた','BもAにいた'],['A was in B','B was in A']],t:'ex:prop_at a owl:SymmetricProperty .'}];
+const LET='ABCDEFGH';
+const dqName=id=>tx('きまり','Rule ')+LET[DQ.findIndex(r=>r.id===id)];
+function infer(){
+  const on=DQ.filter(r=>(S.dq||{})[r.id]==='yes'),k=f=>f.join('|'),m=new Map(BASE.map(f=>[k(f),{f,d:0,by:''}]));
+  let ch=true,g=0;
+  while(ch&&g++<30){
+    ch=false;const all=[...m.values()].map(x=>x.f);
+    const add=(f,by)=>{if(f[0]===f[2])return;const kk=k(f);if(!m.has(kk)){m.set(kk,{f,d:1,by});ch=true}};
+    for(const r of on)for(const [s,p,o] of all){
+      if(r.k==='sym'&&p===r.p)add([o,p,s],r.id);
+      if(r.k==='sub'&&p===r.p)add([s,r.p2,o],r.id);
+      if(r.k==='inv'){if(p===r.p)add([o,r.p2,s],r.id);if(p===r.p2)add([o,r.p,s],r.id)}
+      if(r.k==='trans'&&p===r.p)for(const [s2,p2,o2] of all)if(p2===p&&s2===o)add([s,p,o2],r.id);
+      if(r.k==='chain'&&p===r.p)for(const [s2,p2,o2] of all)if(p2===r.p2&&s2===o)add([s,p,o2],r.id);
+    }
+  }
+  return [...m.values()];
+}
+function alibi(F,n){
+  F=F.map(x=>x.f);
+  const w=F.find(f=>f[0]===n&&f[1]==='with');if(w)return tx(`${w[2]}と一緒にいた`,`was with ${en(w[2])}`);
+  const s=F.find(f=>f[0]===n&&f[1]==='seen');if(s)return tx(`${s[2]}に目撃された`,`was seen by ${en(s[2])}`);
+  for(const a of F.filter(f=>f[0]===n&&f[1]==='at'))if(a[2]==='西棟'||F.some(f=>f[0]===a[2]&&f[1]==='in'&&f[2]==='西棟'))return tx(`西棟の${a[2]}にいた`,`was in ${en(a[2])} (West Wing)`);
+  return null;
+}
+const dmap=()=>{const t=J()?['監視室','2階 ↑','西棟','食料庫','廊下','東棟','22時の見取り図','事件現場の見取り図',12]:['Watch Room','2F ↑','West Wing','Pantry','Hallway','East Wing','Floor plan at 10 pm','Map of the crime scene',10];return `<svg viewBox="0 0 400 210" aria-label="${t[7]}">
+<defs><linearGradient id="nt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a33"/><stop offset="1" stop-color="#2a3a66"/></linearGradient></defs>
+<rect width="400" height="210" fill="url(#nt)"/><circle cx="200" cy="34" r="16" fill="#f4f0dc"/><circle cx="207" cy="29" r="14" fill="#1a2443"/>
+<g fill="#cfd8ff" opacity=".7"><circle cx="60" cy="24" r="1.4"/><circle cx="130" cy="44" r="1.2"/><circle cx="290" cy="20" r="1.4"/><circle cx="352" cy="40" r="1.2"/></g>
+<rect x="0" y="188" width="400" height="22" fill="#1d2a22"/>
+<path d="M22 70 L102 40 L182 70Z" fill="#53617f"/><rect x="28" y="70" width="148" height="118" fill="#3d4a68"/><rect x="150" y="70" width="26" height="118" fill="#323d57"/>
+<line x1="28" y1="128" x2="176" y2="128" stroke="#2a3349" stroke-width="3"/>
+<rect x="44" y="84" width="58" height="34" rx="4" fill="#fff1b8"/><rect x="112" y="84" width="30" height="34" rx="4" fill="#26304a"/>
+<text x="73" y="106" font-size="${t[8]}" font-weight="800" text-anchor="middle" fill="#3a2f12">${t[0]}</text>
+<text x="40" y="146" font-size="12" font-weight="700" fill="#cfd8ff">${t[1]}</text>
+<text x="102" y="178" font-size="16" font-weight="800" text-anchor="middle" fill="#fff">${t[2]}</text>
+<path d="M218 70 L298 40 L378 70Z" fill="#53617f"/><rect x="224" y="70" width="148" height="118" fill="#3d4a68"/><rect x="346" y="70" width="26" height="118" fill="#323d57"/>
+<rect x="236" y="132" width="56" height="40" rx="4" fill="#26304a"/><rect x="300" y="146" width="62" height="26" rx="4" fill="#4b5a7d"/>
+<text x="264" y="156" font-size="12" font-weight="800" text-anchor="middle" fill="#ffb0a0">${t[3]}</text>
+<text x="331" y="164" font-size="12" font-weight="800" text-anchor="middle" fill="#fff">${t[4]}</text>
+<path d="M252 170 l6 -6 l6 6 l6 -6" stroke="#ff6a3d" stroke-width="2.5" fill="none"/>
+<text x="298" y="100" font-size="16" font-weight="800" text-anchor="middle" fill="#fff">${t[5]}</text>
+<text x="200" y="202" font-size="12" font-weight="700" text-anchor="middle" fill="#9fb0d8">${t[6]}</text></svg>`};
+function renderDet(){
+  const F=infer(),st=Object.fromEntries(SUS.map(s=>[s.n,alibi(F,s.n)])),left=SUS.filter(s=>!st[s.n]),A2=S.dq||(S.dq={});
+  const used=DQ.filter(r=>A2[r.id]==='yes').length;
+  $('#det').innerHTML=`<div class="dmap">${dmap()}</div>
+  <div class="box"><div style="font-size:13px;font-weight:800;color:var(--acc2)">${tx('第6章・推理パート','Chapter 6 · Mystery')}</div><h2>${L(CH[5].t)}</h2>
+  <p style="margin:0 0 8px;font-weight:700">${tx('ゆうべ22時、東棟の食料庫からチーズが消えた。アリバイがない人が犯人だ。','Last night at 10 pm, the cheese vanished from the Pantry in the East Wing. Whoever has no alibi is the culprit.')}</p>
+  <ol class="steps"><li>${tx('容疑者と証拠ボードを見て、なぜアリバイが認められないのか考える','Look at the suspects and the evidence board, and work out why their alibis are not accepted')}</li><li>${tx('「ことばのきまり」の候補から、正しいものだけを「言える」にする','From the candidate word rules, set only the correct ones to “Always true”')}</li><li>${tx('容疑者が1人に絞れたら告発する','Once you are down to one suspect, accuse them')}</li></ol>
+  <h3 style="margin-top:12px">${tx('アリバイ判定機のきまり','How the alibi checker works')}</h3>
+  <div class="law"><div>${tx('① 本人が「だれかと一緒にいた」','① The suspect “was with someone”')}</div><div>${tx('② 本人が「だれかに目撃された」','② The suspect “was seen by someone”')}</div><div>${tx('③ 本人が「西棟の中にある場所」にいた','③ The suspect was in a place “inside the West Wing”')}</div></div>
+  <p class="note" style="margin:0">${tx('判定機は、事実がこの向き・この言葉で書かれていないと気づけない。「ことばのきまり」を教えると、書かれていない事実を自分で導き出せるようになる。','The checker only notices facts written in exactly this direction and wording. Teach it word rules, and it can work out facts that were never written down.')}</p></div>
+  <div class="box"><h3>${tx(`容疑者（あと${left.length}人）`,`Suspects (${left.length} left)`)}</h3><div class="sus">${SUS.map(s=>`<div class="su ${st[s.n]?'cl':'left'}">${bot(s.c)}<b>${en(s.n)}</b><small>${st[s.n]?tx('アリバイあり：','Alibi: ')+esc(st[s.n]):tx('アリバイなし','No alibi')}</small></div>`).join('')}</div></div>
+  <div class="box"><h3>${tx(`ことばのきまり（使っているのは${used}個）`,`Word rules (${used} in use)`)}</h3><p class="note">${tx('正しいと思うものだけ「言える」に。まちがったきまりが混ざると、判定機はおかしな事実まで信じてしまう。','Set only the ones you believe are correct to “Always true”. If a wrong rule slips in, the checker will believe strange facts too.')}</p>
+  ${DQ.map((r,i)=>{const a=A2[r.id],n=F.filter(x=>x.by===r.id).length,qq=L(r.q);return `<div class="dq"><div class="qq"><span class="kl">${tx('きまり','Rule ')}${LET[i]}</span>${tx(`「${qq[0]}」なら、「${qq[1]}」と言える？`,`If “${qq[0]}”, then “${qq[1]}”?`)}</div><div class="yn"><button class="btn ${a==='yes'?'on':''}" data-a="dq" data-q="${r.id}" data-v="yes" aria-pressed="${a==='yes'}">${tx('言える','Always true')}</button><button class="btn ${a==='no'?'on':''}" data-a="dq" data-q="${r.id}" data-v="no" aria-pressed="${a==='no'}">${tx('言えない','Not necessarily')}</button>${a==='yes'?`<span class="note" style="margin:0;align-self:center">${tx(`新しい事実 ${n}件`,`${n} new fact(s)`)}</span>`:''}</div></div>`}).join('')}</div>
+  <div class="box"><h3>${tx(`証拠ボード（${F.length}件）`,`Evidence board (${F.length})`)}</h3><p class="note">${tx('ことばのきまりから導き出された事実には、印がつくよ。おかしな文がないか、ときどき読み返そう。','Facts derived from word rules are marked. Reread them now and then to check nothing sounds strange.')}</p>${F.sort((a,b)=>a.d-b.d).map(x=>`<div class="fact">${x.d?`<span class="nw">${tx(dqName(x.by)+'から','from '+dqName(x.by))}</span>`:''}${esc(sent(x.f))}</div>`).join('')}</div>
+  <div class="box"><h3>${tx('告発','Accuse')}</h3>${left.length===1?`<p style="font-weight:700;margin:0 0 8px">${tx(`アリバイがないのは、${left[0].n}だけ。`,`Only ${en(left[0].n)} has no alibi.`)}</p><button class="btn p" data-a="accuse" data-n="${left[0].n}">${tx(`${left[0].n}を告発する`,`Accuse ${en(left[0].n)}`)}</button>`:`<p class="note" style="margin:0">${tx('容疑者を1人に絞ると告発できるよ。いま：','Narrow it down to one suspect to accuse. Now: ')}${left.map(x=>en(x.n)).join(tx('・',', '))||tx('だれもいない…？','nobody…?')}</p>`}</div>`;
+}
+
+/* ---------- ending ---------- */
+function ttl(){
+  const lt=J()?'ja':'en',q=s=>'"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"@'+lt,C=id=>'ex:class_'+id.replace(/[^A-Za-z0-9_]/g,'_');
+  const Lx=['@prefix ex: <https://example.org/poko-village#> .','@prefix owl: <http://www.w3.org/2002/07/owl#> .','@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .','@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .','',tx('# 分類（クラス）と親子関係','# Groups (classes) and parent links')];
+  for(const c of S.classes)Lx.push(`${C(c.id)} a owl:Class ;\n  rdfs:label ${q(cname(c.id))}${c.parents.filter(cls).map(p=>` ;\n  rdfs:subClassOf ${C(p)}`).join('')} .`);
+  if(S.disj.length){Lx.push('',tx('# 両立しない組み合わせ','# Can’t be both'));S.disj.forEach(([a,b])=>Lx.push(`${C(a)} owl:disjointWith ${C(b)} .`))}
+  if(S.eq.length){Lx.push('',tx('# 同じ意味','# Same meaning'));S.eq.forEach(([a,b])=>Lx.push(`${C(a)} owl:equivalentClass ${C(b)} .`))}
+  Lx.push('',tx('# 品物（インスタンス）','# Items (instances)'));
+  for(const it of visible()){const ts=asserted(it).map(C);Lx.push(`ex:item_${it.id} a ${ts.length?ts.join(', '):'owl:NamedIndividual'} ;\n  rdfs:label ${q(nm(it))} .`)}
+  Lx.push('',tx('# 倉庫とポコのルール','# Storehouses and Poko’s rules'),`ex:Warehouse a owl:Class ; rdfs:label ${q(tx('倉庫','Storehouse'))} .`,`ex:Rule a owl:Class ; rdfs:label ${q(tx('ルール','Rule'))} .`,'ex:appliesTo a owl:ObjectProperty .','ex:sendsTo a owl:ObjectProperty .');
+  for(const d of Object.keys(DEST))Lx.push(`ex:wh_${d} a ex:Warehouse ; rdfs:label ${q(dn(d))} .`);
+  S.rules.forEach((r,i)=>Lx.push(`ex:rule_${i+1} a ex:Rule ;\n  ex:appliesTo ${r.s[0]==='c'?C(r.s.slice(2)):'ex:item_'+r.s.slice(2)} ;\n  ex:sendsTo ex:wh_${r.d} .`));
+  Lx.push('',tx('# 状態とアクション','# States and actions'),`ex:state a owl:DatatypeProperty ; rdfs:label ${q(tx('状態','state'))} .`,`ex:ActionType a owl:Class ; rdfs:label ${q(tx('アクション','Action'))} .`,'ex:targetClass a owl:ObjectProperty .','ex:requiresState a owl:DatatypeProperty .','ex:setsState a owl:DatatypeProperty .');
+  for(const it of visible())if(it.st)Lx.push(`ex:item_${it.id} ex:state ${q(stN(it.st))} .`);
+  for(const v of Object.keys(VERB)){const a=(S.acts||newActs())[v];Lx.push(`ex:action_${v} a ex:ActionType ;\n  rdfs:label ${q(vb(v))}${a.t&&cls(a.t)?` ;\n  ex:targetClass ${C(a.t)}`:''}${a.need?` ;\n  ex:requiresState ${q(stN(a.need))}`:''}${a.eff?` ;\n  ex:setsState ${q(stN(a.eff))}`:''} .`)}
+  Lx.push('',tx('# 推理パートの言葉（プロパティ）','# Words from the mystery (properties)'));
+  for(const r of REL)Lx.push(`ex:prop_${r.id} a owl:ObjectProperty ; rdfs:label ${q(L(r.n))} .`);
+  for(const r of DQ)if((S.dq||{})[r.id]==='yes')Lx.push(r.t);
+  return Lx.join('\n');
+}
+function renderEnd(){
+  const links=S.classes.reduce((a,c)=>a+c.parents.length,0),ch=n=>tx(`第${n}章`,`Ch. ${n}`);
+  const T=J()?[['分類','クラス','owl:Class',2],['品物に札をつける','インスタンスに型をつける','rdf:type',2],['「果物は食べ物の一種」','サブクラス','rdfs:subClassOf',3],['札をたどって運び先が決まる','推論（継承）','reasoner',3],['具体的なルールを優先','クラス階層を使った判定','（ルールエンジン）',4],['両立しない組み合わせ','排他クラス・矛盾の検出','owl:disjointWith',5],['「一緒にいた」は逆から言っても成り立つ','対称プロパティ','owl:SymmetricProperty',6],['「目撃した」の裏返しは「目撃された」','逆プロパティ','owl:inverseOf',6],['「の中にある」はたどっていける','推移プロパティ','owl:TransitiveProperty',6],['「いた」と「の中にある」をつなげる','プロパティチェーン','owl:propertyChainAxiom',6],['同じ意味','同値クラス・データ統合','owl:equivalentClass',7],['ポコのルール','業務ルール','（アプリ側の処理）','1〜7'],['品物の「状態」','プロパティ（属性）','owl:DatatypeProperty',8],['「出荷する」「修理する」','アクション（Action Type）','（OWLの外側。Object Ontologyで定義）',8],['実行できる条件','前提条件','（Object Ontologyで定義）',8],['実行すると状態が変わる','アクションの効果（データの更新）','（Object Ontologyで定義）',8]]
+  :[['Groups','Classes','owl:Class',2],['Putting tags on items','Typing instances','rdf:type',2],['“Fruit is a kind of Food”','Subclass','rdfs:subClassOf',3],['Following tags to pick a destination','Inference (inheritance)','reasoner',3],['Preferring the more specific rule','Decisions using the class hierarchy','(rule engine)',4],['Can’t be both','Disjoint classes / inconsistency detection','owl:disjointWith',5],['“Was with” works both ways','Symmetric property','owl:SymmetricProperty',6],['“Saw” flipped is “was seen by”','Inverse property','owl:inverseOf',6],['“Is inside” can be followed along','Transitive property','owl:TransitiveProperty',6],['Chaining “was in” and “is inside”','Property chain','owl:propertyChainAxiom',6],['Same meaning','Equivalent classes / data integration','owl:equivalentClass',7],['Poko’s rules','Business rules','(application logic)','1–7'],['An item’s “state”','Property (attribute)','owl:DatatypeProperty',8],['“Ship” and “Repair”','Actions (Action Types)','(outside OWL; defined in Object Ontology)',8],['When a job is allowed','Preconditions','(defined in Object Ontology)',8],['A job changes the state','Action effects (data updates)','(defined in Object Ontology)',8]];
+  const U=J()?[['商品マスタの統合','仕入れ先ごとにばらばらな商品分類を、自社の分類に対応付ける。第3章と第7章でやったことです。'],['医療用語の体系','SNOMED CTのような医療用語の体系では、病名や部位を「〜の一種」でつなぎ、関連する症例をまとめて検索できるようにしています。'],['部署をまたぐデータ活用','営業の「顧客」と経理の「取引先」が同じものだと結びつけて、ひとつの画面で扱う。データ基盤で使われる考え方です。'],['業務アプリの操作','受注を「出荷済み」にする、設備を「修理済み」にする。データの意味と一緒に「できる操作」と条件を定義しておくと、まちがった操作を防げる。第8章でやったことです。'],['矛盾やミスの自動検出','「同時に成り立たない条件」を定義して、登録ミスや危険な組み合わせを自動で見つける。第5章の毒キノコと同じしくみです。']]
+  :[['Product master integration','Map each supplier’s own product categories onto your company’s categories. That is what you did in chapters 3 and 7.'],['Medical terminologies','Terminologies such as SNOMED CT link diseases and body parts with “is a kind of”, so related cases can be searched together.'],['Data across departments','Link Sales’ “customer” and Accounting’s “client” as the same thing and handle them on one screen. A common idea in data platforms.'],['Business app operations','Mark an order “Shipped”, a machine “Repaired”. Defining allowed operations and their conditions alongside the meaning of the data prevents wrong operations. That is chapter 8.'],['Catching contradictions and mistakes','Declare conditions that cannot hold together and automatically catch data-entry mistakes and dangerous combinations. The same mechanism as the poison mushrooms in chapter 5.']];
+  $('#end').innerHTML=`<div class="hero"><h2>${tx('あなたが作っていたのは、オントロジーです','What you were building is an ontology')}</h2><p>${tx('品物の「分類」と「関係」を決めて、ロボが書かれていない事実まで判断できるようにする。さらに、それぞれに「してよい仕事」を結びつける。それがオントロジーの仕事です。','Define the groups of things and how they relate, so a robot can work out facts nobody wrote down, then attach the jobs that are allowed for each. That is what an ontology does.')}</p></div>
+  <div class="stats"><div><b>${S.classes.length}</b>${tx('つくった・使った分類','groups made or used')}</div><div><b>${links}</b>${tx('「〜の一種」のつながり','“kind of” links')}</div><div><b>${S.disj.length}</b>${tx('両立しない組み合わせ','can’t-be-both pairs')}</div><div><b>${S.eq.length}</b>${tx('同じ意味の結びつき','same-meaning links')}</div><div><b>${Object.values(S.acts||{}).filter(a=>a.t).length}</b>${tx('教えた仕事','jobs taught')}</div></div>
+  <div class="box"><h3>${tx('ゲームの言葉と、本当の名前','Game words and their real names')}</h3><table class="stack"><thead><tr><th>${tx('ゲームの中では','In the game')}</th><th>${tx('本当の名前','Real name')}</th><th>${tx('OWLでは','In OWL')}</th><th>${tx('出てきた章','Chapter')}</th></tr></thead><tbody>${T.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td><code>${r[2]}</code></td><td>${ch(r[3])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="box"><h3>${tx('現実の世界では、こんなところで使われています','Where this is used in the real world')}</h3><div class="uses">${U.map(u=>`<div><b>${u[0]}</b>${u[1]}</div>`).join('')}</div></div>
+  <div class="box"><h3>${tx('あなたの村を書き出す（Turtle形式）','Export your village (Turtle)')}</h3><p class="note">${tx('あなたが作った分類・関係・ルールを、RDF/OWLの書式で書き出しました。RDFに対応したエディタやビューアで開けます。','Your groups, relationships and rules, written out in RDF/OWL. Open it in any RDF-aware editor or viewer.')}</p><div class="acts" style="margin-bottom:8px">${btn('copy',tx('コピー','Copy'),1)}</div><textarea id="ttl" readonly aria-label="Turtle">${esc(ttl())}</textarea></div>
+  <div class="box"><div class="acts"><span class="grow"></span>${btn('reset',tx('最初から遊ぶ','Play again'))}</div></div>`;
+}
+
+/* ---------- render ---------- */
+function applyStatic(){
+  document.documentElement.lang=LANG;
+  document.title=tx('ポコと仕分けの村','Poko’s Sorting Village');
+  $('#h1').textContent=document.title;
+  $('#menuBtn').textContent=tx('メニュー','Menu');
+  $('#hintBtn').textContent=tx('ヒント','Hint');
+  $('#fastL').textContent=tx('はやおくり','Fast-forward');
+  $('#t-zukan').textContent=tx('図鑑','Catalog');$('#t-cls').textContent=tx('分類','Groups');$('#t-log').textContent=tx('結果','Results');
+  $('#robot').setAttribute('aria-label',tx('仕分けロボのポコ','Poko the sorting robot'));
+}
+function renderCtl(){
+  const c=CH[S.ch];if(!c||c.det)return;
+  $('#chN').textContent=chN(S.ch+1);$('#chT').textContent=L(c.t);$('#goal').textContent=L(c.goal);
+  $('#runBtn').textContent=c.act?tx('注文をさばく','Handle orders'):tx('仕分け開始','Start sorting');$('#t-rule').textContent=c.act?tx('アクション','Actions'):tx('ルール','Rules');$('#mem').style.display=c.act?'none':'';
+  const n=S.rules.length;$('#mem').innerHTML=tx('記憶 ','Memory ')+Array.from({length:Math.max(SLOTS,n)},(_,i)=>`<i class="${i<n?(i<SLOTS?'f':'over'):''}"></i>`).join('');
+  $('#runBtn').disabled=busy;$('#hintBtn').disabled=busy;
+  document.querySelectorAll('.tab').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===S.tab);b.disabled=busy});
+}
+function renderPanel(){$('#panel').innerHTML={rule:CH[S.ch]?.act?pAct:pRule,zukan:pZukan,cls:pCls,log:pLog}[S.tab]()}
+function render(){
+  applyStatic();
+  $('#dots').innerHTML=STAGES.map((s,i)=>`<span class="${i===S.ch?'on':i<S.ch?'done':''}">${L(s)}</span>`).join('');
+  const mode=S.ch>=CH.length?'end':CH[S.ch].det?'det':'game';
+  $('#game').style.display=mode==='game'?'block':'none';$('#det').style.display=mode==='det'?'block':'none';$('#end').style.display=mode==='end'?'block':'none';
+  if(mode==='game'){if(!busy)houses();renderCtl();renderPanel()}
+  if(mode==='det')renderDet();
+  if(mode==='end')renderEnd();
+}
+const upd=()=>{save();renderPanel();renderCtl()};
+
+/* ---------- actions ---------- */
+const anc=id=>{const s=new Set(),st=[id];while(st.length){const c=cls(st.pop());if(!c)continue;for(const p of c.parents)if(!s.has(p)){s.add(p);st.push(p)}}return s};
+function tagModal(id){
+  const it=IT[id],mine=S.im[id]||[];
+  modal(`<h3>${it.e} ${tx(`${esc(nm(it))} の札`,`Tags for ${esc(nm(it))}`)}</h3><p class="note">${tx('この品物は、どの分類に当てはまる？','Which groups does this item belong to?')}</p>${S.classes.length?S.classes.map(c=>{const g=it.g.includes(c.id);return `<label class="ck"><input type="checkbox" data-a="tg" data-id="${id}" data-c="${esc(c.id)}" ${g||mine.includes(c.id)?'checked':''} ${g?'disabled':''}>${esc(cname(c.id))}${g?`<small>${tx(`（${esc(corg(c))}がつけた札）`,` (tagged by ${esc(corg(c))})`)}</small>`:''}</label>`}).join(''):`<p class="note">${tx('まだ分類がないよ。「分類」タブでつくろう。','No groups yet. Create some in the Groups tab.')}</p>`}<div class="mact">${btn('close',tx('閉じる','Close'),1)}</div>`);
+}
+function parModal(id){
+  const c=cls(id),bad=new Set(S.classes.filter(x=>x.id===id||anc(x.id).has(id)).map(x=>x.id)),cand=S.classes.filter(x=>!bad.has(x.id)),n=esc(cname(id));
+  modal(`<h3>${tx(`「${n}」は、何の一種？`,`“${n}” is a kind of…?`)}</h3><p class="note">${tx(`親にした分類のルールや性質は、「${n}」にも引きつがれるよ。`,`Rules and traits of the parent groups are passed down to “${n}”.`)}</p>${cand.length?cand.map(x=>`<label class="ck"><input type="checkbox" data-a="pc" data-id="${esc(id)}" data-c="${esc(x.id)}" ${c.parents.includes(x.id)?'checked':''}>${esc(cname(x.id))}</label>`).join(''):`<p class="note">${tx('親にできる分類がないよ。','No groups can be a parent.')}</p>`}<div class="mact">${btn('close',tx('閉じる','Close'),1)}</div>`);
+}
+function delClass(id){
+  S.classes=S.classes.filter(c=>c.id!==id);S.classes.forEach(c=>c.parents=c.parents.filter(p=>p!==id));
+  for(const k in S.im)S.im[k]=S.im[k].filter(x=>x!==id);
+  S.rules=S.rules.filter(r=>r.s!=='c:'+id);S.disj=S.disj.filter(p=>!p.includes(id));S.eq=S.eq.filter(p=>!p.includes(id));
+  for(const v in S.acts)if(S.acts[v].t===id)S.acts[v].t='';
+}
+const dupName=(v,self)=>S.classes.some(c=>c!==self&&(cname(c.id)===v||c.name===v));
+const A={
+  close,hint,next,
+  delRule:e=>{S.rules.splice(+e.dataset.i,1);upd()},
+  addRule:()=>{const s=$('#rS').value,d=$('#rD').value;if(!s)return;const ex=S.rules.find(r=>r.s===s);if(ex){ex.d=d}else{if(S.rules.length>=SLOTS)return toast(tx('ポコの記憶はルール4つまで！ どれかを消してね','Poko can only remember 4 rules! Delete one first.'));S.rules.push({s,d})}upd()},
+  tagItem:e=>tagModal(e.dataset.id),
+  addCls:()=>{const v=$('#newCls').value.trim();if(!v)return toast(tx('名前を入れてね','Enter a name'));if(dupName(v))return toast(tx('同じ名前の分類があるよ','A group with that name already exists'));S.classes.push({id:'k'+S.seq++,name:v,parents:[],o:''});upd();toast(tx(`分類「${v}」をつくった`,`Created group “${v}”`))},
+  par:e=>parModal(e.dataset.id),
+  ren:e=>{const c=cls(e.dataset.id);modal(`<h3>${tx('名前を変える','Rename')}</h3><div class="addrow"><input type="text" id="renI" maxlength="16" value="${esc(c.name)}" aria-label="${tx('新しい名前','New name')}"></div><div class="mact">${btn('close',tx('やめる','Cancel'))}<button class="btn p" data-a="renOk" data-id="${esc(c.id)}">${tx('変える','Rename')}</button></div>`)},
+  renOk:e=>{const v=$('#renI').value.trim(),c=cls(e.dataset.id);if(!v)return;if(dupName(v,c))return toast(tx('同じ名前の分類があるよ','A group with that name already exists'));c.name=v;close();upd()},
+  delCls:e=>{const n=esc(cname(e.dataset.id));modal(`<h3>${tx(`「${n}」を消す？`,`Delete “${n}”?`)}</h3><p class="note">${tx('この分類の札、親子のつながり、ルールも一緒に消えるよ。','Its tags, parent links and rules will be deleted too.')}</p><div class="mact">${btn('close',tx('やめる','Cancel'))}<button class="btn p" data-a="delOk" data-id="${esc(e.dataset.id)}">${tx('消す','Delete')}</button></div>`)},
+  delOk:e=>{delClass(e.dataset.id);close();upd()},
+  addDisj:()=>{const a=$('#dA').value,b=$('#dB').value;if(a===b)return toast(tx('ちがう分類を2つ選んでね','Pick two different groups'));if(S.disj.some(p=>p.includes(a)&&p.includes(b)))return;S.disj.push([a,b]);upd()},
+  delDisj:e=>{S.disj.splice(+e.dataset.i,1);upd()},
+  addEq:()=>{const a=$('#eA').value,b=$('#eB').value;if(a===b)return toast(tx('ちがう分類を2つ選んでね','Pick two different groups'));if(S.eq.some(p=>p.includes(a)&&p.includes(b)))return;S.eq.push([a,b]);upd()},
+  delEq:e=>{S.eq.splice(+e.dataset.i,1);upd()},
+  dq:e=>{const id=e.dataset.q,v=e.dataset.v,b=infer().length;(S.dq||(S.dq={}))[id]=v;save();renderDet();const d=infer().length-b;if(d>0)toast(tx(`証拠ボードに新しい事実が${d}件増えた`,`${d} new fact(s) added to the evidence board`))},
+  accuse:e=>{const n=e.dataset.n,bad=DQ.filter(r=>!r.ok&&(S.dq||{})[r.id]==='yes');
+    if(n==='ジン'&&bad.length){modal(`<h3>${tx('あと一歩…','Almost…')}</h3>${said('m',tx(`ジンがあやしいのは合っていそう。でも判定機に、正しくない「ことばのきまり」が${bad.length}個混ざってる。このままだと、別の事件で無実の人を見逃したり、疑ったりしちゃう。`,`Jin does look suspicious. But ${bad.length} incorrect word rule(s) have slipped into the checker. Left like this, it could miss the real culprit or accuse innocent people in the next case.`))}${said('p',tx('証拠ボードの「きまり〇から」の文を、声に出して読んでみよう。おかしな文があるはず！','Read the “from Rule …” sentences on the evidence board out loud. One of them has to sound strange!'))}<div class="mact">${btn('close',tx('見直す','Recheck'),1)}</div>`);return}
+    if(n==='ジン'){modal(`<h3>${tx('事件解決！','Case closed!')}</h3>${said('m',tx('ジンだけがアリバイなし。しかも事件のとき、食料庫と同じ東棟の廊下にいた…！','Only Jin has no alibi. And at the time, he was in the Hallway of the East Wing, the same wing as the Pantry…!'))}${said('p',L(CH[5].clear))}<div class="mact">${btn('next',tx('次へ','Next'),1)}</div>`)}
+    else modal(`<h3>${tx('告発失敗…','Wrong accusation…')}</h3>${said('m',tx(`${n}には本当はアリバイがあるみたい。答えを見直してみて。`,`${en(n)} actually seems to have an alibi. Check your answers again.`))}<div class="mact">${btn('close',tx('見直す','Recheck'),1)}</div>`)},
+  copy:()=>{const t=$('#ttl'),fb=()=>{t.select();toast(tx('選択したので、コピーしてね','Selected. Copy it from here.'))};try{navigator.clipboard.writeText(t.value).then(()=>toast(tx('コピーしたよ','Copied')),fb)}catch(x){fb()}},
+  menu:()=>modal(`<h3>${tx('メニュー','Menu')}</h3><div class="mact" style="justify-content:flex-start">${S.ch<CH.length?btn('story',tx('この章のお話をもう一度','Replay this chapter’s story')):''}${btn('reset',tx('最初からやり直す','Start over'))}</div><h3 style="font-size:17px;margin-top:16px">言語 / Language</h3><div class="mact" style="justify-content:flex-start"><button class="btn${J()?' p':''}" data-a="lang" data-l="ja" aria-pressed="${J()}">日本語</button><button class="btn${J()?'':' p'}" data-a="lang" data-l="en" aria-pressed="${!J()}">English</button></div><p class="note">${tx('進み具合は、このブラウザに自動で保存されるよ。','Progress is saved automatically in this browser.')}</p><div class="mact">${btn('close',tx('閉じる','Close'),1)}</div>`),
+  lang:e=>{LANG=e.dataset.l;try{localStorage.setItem(LK,LANG)}catch(x){}render();A.menu()},
+  story:()=>story(),
+  reset:()=>modal(`<h3>${tx('最初からやり直す？','Start over?')}</h3><p class="note">${tx('つくった分類やルールは、すべて消えるよ。','All your groups and rules will be deleted.')}</p><div class="mact">${btn('close',tx('やめる','Cancel'))}${btn('resetOk',tx('やり直す','Start over'),1)}</div>`),
+  resetOk:()=>{S=newState();save();close();render();story()}
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');
+  if(b&&b.tagName!=='INPUT'&&A[b.dataset.a]&&!b.disabled){A[b.dataset.a](b);return}
+  const t=e.target.closest('.tab');if(t&&!t.disabled){S.tab=t.dataset.tab;save();renderPanel();renderCtl()}
+});
+document.addEventListener('keydown',e=>{
+  const b=e.target.closest&&e.target.closest('[role=button][data-a]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();A[b.dataset.a](b)}
+  if(e.key==='Escape'&&$('#modal').classList.contains('on'))close();
+  if(e.key==='Enter'&&e.target.id==='newCls')A.addCls();
+});
+document.addEventListener('change',e=>{
+  const x=e.target;
+  if(x.dataset.a==='tg'){const l=S.im[x.dataset.id]||(S.im[x.dataset.id]=[]);if(x.checked){if(!l.includes(x.dataset.c))l.push(x.dataset.c)}else S.im[x.dataset.id]=l.filter(c=>c!==x.dataset.c);upd()}
+  if(x.dataset.a==='pc'){const c=cls(x.dataset.id);if(x.checked){if(!c.parents.includes(x.dataset.c))c.parents.push(x.dataset.c)}else c.parents=c.parents.filter(p=>p!==x.dataset.c);upd()}
+  if(x.dataset.act){S.acts[x.dataset.act][x.dataset.k]=x.value;upd()}
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+$('#runBtn').addEventListener('click',run);
+$('#hintBtn').addEventListener('click',hint);
+$('#menuBtn').addEventListener('click',A.menu);
+
+window.claude?.hot?.snapshot?.(()=>S);
+const start=d=>{
+  S=(d&&d.v===1)?d:(load()||newState());
+  if(!S.acts)S.acts=newActs();
+  if(!S.dq)S.dq={};
+  if(S.ch<CH.length)ensureSup();
+  render();
+  if(S.ch<CH.length&&!S.story[S.ch])story();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.__poko={DQ,get S(){return S},set S(v){S=v},route,truth,items,ensureSup,infer,alibi,SUS,render,ttl,decide,REQ,st0,goal,setLang:l=>{LANG=l;render()}};
+}
+</script>
+
+</body>
+</html>
