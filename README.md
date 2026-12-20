@@ -20,6 +20,8 @@ Requirements (REQ-001, ...) → Object Ontology (*.oont.yaml) → Review → Des
 
 New to the idea? Read [What Is Ontology-Driven Development?](docs/en/odd/what-is-odd.md), then try the [hands-on tutorial](docs/en/odd/tutorial-requirements-to-ontology.md).
 
+Or learn by playing. Two free browser games, in English and Japanese, need no install: in [Poko's Sorting Village](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html) you teach a sorting robot to group things and follow rules, and pick up ontology basics without the jargon. In [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html) you write the grimoire that golems follow to run a dragon roost, and find out at the end that you have been doing ontology-driven development.
+
 > Ontology-Driven Development is in preview. Keep source control enabled for important ontologies and review diagram-generated changes before committing them.
 
 > **Formerly Ontology Viewer.** This project continues [vscode-ontology-viewer](https://github.com/yaggytter/vscode-ontology-viewer), which is no longer developed. It is published as a new extension, so settings from Ontology Viewer are not carried over.
@@ -235,6 +237,7 @@ See [Format Support](docs/en/reference/format-support.md) for parser and editing
 
 - [Getting Started](docs/en/getting-started.md)
 - Ontology-driven development: [What Is ODD?](docs/en/odd/what-is-odd.md) · [Tutorial: From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md) · [ODD in Practice (illustrated guide)](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.en.html)
+- Learn by playing (browser games): [Poko's Sorting Village](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html) (ontology basics) · [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html) (ontology-driven development)
 - Reference: [Object Ontology Format](docs/en/reference/object-ontology-format.md) · [CLI (`oont`)](docs/en/reference/cli.md)
 - [Build Your First Ontology](docs/en/learn/tutorial-1-first-ontology.md)
 - [Edit From the Diagram](docs/en/learn/tutorial-2-editing-from-diagram.md)

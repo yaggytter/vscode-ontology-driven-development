@@ -119,6 +119,11 @@ $ oont validate room-booking.oont.yaml
 
 ## 次のステップ
 
+**遊んで学ぶ**
+
+- [ポコと仕分けの村](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html)：専門用語なしでオントロジーの基本を学べるブラウザゲーム
+- [竜舎グリモワール](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html)：オントロジー駆動開発を体験できるブラウザゲーム
+
 **オントロジー駆動開発**
 
 - [オントロジー駆動開発とは](odd/what-is-odd.md)

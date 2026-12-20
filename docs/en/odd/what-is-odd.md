@@ -2,6 +2,8 @@
 
 **Ontology-driven development (ODD)** is a way of building software in which you write an ontology after the requirements and before the design, and then keep that ontology as the source of truth until the end of the project.
 
+> **Want to try it before reading?** [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html) is a browser game in six chapters. You write the grimoire that golems follow, and the game shows at the end that the grimoire was an ontology and the way you played was ODD.
+
 Here, an ontology is a machine-readable description of two things:
 
 - **What exists** in the business: the things, their properties, and how they relate.
