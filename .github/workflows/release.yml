@@ -52,10 +52,14 @@ jobs:
   # Publishes the CLI and its core library to npm, after the VSIX job has
   # passed npm run verify. The VSIX itself stays a draft for manual testing.
   # Uses npm trusted publishing (OIDC): each package on npmjs.com trusts this
-  # workflow file, so no token is stored. npm adds provenance automatically.
+  # workflow file in the npm-publish environment, so no token is stored. npm
+  # adds provenance automatically. The environment must match the Trusted
+  # Publisher setting on npmjs.com (otherwise npm answers E404), and its
+  # required reviewer approves each publish.
   npm:
     needs: release
     runs-on: ubuntu-latest
+    environment: npm-publish
     permissions:
       contents: read
       id-token: write # npm trusted publishing (OIDC) and provenance
