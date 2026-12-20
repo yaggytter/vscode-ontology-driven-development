@@ -383,3 +383,4 @@ oont export tools room-booking.oont.yaml -o room-booking.tools.json
 - [Object Ontology 形式リファレンス](../reference/object-ontology-format.md)：すべてのフィールドを1か所に
 - [CLI リファレンス](../reference/cli.md)：オプション、終了コード、CI での使い方
 - [チュートリアル6：Object Ontology × AI エージェント](../ai/tutorial-6-object-ontology-ai-agents.md)：アクションをエージェントのツールにする
+- [竜舎グリモワール](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html)：同じ流れをブラウザゲームで遊ぶ。竜のフライト予約が、6章かけて変わっていく

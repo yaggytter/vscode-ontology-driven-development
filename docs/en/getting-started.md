@@ -119,6 +119,11 @@ Open a Turtle sample such as **Neighborhood Garden** and try:
 
 ## Next steps
 
+**Learn by playing**
+
+- [Poko's Sorting Village](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html): a browser game for ontology basics, without the jargon
+- [Dragon Roost Grimoire](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html): a browser game for experiencing ontology-driven development
+
 **Ontology-driven development**
 
 - [What Is Ontology-Driven Development?](odd/what-is-odd.md)

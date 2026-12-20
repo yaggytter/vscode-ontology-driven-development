@@ -20,6 +20,8 @@
 
 はじめての方は、[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)を読んでから、[ハンズオンのチュートリアル](docs/ja/odd/tutorial-requirements-to-ontology.md)を試してください。
 
+遊びながら学ぶこともできます。インストール不要で、ブラウザで遊べる無料のゲームを2つ用意しました（日本語・英語）。[ポコと仕分けの村](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html)では、仕分けロボットのポコにモノの分類とルールを教えながら、専門用語なしでオントロジーの基本を学べます。[竜舎グリモワール](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html)では、竜舎を回すゴーレムが従う魔導書を書いていきます。最後に、それがオントロジー駆動開発だったとわかります。
+
 > Ontology-Driven Developmentはプレビュー版です。大切なオントロジーではソース管理を有効にし、図から生成された変更をコミット前に確認してください。
 
 > **旧 Ontology Viewer**：このプロジェクトは、開発を終えた [vscode-ontology-viewer](https://github.com/yaggytter/vscode-ontology-viewer) を引き継いだものです。新しい拡張機能として公開するため、Ontology Viewer の設定は引き継がれません。
@@ -235,6 +237,7 @@ SPARQL による問い合わせは、この表のすべての形式で利用で�
 
 - [はじめに](docs/ja/getting-started.md)
 - オントロジー駆動開発：[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)・[チュートリアル：要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)・[オントロジー駆動開発の進め方（図解ガイド）](https://yaggytter.github.io/vscode-ontology-driven-development/odd/index.ja.html)
+- 遊んで学ぶ（ブラウザゲーム）：[ポコと仕分けの村](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html)（オントロジーの基本）・[竜舎グリモワール](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html)（オントロジー駆動開発の体験）
 - リファレンス：[Object Ontology 形式](docs/ja/reference/object-ontology-format.md)・[CLI（`oont`）](docs/ja/reference/cli.md)
 - [最初のオントロジーを作る](docs/ja/learn/tutorial-1-first-ontology.md)
 - [図から編集する](docs/ja/learn/tutorial-2-editing-from-diagram.md)
