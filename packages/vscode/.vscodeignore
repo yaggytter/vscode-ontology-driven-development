@@ -29,6 +29,7 @@ DevPlan.md
 docs/plans/**
 # Japanese README screenshots: VS Code only renders README.md from the package.
 media/*.ja.png
-media/*.ja.gif
+# README animations: the extension page loads them from GitHub (--baseImagesUrl), so they stay out of the package.
+media/*.gif
 # Source of media/icon.png; the PNG is what ships.
 media/icon.svg

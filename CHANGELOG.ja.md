@@ -9,6 +9,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 core、CLI、VS Code 拡張機能は、版と依存の更新のほかに変更はありません。
 
 - **学べるブラウザゲームを2つ紹介しました。** README（拡張機能のページを兼ねます）、「オントロジー駆動開発とは」、「はじめに」、オントロジー駆動開発のチュートリアル、チュートリアル1から、GitHub Pages で無料で遊べるゲームにリンクしました。どちらも日本語・英語に対応しています。[ポコと仕分けの村](https://yaggytter.github.io/vscode-ontology-driven-development/games/ontology-basics/poko-sorting-village.html)では、専門用語なしでオントロジーの基本を学べます。[竜舎グリモワール](https://yaggytter.github.io/vscode-ontology-driven-development/games/odd/ryusha-grimoire.html)では、オントロジー駆動開発を体験できます。
+- **README に、グラフを探索するアニメーションを載せました。** 配送のサンプルを、トリプルビューで起点から辺1本ずつ広げていく様子です。拡張機能のページは GitHub から読み込むので、パッケージは大きくなりません。
 - **依存**：[GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) に対応するため、`semver` を 7.8.6 に更新しました。
 
 ## [0.10.0] — ルールに平文の説明を
