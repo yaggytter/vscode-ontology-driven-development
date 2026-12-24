@@ -96,7 +96,7 @@ objectTypes:
 
   DiagramLayout:
     displayName: 図のレイアウト
-    description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。
+    description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。探索では、保存した位置に置くとほかのカードと重なるなら使わず、そのノードを重ならない場所に配置し直す。
     requirements: [REQ-013]
     primaryKey: layoutId
     properties:
@@ -254,7 +254,7 @@ actionTypes:
 
   setExplorationRoot:
     displayName: 探索の起点を決める
-    description: トリプルビューの探索の起点を決め、起点と、それに辺1本でつながる要素だけを描く。起点にできるのは、図で選んだ要素、検索で見つけた要素、SPARQL の結果の要素、隣接の一覧の行、型の札が指すクラス。広げたノードと開いたまとまりは空に戻る。リテラルはカードの行に、rdf:type は型の札に書く。
+    description: トリプルビューの探索の起点を決め、起点と、それに辺1本でつながる要素だけを描く。起点にできるのは、図で選んだ要素、検索で見つけた要素、SPARQL の結果の要素、隣接の一覧の行、型の札が指すクラス。広げたノードと開いたまとまりは空に戻る。いまの図と共通のノードがあれば、それは動かさずに残し、1つもなければ初めから並べ直す。リテラルはカードの行に、rdf:type は型の札に書く。
     requirements: [REQ-015, NFR-003]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
@@ -274,6 +274,7 @@ actionTypes:
     sideEffects:
       - 前の状態を「戻る」の履歴に積む。
       - 描いたノードの位置を、文書とビューごとに保存する。
+      - 一覧から起点を選んだときは、キーボードのフォーカスを隣接の一覧に移す。Inspector が閉じていれば、開かずに図に移す。どちらでも、画面の表示位置はずれない。
 
   expandNode:
     displayName: ノードを広げる

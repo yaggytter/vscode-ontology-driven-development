@@ -54,7 +54,7 @@ export const APP_TEMPLATE = `
   </div>
   <div id="body" class="body-row">
     <div id="stage">
-      <div id="cy"></div>
+      <div id="cy" tabindex="-1"></div>
       <div id="empty" class="empty" hidden></div>
       <div id="exploration-start" class="exploration-start" hidden></div>
       <div id="canvas-summary" class="canvas-summary" hidden>

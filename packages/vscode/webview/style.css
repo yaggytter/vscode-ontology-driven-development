@@ -454,6 +454,12 @@ summary:focus-visible {
   inset: 0;
 }
 
+/* Inset, because #stage clips anything drawn outside it. */
+#cy:focus-visible {
+  outline: 1px solid var(--ov-focus);
+  outline-offset: -1px;
+}
+
 .empty {
   position: absolute;
   inset: 0;
@@ -586,7 +592,8 @@ summary:focus-visible {
   border-left: 1px solid var(--ov-border);
   background: var(--ov-surface-raised);
   font-size: 12px;
-  transition: width 180ms ease, flex-basis 180ms ease, transform 180ms ease, opacity 150ms ease;
+  transition: width 180ms ease, flex-basis 180ms ease, transform 180ms ease, opacity 150ms ease,
+    visibility 180ms;
 }
 
 .inspector-toolbar {
@@ -1154,6 +1161,12 @@ summary:focus-visible {
 .prompt-cancel {
   color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
   background: var(--vscode-button-secondaryBackground, transparent);
+}
+
+/* A closed Inspector is only moved out of sight, so hide it as well: focus on
+   anything inside would scroll the whole panel towards it. */
+#app.inspector-closed .inspector {
+  visibility: hidden;
 }
 
 #app[data-inspector-placement="side"].inspector-closed .inspector {
