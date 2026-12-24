@@ -45,12 +45,42 @@ jobs:
             packages/vscode/*.vsix
             packages/vscode/SHA256SUMS
           body: |
-            This is a draft release. Test the attached VSIX in clean English and Japanese VS Code profiles before publishing it to Visual Studio Marketplace.
+            This is a draft release. Test the attached VSIX in clean English and Japanese VS Code profiles before approving the marketplace job, which publishes the same VSIX to Visual Studio Marketplace.
 
-            公開前に、添付したVSIXを英語・日本語の新しいVS Codeプロファイルでテストしてください。
+            marketplaceジョブを承認すると、添付したVSIXと同じものがMarketplaceに公開されます。承認の前に、英語・日本語の新しいVS Codeプロファイルでテストしてください。
+
+  # Publishes the VSIX built above to Visual Studio Marketplace. It is the file
+  # attached to the draft release, not a rebuild, so what was tested is what
+  # ships. Uses Marketplace trusted publishing (OIDC): the publisher page has a
+  # policy for this workflow file and the marketplace-publish environment, so no
+  # token is stored. The environment's required reviewer approves each publish,
+  # after testing the VSIX.
+  marketplace:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: marketplace-publish
+    permissions:
+      contents: read
+      id-token: write # Marketplace trusted publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: ontology-driven-development-${{ github.ref_name }}
+          path: vsix
+      - name: Verify the checksum
+        working-directory: vsix
+        run: sha256sum --check --strict SHA256SUMS
+      - name: Publish the VSIX (skips a version that is already on the Marketplace)
+        run: npx --no-install vsce publish --oidc --skip-duplicate --packagePath "vsix/ontology-driven-development-${GITHUB_REF_NAME#v}.vsix"
 
   # Publishes the CLI and its core library to npm, after the VSIX job has
-  # passed npm run verify. The VSIX itself stays a draft for manual testing.
+  # passed npm run verify.
   # Uses npm trusted publishing (OIDC): each package on npmjs.com trusts this
   # workflow file in the npm-publish environment, so no token is stored. npm
   # adds provenance automatically. The environment must match the Trusted
