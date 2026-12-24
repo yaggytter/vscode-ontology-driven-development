@@ -2,7 +2,6 @@ import type cytoscape from "cytoscape";
 import type { DocumentLayout } from "../../src/preview/layoutStore";
 import type { ExploredView } from "./exploreTriples";
 import { anchorsForNewNodes, explorationElements, ringPositions, ringRadius } from "./explorationElements";
-import { graphLayoutOptions } from "./layoutOptions";
 import { restorationPlan } from "./layoutPersistence";
 
 /**
@@ -26,44 +25,74 @@ function cardReach(node: cytoscape.NodeSingular): number {
   return Math.max(node.width(), node.height()) / 2;
 }
 
-/** Two nodes share a key only when they sit on exactly the same point. */
-function positionKey({ x, y }: cytoscape.Position): string {
-  return `${x},${y}`;
+/** Whether `node`, put at `position`, would come closer than `gap` to a card in `others`. */
+function overlapsAny(
+  node: cytoscape.NodeSingular,
+  position: cytoscape.Position,
+  others: readonly cytoscape.NodeSingular[],
+  gap = 0,
+): boolean {
+  return others.some((other) => {
+    const { x, y } = other.position();
+    return (
+      Math.abs(position.x - x) < (node.outerWidth() + other.outerWidth()) / 2 + gap &&
+      Math.abs(position.y - y) < (node.outerHeight() + other.outerHeight()) / 2 + gap
+    );
+  });
+}
+
+/** Room left between a newly placed card and the others. */
+const CARD_GAP = 12;
+
+/** How far a card moves outward at a time while it looks for free space. */
+const OUTWARD_STEP = 40;
+
+/** The first free place from `start` outward, on the line from `center` through it. */
+function freePositionOutward(
+  node: cytoscape.NodeSingular,
+  center: cytoscape.Position,
+  start: cytoscape.Position,
+  others: readonly cytoscape.NodeSingular[],
+): cytoscape.Position {
+  const distance = Math.hypot(start.x - center.x, start.y - center.y) || 1;
+  const step = { x: ((start.x - center.x) / distance) * OUTWARD_STEP, y: ((start.y - center.y) / distance) * OUTWARD_STEP };
+  let position = start;
+  // Ends: `others` is finite, and every step leads further away from it.
+  while (overlapsAny(node, position, others, CARD_GAP)) {
+    position = { x: position.x + step.x, y: position.y + step.y };
+  }
+  return position;
 }
 
 /**
  * Places every node that has no position yet: where the user left it before
  * (saved per document in the "explore" namespace), or on a ring around the
  * placed node it hangs off, level by level outward. The rings are sized from
- * the cards, so neighbors do not land on each other. A saved position that is
- * exactly another node's is not used: earlier versions could save a whole
- * drawing collapsed onto one point. Returns the ids it placed on rings.
+ * the cards, so neighbors do not land on each other, and a card whose place is
+ * taken moves outward. A saved position that would overlap another card is not
+ * used: positions saved from different drawings can collide, and earlier
+ * versions could save a whole drawing collapsed onto one point.
  */
 function placeOnRings(
   instance: cytoscape.Core,
   elements: readonly cytoscape.ElementDefinition[],
   placedIds: Set<string>,
   deps: ExplorationDrawingDeps,
-): Set<string> {
+): void {
   const nodesById = new Map<string, cytoscape.NodeSingular>();
   instance.nodes().forEach((node) => {
     nodesById.set(node.id(), node);
   });
   const saved = restorationPlan([...nodesById.keys()].filter((id) => !placedIds.has(id)), "explore", deps.getLayout()).positions;
-  const taken = new Set([...placedIds].flatMap((id) => {
-    const node = nodesById.get(id);
-    return node ? [positionKey(node.position())] : [];
-  }));
+  const placedNodes = (): cytoscape.NodeSingular[] => [...nodesById.values()].filter((node) => placedIds.has(node.id()));
   saved.forEach((position, id) => {
-    if (taken.has(positionKey(position))) {
-      return;
+    const node = nodesById.get(id);
+    if (node && !overlapsAny(node, position, placedNodes())) {
+      node.position(position);
+      placedIds.add(id);
     }
-    taken.add(positionKey(position));
-    nodesById.get(id)?.position(position);
-    placedIds.add(id);
   });
 
-  const ringed = new Set<string>();
   for (;;) {
     const anchors = anchorsForNewNodes(elements, placedIds);
     if (anchors.size === 0) {
@@ -82,14 +111,13 @@ function placeOnRings(
         return;
       }
       const radius = ringRadius(cardReach(anchor), nodes.map(cardReach));
-      ringPositions({ ...anchor.position() }, nodes.length, radius).forEach((position, i) => {
-        nodes[i].position(position);
+      const center = { ...anchor.position() };
+      ringPositions(center, nodes.length, radius).forEach((position, i) => {
+        nodes[i].position(freePositionOutward(nodes[i], center, position, placedNodes()));
         placedIds.add(nodes[i].id());
-        ringed.add(nodes[i].id());
       });
     });
   }
-  return ringed;
 }
 
 /**
@@ -115,10 +143,9 @@ function layoutExplorationRings(
 }
 
 /**
- * Puts new nodes on rings around the nodes they hang off, then lets fCoSE
- * tidy up any overlap with the rest, every node that was already drawn
- * pinned in place — whichever algorithm the toolbar names, since Dagre cannot
- * keep existing positions.
+ * Puts new nodes on rings around the nodes they hang off, clear of every
+ * other card. Nodes already drawn stay where they are, so no layout algorithm
+ * runs here: with the rest pinned, fCoSE pushed the new cards onto them.
  */
 function placeNewExplorationNodes(
   instance: cytoscape.Core,
@@ -128,26 +155,10 @@ function placeNewExplorationNodes(
 ): void {
   const freshIds = new Set(fresh.map((n) => n.id()));
   const placed = new Set(instance.nodes().map((n) => n.id()).filter((id) => !freshIds.has(id)));
-  const ringed = placeOnRings(instance, elements, placed, deps);
-
-  const pinned: { nodeId: string; position: cytoscape.Position }[] = [];
-  instance.nodes().forEach((n) => {
-    if (!ringed.has(n.id())) {
-      pinned.push({ nodeId: n.id(), position: { ...n.position() } });
-    }
-  });
-  instance.one("layoutstop", () => {
-    deps.fitReadable(instance, fresh.union(fresh.neighborhood()), 60);
-    deps.persistPositions(instance);
-  });
-  instance
-    .layout({
-      ...graphLayoutOptions("fcose", true, true),
-      randomize: false,
-      fixedNodeConstraint: pinned,
-      // fCoSE's own option, missing from cytoscape's typings.
-    } as unknown as cytoscape.LayoutOptions)
-    .run();
+  placeOnRings(instance, elements, placed, deps);
+  instance.layout({ name: "preset", fit: false }).run();
+  deps.fitReadable(instance, fresh.union(fresh.neighborhood()), 60);
+  deps.persistPositions(instance);
 }
 
 /**
