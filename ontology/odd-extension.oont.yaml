@@ -96,7 +96,7 @@ objectTypes:
 
   DiagramLayout:
     displayName: 図のレイアウト
-    description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。探索では、保存した位置がほかのノードの位置とまったく同じなら使わず、そのノードを配置し直す。
+    description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。探索では、保存した位置に置くとほかのカードと重なるなら使わず、そのノードを重ならない場所に配置し直す。
     requirements: [REQ-013]
     primaryKey: layoutId
     properties:
