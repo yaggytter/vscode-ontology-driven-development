@@ -4,10 +4,14 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
-## [Unreleased]
+## [0.10.2] — Cards that keep their distance
+
+Core and the CLI are unchanged apart from the version.
 
 - **Fixed: cards piled up when exploring from an unrelated element.** Choosing a starting element that shared nothing with the drawing put every card on one point. It is now laid out from scratch, and a saved position is not reused where it would cover another card. Cards added by expanding a node no longer land on the ones already drawn either. Drawings already saved in that state spread out when you open them again.
 - **Fixed: the panel shifted sideways or up in narrow editors.** Choosing a starting element from the list while the Inspector was closed scrolled the whole panel, toolbar included. Focus now moves to the diagram, where Enter and Backspace keep working. The Tab key also skips a closed Inspector.
+- **Dependencies**: `domutils`, which the SPARQL engine's HTML parsers use, is updated to 4.1.2 for [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) and related advisories.
+- **Tutorial 9** now needs Node.js 22.12 or later (was 22.6), because its example uses the same update.
 
 ## [0.10.1] — Learn by playing
 
