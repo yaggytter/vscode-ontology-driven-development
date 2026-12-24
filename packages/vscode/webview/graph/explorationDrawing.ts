@@ -26,12 +26,18 @@ function cardReach(node: cytoscape.NodeSingular): number {
   return Math.max(node.width(), node.height()) / 2;
 }
 
+/** Two nodes share a key only when they sit on exactly the same point. */
+function positionKey({ x, y }: cytoscape.Position): string {
+  return `${x},${y}`;
+}
+
 /**
  * Places every node that has no position yet: where the user left it before
  * (saved per document in the "explore" namespace), or on a ring around the
  * placed node it hangs off, level by level outward. The rings are sized from
- * the cards, so neighbors do not land on each other. Returns the ids it
- * placed on rings.
+ * the cards, so neighbors do not land on each other. A saved position that is
+ * exactly another node's is not used: earlier versions could save a whole
+ * drawing collapsed onto one point. Returns the ids it placed on rings.
  */
 function placeOnRings(
   instance: cytoscape.Core,
@@ -44,7 +50,15 @@ function placeOnRings(
     nodesById.set(node.id(), node);
   });
   const saved = restorationPlan([...nodesById.keys()].filter((id) => !placedIds.has(id)), "explore", deps.getLayout()).positions;
+  const taken = new Set([...placedIds].flatMap((id) => {
+    const node = nodesById.get(id);
+    return node ? [positionKey(node.position())] : [];
+  }));
   saved.forEach((position, id) => {
+    if (taken.has(positionKey(position))) {
+      return;
+    }
+    taken.add(positionKey(position));
     nodesById.get(id)?.position(position);
     placedIds.add(id);
   });
@@ -137,23 +151,24 @@ function placeNewExplorationNodes(
 }
 
 /**
- * Draws the exploration (REQ-015) into `instance`. The first drawing puts the
- * root in the middle and its neighbors on rings; later steps keep every drawn
- * node where it is and place only the new ones, next to the node they hang
- * off. The toolbar's algorithm applies when the user re-runs the layout.
+ * Draws the exploration (REQ-015) into `instance`. The first drawing, or one
+ * that shares no node with what is drawn, puts the root in the middle and its
+ * neighbors on rings; other steps keep every drawn node where it is and place
+ * only the new ones, next to the node they hang off. The toolbar's algorithm applies when the user re-runs the layout.
  * Returns true when it drew from scratch.
  */
+// Ontology: actionTypes.setExplorationRoot (REQ-015)
 export function drawExploration(instance: cytoscape.Core, isInitial: boolean, deps: ExplorationDrawingDeps): boolean {
   const elements = explorationElements(deps.getView(), { groupLabel: deps.getGroupLabel() }, deps.getEditableIds());
-  const existingIds = new Set(instance.nodes().map((n) => n.id()));
-  if (isInitial || existingIds.size === 0) {
+  const nextIds = new Set(elements.map((e) => e.data.id as string));
+  const hasSharedNode = instance.nodes().toArray().some((n) => nextIds.has(n.id()));
+  if (isInitial || !hasSharedNode) {
     instance.elements().remove();
     instance.add(elements);
     layoutExplorationRings(instance, elements, deps);
     return true;
   }
 
-  const nextIds = new Set(elements.map((e) => e.data.id as string));
   instance.elements().filter((e) => !nextIds.has(e.id())).remove();
   const keptIds = new Set(instance.nodes().map((n) => n.id()));
   for (const element of elements) {

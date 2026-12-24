@@ -333,6 +333,8 @@ const explorationController = createExplorationController({
     persistViewState();
   },
   onRevealInSource: (id) => post({ type: "jumpToNode", nodeId: id }),
+  isListVisible: () => inspectorOpen,
+  focusCanvas: () => cyContainer.focus({ preventScroll: true }),
 });
 
 /** Where node positions of the drawing on screen are saved (see LayoutNamespace). */

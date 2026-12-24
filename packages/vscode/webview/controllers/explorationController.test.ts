@@ -22,7 +22,7 @@ const GRAPH: OntologyGraph = {
   ],
 };
 
-function setup() {
+function setup({ isListVisible = true } = {}) {
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K) => document.body.appendChild(document.createElement(tag));
   const elements = {
     modeGroup: make("div"),
@@ -38,6 +38,7 @@ function setup() {
   };
   const view: ViewMode = "triples";
   const onExplorationChange = vi.fn();
+  const focusCanvas = vi.fn();
   const controller = createExplorationController({
     elements,
     getRenderedView: () => view,
@@ -45,11 +46,13 @@ function setup() {
     onModeChange: vi.fn(),
     onExplorationChange,
     onRevealInSource: vi.fn(),
+    isListVisible: () => isListVisible,
+    focusCanvas,
   });
   controller.install(strings);
   controller.setGraph(GRAPH, false);
   controller.refreshChrome();
-  return { controller, elements, onExplorationChange };
+  return { controller, elements, onExplorationChange, focusCanvas };
 }
 
 function button(container: HTMLElement, text: string): HTMLButtonElement {
@@ -85,6 +88,14 @@ describe("explorationController", () => {
     button(elements.connections, "Expand (+1)").click();
     expect(document.activeElement?.classList.contains("exploration-title")).toBe(true);
     expect(elements.connections.contains(document.activeElement)).toBe(true);
+  });
+
+  it("NFR-003 setExplorationRoot: moves focus to the diagram, not into a closed Inspector", () => {
+    const { controller, elements, focusCanvas } = setup({ isListVisible: false });
+    button(elements.startOverlay, "a").click();
+    expect(controller.selectedId()).toBe(`${EX}a`);
+    expect(focusCanvas).toHaveBeenCalledOnce();
+    expect(elements.connections.contains(document.activeElement)).toBe(false);
   });
 
   it("REQ-015 expandNode: adds no Back step for the root or a node with nothing hidden", () => {

@@ -4,6 +4,11 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **Fixed: cards piled up when exploring from an unrelated element.** Choosing a starting element that shared nothing with the drawing put every card on one point. It is now laid out from scratch. Drawings already saved in that state spread out when you open them again.
+- **Fixed: the panel shifted sideways or up in narrow editors.** Choosing a starting element from the list while the Inspector was closed scrolled the whole panel, toolbar included. Focus now moves to the diagram, where Enter and Backspace keep working. The Tab key also skips a closed Inspector.
+
 ## [0.10.1] — Learn by playing
 
 Core, the CLI and the VS Code extension are unchanged apart from the version and a dependency update.

@@ -52,6 +52,10 @@ export interface ExplorationControllerDeps {
   /** The exploration moved (root, expansion, back): patch the drawing. */
   onExplorationChange: () => void;
   onRevealInSource: (id: string) => void;
+  /** Whether the Inspector, which holds the connections list, is open. */
+  isListVisible: () => boolean;
+  /** Puts keyboard focus on the diagram, where Enter and Backspace keep exploring. */
+  focusCanvas: () => void;
 }
 
 export interface ExplorationController {
@@ -126,9 +130,15 @@ export function createExplorationController(deps: ExplorationControllerDeps): Ex
   /**
    * The list is rebuilt after each step, which drops the focused button. Put
    * focus on the selected node's heading so a keyboard user carries on from
-   * the list instead of the top of the page (NFR-003).
+   * the list instead of the top of the page (NFR-003). Focusing the list while
+   * the Inspector is closed would scroll the whole panel to its off-screen
+   * position, so the diagram takes focus instead.
    */
   const focusList = (): void => {
+    if (!deps.isListVisible()) {
+      deps.focusCanvas();
+      return;
+    }
     el.connections.querySelector<HTMLElement>(".exploration-title")?.focus();
   };
 
