@@ -9,7 +9,7 @@ No server is involved this time. The example gives Claude Code one local command
 What you need:
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), installed and signed in. The conversations below use your Claude plan.
-- Node.js 22.6 or later (`node -v`).
+- Node.js 22.12 or later (`node -v`).
 - Git, VS Code and this extension.
 
 > Claude Code's replies differ from run to run. The transcripts below are from real runs; yours may use other queries that are just as correct. What to check is the same every time: did it run a query, and does every claim in the answer trace back to a row?

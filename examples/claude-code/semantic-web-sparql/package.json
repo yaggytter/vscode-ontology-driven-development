@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.6.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "sparql": "node --experimental-strip-types --no-warnings src/sparql.ts",
@@ -22,5 +22,8 @@
     "@types/n3": "1.26.1",
     "@types/node": "22.20.1",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
   }
 }
