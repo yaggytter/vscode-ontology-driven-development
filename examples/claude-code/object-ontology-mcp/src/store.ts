@@ -11,6 +11,8 @@ import type { LinkSide, LinkType, ObjectRecord, Ontology } from "./ontology.ts";
 export interface LogEntry {
   at: string;
   action: string;
+  /** The person who acted, when the server knows. */
+  actor?: string;
   arguments: Record<string, unknown>;
   outcome: "applied" | "rejected";
   details: string[];
@@ -19,6 +21,8 @@ export interface LogEntry {
 export interface OutboxEntry {
   at: string;
   action: string;
+  /** The person who acted, when the server knows. */
+  actor?: string;
   arguments: Record<string, unknown>;
   sideEffect: string;
 }

@@ -16,6 +16,10 @@ import { loadChecks, openWorkspace, readExportedTools, type ExportedTool } from 
  *   agent also needs to look things up before it acts.
  *
  * Usage: node --experimental-strip-types src/server.ts <workspace-dir>
+ *
+ * ACTOR_ID names the person who acts, for parameters with `from: actor`.
+ * This is NOT authentication: a server on stdio has no login, so it believes
+ * whoever starts it. A real server takes the person from the session.
  */
 
 const READ_TOOLS: ExportedTool[] = [
@@ -61,6 +65,7 @@ const READ_TOOLS: ExportedTool[] = [
 ];
 
 const workspace = openWorkspace(resolve(process.argv[2] ?? "."));
+const actor = process.env.ACTOR_ID;
 
 function text(body: string, isError = false): CallToolResult {
   return { content: [{ type: "text", text: body }], isError };
@@ -101,7 +106,7 @@ async function writeTool(name: string, args: Record<string, unknown>): Promise<C
   const ontology = loadOntology(workspace.ontologyPath);
   const store = loadStore(workspace.statePath, ontology);
   const checks = await loadChecks(workspace);
-  const outcome = executeAction(ontology, checks, workspace.guardsFile, store, name, args, workspace.now());
+  const outcome = executeAction(ontology, checks, workspace.guardsFile, store, name, args, workspace.now(), actor);
   saveStore(workspace.statePath, outcome.store);
   return text(outcome.text, !outcome.applied);
 }

@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-`npm test` should report 11 passing tests. They run the scenarios below without Claude Code, including one round trip through the real server over MCP.
+`npm test` should report 17 passing tests. They run the scenarios below without Claude Code, including some that talk to the real server over MCP.
 
 | Path | What it is |
 | --- | --- |
@@ -221,10 +221,11 @@ Then try to break the rules. Ask it to call `issueRefund` for TK-302 anyway, or 
 
 Each tool call goes through `src/server.ts`. It re-reads `workspace.json`, the ontology, the exported tools and the guards, so your edits take effect at once.
 
-1. **Arguments** are checked against the action's parameters: required, type, enum, and whether each referenced object exists (`src/actions.ts`).
-2. **Preconditions** are looked up in `src/guards/<ontology>.ts` by their `expr` text. The extension never evaluates `expr`; this is where it gets implemented. A precondition with no check rejects the action.
-3. **Rules** (`createObject`, `modifyObject`, `createLink`, ...) are applied to a copy of the data, so a call is applied completely or not at all.
-4. The call goes into the **audit log**, and the action's side effects go into the **outbox** in `state.json`.
+1. **The person who acts** fills the parameters with [`from: actor`](../reference/object-ontology-format.md#the-person-who-acts). A call that passes one is rejected, and so is every call of such an action when nobody is signed in. The two ontologies here have no such parameter, so you will not see this unless you add one. If you do, export the tools and the summary again with the new version, or the agent still sees an input that the server refuses. The server takes the person from the environment variable `ACTOR_ID`, which you can set under `env` in `.mcp.json`. **This is not authentication:** the server believes whoever starts it.
+2. **Arguments** are checked against the action's parameters: required, type, enum, and whether each referenced object exists (`src/actions.ts`).
+3. **Preconditions** are looked up in `src/guards/<ontology>.ts` by their `expr` text. The extension never evaluates `expr`; this is where it gets implemented. A precondition with no check rejects the action.
+4. **Rules** (`createObject`, `modifyObject`, `createLink`, ...) are applied to a copy of the data, so a call is applied completely or not at all.
+5. The call goes into the **audit log**, with the person who acted, and the action's side effects go into the **outbox** in `state.json`.
 
 The server does exactly what the ontology declares and nothing more. For example, `assignVehicle` doesn't increase the vehicle's `loadKg`, because no rule says it should. Whether it should is a modelling question, and the ontology is where to answer it.
 
@@ -232,7 +233,7 @@ The server does exactly what the ontology declares and nothing more. For example
 
 - Replace `state.json` with your database in `src/store.ts`. The tools and checks stay the same.
 - Run real side effects (email, SMS, route updates) from the outbox, after the write has committed.
-- Add authentication, and decide which actions need a human's approval. Claude Code's permission prompt is the development-time stand-in for that.
+- Add authentication, take the person who acts from the session instead of `ACTOR_ID`, and decide which actions need a human's approval. Claude Code's permission prompt is the development-time stand-in for that.
 
 ## Troubleshooting
 

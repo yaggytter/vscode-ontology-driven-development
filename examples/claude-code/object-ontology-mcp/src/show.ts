@@ -17,7 +17,7 @@ if (type && id) {
 } else {
   console.log("Log:");
   for (const entry of store.log) {
-    console.log(`  ${entry.outcome.padEnd(8)} ${entry.action} ${JSON.stringify(entry.arguments)}`);
+    console.log(`  ${entry.outcome.padEnd(8)} ${entry.action} ${JSON.stringify(entry.arguments)}${entry.actor ? ` by ${entry.actor}` : ""}`);
     for (const detail of entry.details) {
       console.log(`           - ${detail}`);
     }
