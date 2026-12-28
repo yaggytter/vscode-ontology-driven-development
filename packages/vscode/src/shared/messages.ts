@@ -168,6 +168,15 @@ export interface UiStrings {
   actionValidationsLabel: string;
   actionSideEffectsLabel: string;
   actionTriggerLabel: string;
+  actionCallersLabel: string;
+  /** Shown when the callers of an action do not include agents. */
+  actionNotAgentTool: string;
+  actionReversibleLabel: string;
+  actionReversibleYes: string;
+  actionReversibleNo: string;
+  actionApprovalLabel: string;
+  actionApprovalRequester: string;
+  actionApprovalReviewer: string;
   actionRequiredLabel: string;
   actionExportToolsLabel: string;
 }

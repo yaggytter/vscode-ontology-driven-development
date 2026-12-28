@@ -52,6 +52,19 @@ function validationProblems(action: OoActionType, validation: OoValidation, inde
     }));
 }
 
+/**
+ * The action types that have validations but no test file naming them, so
+ * checkCoverage says nothing about them. As elements, e.g. `actionTypes.borrowItem`.
+ */
+// Ontology: actionTypes.checkCoverage (REQ-054)
+export function uncheckedActionTypes(ontology: ObjectOntology, files: readonly CodeFile[]): string[] {
+  const traces = traceElements(files);
+  return ontology.actionTypes
+    .filter((action) => action.validations.length > 0)
+    .map((action) => `actionTypes.${action.apiName}`)
+    .filter((element) => (traces.get(element)?.tests ?? []).length === 0);
+}
+
 // Ontology: actionTypes.checkCoverage (REQ-054)
 export function checkCoverage(ontology: ObjectOntology, files: readonly CodeFile[]): CoverageProblem[] {
   const traces = traceElements(files);

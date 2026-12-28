@@ -47,6 +47,15 @@ Turtle でアウトライン、ホバー、補完、シンボルの名前変更�
 - ツールは `description` を解釈しない（validation の `expr` と同じく、人と AI が読むためのもの）。
 出典：利用者の報告（ODD v0.8.1 の勧めに合わせて `x-` を減らしたプロジェクトで、`x-when`・`x-set`・`x-upsert`・`x-cascade`・`x-forEach` がドメインの意味なのに残った）。validation と trigger の `description` と同じ形にした
 
+### REQ-009 アクション型に、呼べる相手（`callers`）を書ける
+アクション型の `callers` に、そのアクションを呼べる相手を書く。`trigger`（いつ実行するか）とは別の問いで、`trigger` があるだけではエージェント用のツール定義から外さない。
+- 値は `user`（人が画面などから）、`agent`（AI エージェントがツールとして）、`system`（システムが自分で）のリスト。省略したら `[user, agent]` とみなす。値のない `callers:` は、書かなかったものとみなす。
+- 空のリスト、知らない値、リストでないものはエラー。同じ値の繰り返しは警告。エラーのある `callers` では、読めた値だけを使う（書き間違いでエージェントに渡らないようにするため）。`agent` を含むアクション型が1つもなくても、診断は出さない。
+- ツール定義（REQ-040）には、`agent` を含むアクション型だけを出す。
+- 要約（REQ-041）、アクションパネル（REQ-012）、Turtle（`oont:callers`、値ごとに1つ）には、書いたアクション型にだけ出す。アクションパネルでは、`agent` を含まないアクション型がツール定義に出ないことも示す。
+- 「総務だけ」のような業務上の権限は書かない（validation に書く）。`oont` は呼び出しを止めない。止めるのは実装。
+出典：`docs/ja/reference/object-ontology-format.md`（アクション型）。会議室予約のサンプルで、システムが定期的に実行する `releaseNoShow` が、エージェント用のツールとしても出ていた
+
 ## 図
 
 ### REQ-010 オントロジーを図でプレビューする
@@ -117,6 +126,8 @@ Semantic Web 用と Object Ontology 用に、選んで実行するだけで試�
 
 ### REQ-040 アクション型を AI エージェント用のツール定義として書き出す
 JSON Schema 形式（MCP や function calling で使う形）で書き出す。要件 ID はツール定義に含めない。`trigger` があるアクション型は、そのきっかけを説明に含める。
+- `callers`（REQ-009）に `agent` を含まないアクション型は出さない。
+- `oont export tools` では、`--actions a,b` で指定したアクション型だけを、オントロジーに書いた順で出せる。オントロジーにない名前、`callers` に `agent` を含まないアクション型、空の名前、`tools` 以外のエクスポートでの指定は、使い方のエラー（終了コード 2）で、何も書き出さない。
 出典：`docs/ja/ai/tutorial-6-object-ontology-ai-agents.md`
 
 ### REQ-041 LLM のコンテキストに入れる要約を書き出す
@@ -130,6 +141,19 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 同じ入力からは、拡張機能のコマンドと `oont export` がまったく同じ内容を出す。両方とも `packages/core` の同じ関数を使う。
 出典：`docs/ja/reference/cli.md`
 
+### REQ-044 元に戻せない操作と、承認が要る操作を宣言できる（`reversible`・`reversedBy`・`approval`）
+アクション型に、実行したら元に戻せるかと、実行の前にだれの承認が要るかを書く。どれも省略でき、省略は「宣言なし」で、「元に戻せる」「承認は要らない」とは読まない。宣言のないアクション型の出力は変えない。
+- `reversible` は真偽値。`false` は、オントロジーのどのアクションでも元に戻せないこと。
+- `reversedBy` は、元に戻すアクション型の API 名の空でないリスト。`reversible: true` のときだけ書ける。ない名前、自分の名前、`reversible: true` のない `reversedBy` はエラー。戻すアクションが本当に元の状態に戻すかは確かめない。
+- `approval` は `by` と `description`（何を確かめるか。空白だけは不可）を持つマッピングで、どちらも必須。`by` は `requester`（頼んだ本人が確かめる）か `reviewer`（本人ではない人が承認する）。ほかの値はエラー。
+- `approval` と `trigger` の両方があれば警告（システムが実行するのに、人の承認を待つことになるため）。
+- 値のない `reversible:`・`reversedBy:`・`approval:` は、書かなかったものとみなす。
+- ツール定義（REQ-040）の説明に、`reversible: false`、`reversedBy`、`approval` を `Trigger` の行の前に出す。`reviewer` のときは、利用者本人の確認では足りないと書く。
+- `reversible` か `approval` を書いたアクション型には、MCP のツール注釈 `destructiveHint` も出す。「元に戻せるか」ではなく「追加だけか」を表す注釈なので、ルールから決める。`modifyObject`・`deleteObject`・`deleteLink` が1つでもあれば `true`、`createObject`・`createLink` だけなら `false`、ルールがなければ出さない。
+- 要約（REQ-041）、アクションパネル（REQ-012）、Turtle（`oont:reversible`、`oont:reversedBy`、`oont:approvalBy`、`oont:approvalDescription`）にも出す。
+- 宣言は、エージェントと実装者に伝えるもので、`oont` は実行を止めない。止めるのは実装。
+出典：`docs/ja/reference/object-ontology-format.md`（アクション型）。MCP 仕様書 2026-07-28 版の `ToolAnnotations`。オントロジーに「人に確かめてから」と書く場所がなく、エージェントが自分の判断で止まったり進んだりしていた
+
 ## CLI
 
 ### REQ-050 `oont validate` でファイルとディレクトリをまとめて検証する
@@ -138,6 +162,7 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 
 ### REQ-051 `oont` の終了コードを 0・1・2 に分ける
 エラーなしは 0、エラーあり（`--strict` なら警告も）は 1、使い方やファイルの問題は 2。Object Ontology でないファイルを直接指定したときも 2。`oont trace` と `oont coverage` では、見つけたファイルが Object Ontology として読めない（YAML か JSON として解析できない）ときも 2 で、`oont validate` で詳細を見るよう伝える。
+どのサブコマンドでも、`--` より前に `--help` か `-h` があれば、ほかの引数に誤りがあっても実行せず、使い方を標準出力に出して 0 で終わる。
 出典：`docs/ja/reference/cli.md`
 
 ### REQ-052 `oont trace` で実装とテストへのトレースを検査する
@@ -168,6 +193,7 @@ Git のコミット範囲（例：`origin/main..HEAD`）の各コミットにつ
 指定したファイルとディレクトリの Object Ontology について、アクション型のバリデーションごとに、名前で結び付いたテストがあるかを確かめる。
 - バリデーションの各要件 ID について、そのアクション型を `Ontology:` コメントで名指しするテストのファイル（判定は REQ-052 と同じ）のどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれていれば、テストがあるとみなす。スキルのテスト名の決まり（`REQ-002 reserveRoom: …`）に合わせた判定で、テストフレームワークには依存しない。
 - 見つからなければ警告。要件を持たないバリデーションも警告（テストと結び付けられないため）。テストへのトレースがないアクション型は対象外（`oont trace` が報告する）。
+- 対象外のうち、バリデーションがあるアクション型の数を、text と json の両方に必ず出す（0 のときも）。テストが見つからずに何も調べなかったことに気づけるようにするため。警告にはせず、`--strict` でも終了コードは変えない。
 - `--code` とコードの探し方、出力形式、`--strict`、終了コードは `oont trace` と同じ。
 - 確かめるのは名前だけで、テストが正しいかは分からない。
 出典：`docs/ja/reference/cli.md`（`oont coverage`）。Q-003 から生まれた、ODD ガイドのゲート G4

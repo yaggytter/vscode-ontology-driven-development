@@ -69,6 +69,7 @@ actionTypes:
     description: Release a booking nobody checked in to.
     requirements: [REQ-002]
     trigger: { kind: schedule, description: Every minute. }   # the system runs it; without trigger, a user does
+    callers: [system]   # not a tool for agents; without callers, users and agents may call it
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
@@ -90,9 +91,12 @@ objects:                             # examples, not real data
 | Property | `type` (required): `string`, `integer`, `decimal`, `double`, `boolean`, `date`, `timestamp`, `geopoint`, or a list such as `string[]`. Also `displayName`, `description`, `unit`, `enum` (strings only), `required` |
 | Interface | `displayName`, `description`, `extends`, `properties`, `requirements`. Implementing types must have all its properties. |
 | Link type | `from`, `to` (required), `displayName`, `description`, `foreignKey` (`Type.property`), `requirements` |
-| Link end | `objectType`, `name` (required), `cardinality` (`one` or `many`, default `many`), `displayName` |
-| Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `requirements` |
+| Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `callers`, `reversible`, `reversedBy`, `approval`, `requirements` |
+| Link end | `objectType`, `name` (required), `cardinality` (`one` or `many`, default `many`: how many objects of the other side one object of this side links to), `displayName` |
 | Trigger | `kind` (required): `event` or `schedule`; `description` (required): when it runs. Omit `trigger` for an action that a user or an agent runs. |
+| Callers | A non-empty list of `user`, `agent`, `system`: who may call the action. Omitted means `[user, agent]`, even with a `trigger`. Only actions with `agent` are exported as agent tools. Business roles are validations, not callers. |
+| Undoing | `reversible`: `true` or `false`; `reversedBy`: the action types that undo it (only with `reversible: true`). Omitted says nothing, not "can be undone". |
+| Approval | `by` (required): `requester` (the person who asked confirms) or `reviewer` (another person approves); `description` (required): what they check. With a `trigger` too, a warning. |
 | Parameter | `type` (required): a property type or `objectRef`; `objectType` (for `objectRef`), `required`, `displayName`, `description`, `enum` |
 | Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. `description` (optional, non-empty) says in one line what `op` and `set` cannot: a condition on this one effect, a computed value, an upsert, a cascade. A condition that rejects the whole action is a validation, not a rule description. |
 | Validation | A plain string, or `{ description (required), expr, requirements }`. The tools do not evaluate `expr`. |

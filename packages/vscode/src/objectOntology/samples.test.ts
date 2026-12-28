@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildAgentTools, objectOntologyToQuads, parseObjectOntology } from "@yaggytter/object-ontology-core";
+import { actionCallers, buildAgentTools, objectOntologyToQuads, parseObjectOntology } from "@yaggytter/object-ontology-core";
 import { objectOntologyToSchemaModel } from "./toSchemaModel";
 import { detectObjectOntology, OBJECT_ONTOLOGY_FILE_PATTERN } from "@yaggytter/object-ontology-core";
 import { runSparqlQuery } from "../sparql/engine";
@@ -41,7 +41,7 @@ describe("bundled Object Ontology samples", () => {
         const ontology = parsed.ontology!;
         expect(ontology.linkTypes.length).toBeGreaterThan(0);
         expect(ontology.actionTypes.length).toBeGreaterThan(0);
-        expect(buildAgentTools(ontology).tools.length).toBe(ontology.actionTypes.length);
+        expect(buildAgentTools(ontology).tools.length).toBe(ontology.actionTypes.filter((a) => actionCallers(a).includes("agent")).length);
         const result = await runSparqlQuery(
           objectOntologyToQuads(ontology),
           "PREFIX oont: <urn:object-ontology:vocab#> ASK { ?side a oont:LinkSide . ?a ?side ?b }",

@@ -199,6 +199,17 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
     for (const effect of action.sideEffects) {
       sink.text(iri, `${OONT}sideEffect`, effect);
     }
+    for (const caller of action.callers ?? []) {
+      sink.text(iri, `${OONT}callers`, caller);
+    }
+    if (action.reversible !== undefined) {
+      sink.typed(iri, `${OONT}reversible`, String(action.reversible), `${XSD}boolean`);
+    }
+    for (const name of action.reversedBy ?? []) {
+      sink.iri(iri, `${OONT}reversedBy`, actionTypeIri(ns, name));
+    }
+    sink.text(iri, `${OONT}approvalBy`, action.approval?.by);
+    sink.text(iri, `${OONT}approvalDescription`, action.approval?.description);
   }
 }
 
