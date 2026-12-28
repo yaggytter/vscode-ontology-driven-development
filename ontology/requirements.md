@@ -284,6 +284,18 @@ validation の式（`expr`）は、今まで人が読むだけのものだった
 - ライブラリが ES モジュールだけなので、CLI には Node.js 22.12 以上が要る。
 出典：`docs/ja/reference/object-ontology-format.md`、`docs/ja/reference/diagnostics.md`
 
+### REQ-075 CEL の式の名前、型、結果を検査する
+`exprLanguage: cel` のファイルで、構文の読めた式を、オントロジーの型と突き合わせる。式は実行しない。
+- 使える変数は、アクションのパラメーターと `now`（実行するときの日時）。`$` は付けない。`createObject` の `as` の名前は使えない（式は、ルールを実行する前の条件だから）。
+- 型の対応：`integer` は `int`、`decimal` と `double` は `double`、`date` は `timestamp` と比べられない専用の型、`geopoint` は何でもよい型。モノは、プロパティと、リンクの端の名前でたどれる。`cardinality: many` の端は一覧になる。インターフェースの型では、インターフェースのプロパティだけを使える。
+- モノどうしの `==`・`!=`・`in` は、主キーが同じなら同じとみなす。型が違えばエラー。インターフェースと、それを実装する型は比べられる。
+- 足す関数は4つ：`date(string)`、`dateIn(timestamp, string)`（その時間帯での日付）、`daysBetween(date, date)`、`abs`。日付の数え方には時間帯を必ず書かせる（どの国の0時かで1日ずれるため）。
+- エラー：`expr-unknown-name`（知らない変数、プロパティ、リンク。`has()` の中も見る。近い名前があれば添える）、`expr-unknown-function`、`expr-type`、`expr-not-boolean`（結果が真偽値でない）、`expr-enum-value`（`enum` にない文字と比べている）、`expr-literal-invalid`（`timestamp`・`duration`・`date` に渡した決まった文字が読めない）。
+- 警告：`expr-constant`（変数を1つも使っていない）、`expr-reserved-name`（`package`・`in`・`now` のような、式の中で使えない名前のパラメーター、プロパティ、リンクの端）。
+- 型の書き方に誤りがあって読めなかったところから先は「何でもよい」とみなし、式で2件目を出さない。
+- ないかもしれない値を `has()` なしで使っていることや、意味の間違いは見つからない。
+出典：`docs/ja/reference/object-ontology-format.md`、`docs/ja/reference/diagnostics.md`
+
 ## 横断的な要件
 
 ### NFR-001 ローカルで処理し、外部に送らない
