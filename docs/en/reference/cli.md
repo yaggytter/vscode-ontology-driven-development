@@ -1,6 +1,6 @@
 # CLI Reference (`oont`)
 
-`oont` checks and exports Object Ontology files outside VS Code: in a terminal, in CI, or from an AI coding agent such as Claude Code. It uses the same core library as the extension, so it reports the same diagnostics and writes the same exports.
+`oont` checks and exports Object Ontology files outside VS Code: in a terminal, in CI, or from an AI coding agent such as Claude Code. It uses the same core library as the extension, so it reports the same diagnostics and writes the same exports. The one exception is [`namespace-shared`](object-ontology-format.md#info), which compares several files and comes only from `oont validate`.
 
 `oont` works on local files only. It makes no network requests and sends no telemetry.
 
@@ -25,10 +25,10 @@ oont trace    <path>... --code <path>... [--format text|json] [--strict]
 oont coverage <path>... --code <path>... [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
-oont export tools   <file> [-o <out>]
+oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
-oont --help
+oont [<command>] --help
 oont --version
 ```
 
@@ -39,10 +39,10 @@ oont --version
 | `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
-| `export tools` | Writes the action types as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
+| `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
-| `--help`, `-h` | Prints the usage text. |
+| `--help`, `-h` | Prints the usage text and exits with code 0. After a command (`oont validate --help`) it does the same and does not run the command. |
 | `--version`, `-v` | Prints the CLI version. |
 
 ## `oont validate`
@@ -53,7 +53,7 @@ oont --version
 | --- | --- | --- |
 | `--format text` | yes | One line per diagnostic, then a summary line. |
 | `--format json` | | A JSON report on standard output. |
-| `--strict` | off | Treat warnings as failures (exit code 1). |
+| `--strict` | off | Treat warnings as failures (exit code 1). Info never fails. |
 
 ### Which files are checked
 
@@ -65,7 +65,7 @@ oont --version
 
 ### Text output
 
-Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines and columns start at 1, so VS Code's terminal turns them into clickable links. Diagnostics without a code have no `[...]` part. The last line counts files, errors and warnings. The examples on this page use the file from the [ODD tutorial](../odd/tutorial-requirements-to-ontology.md) with a typo (`REQ-04`) in one reference.
+Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines and columns start at 1, so VS Code's terminal turns them into clickable links. Diagnostics without a code have no `[...]` part. The last line counts files, errors and warnings, and info when there is some (`, 1 info`). The examples on this page use the file from the [ODD tutorial](../odd/tutorial-requirements-to-ontology.md) with a typo (`REQ-04`) in one reference.
 
 ```text
 $ oont validate room-booking.oont.yaml
@@ -78,13 +78,13 @@ room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by
 A clean run prints only the summary:
 
 ```text
-$ oont validate packages/vscode/samples examples
-7 files checked: 0 errors, 0 warnings
+$ oont validate packages/vscode/samples
+5 files checked: 0 errors, 0 warnings
 ```
 
 ### JSON output
 
-`--format json` prints one report. `code` is present only when the diagnostic has one. `range` gives 1-based start and end positions.
+`--format json` prints one report. `code` is present only when the diagnostic has one. `range` gives 1-based start and end positions. `summary.info` is present only when there is info.
 
 ```text
 $ oont validate room-booking.oont.yaml --format json
@@ -221,15 +221,16 @@ The options (`--code`, `--format`, `--strict`), the way files are found and the 
 | No line of the action type's test files names a requirement of the validation together with the action type. One warning per requirement. | warning |
 | A validation has no `requirements`. | warning |
 
-Action types that no test file names are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
+Action types that no test file names are skipped: `oont trace` reports those. The last line of the text output and `summary.uncheckedActionTypes` in the JSON always say how many of them have validations, so that a run that found no tests does not look like a clean one. The count is not a warning and does not change the exit code. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
 
 ```text
 $ oont coverage ontology --code src
 ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
 1 file checked against 24 code files: 0 errors, 1 warning
+0 action types with validations not checked (no test file names them)
 ```
 
-The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace`.
+The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace` plus `uncheckedActionTypes`.
 
 ## `oont commits`
 
@@ -305,6 +306,7 @@ oont export tools room-booking.oont.yaml -o tools.json
 ```
 
 - The kind is `tools`, `summary` or `turtle`, and exactly one file follows it.
+- With `export tools`, `--actions reserveRoom,cancelBooking` writes only those action types, in the order of the ontology. A name that is not an action type, or an action type whose [`callers`](object-ontology-format.md#callers) do not include `agent`, is a usage error (exit code 2), and nothing is written. Use it to give each agent only the tools it needs.
 - Without `-o`, the output goes to standard output. With `-o <out>`, it is written to that file (relative to the current directory), replacing any existing file.
 - The output is identical to the extension's export of the same name. For example, `oont export tools` on the delivery sample in `examples/claude-code/object-ontology-mcp/delivery/` reproduces the shipped `delivery-ops.tools.json` byte for byte.
 - Diagnostics are printed to standard error. **If the file has errors, nothing is written** and the exit code is 1. Warnings alone do not stop the export.

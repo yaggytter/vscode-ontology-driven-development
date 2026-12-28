@@ -62,7 +62,7 @@ Object Ontology は、ファイル名が `.oont.yaml`、`.oont.yml`、`.oont.jso
 - **要件 ID**：トップレベルの `requirements:`（要件台帳。ID → 見出し）と、オブジェクト型・インターフェース・リンク型・アクション型・validation に書く `requirements: [ID, ...]`（要件参照）です。`requirement-undefined`（エラー）や `requirement-unreferenced`（警告）など、コード付きの6つの診断で検査します。Inspector とアクションパネルには各要素の要件が表示されます。RDF に変換したモデルでは、要件が `oont:Requirement` のリソースになり、要素から `oont:satisfies` で参照されるので、SPARQL でたどれます。
 - **`x-` 拡張フィールド**：`x-` で始まるキーは、決まったフィールドを持つマッピングならどこにでも書けます。警告は出ず、図から編集しても消えず、エクスポートと RDF への変換には含まれません。
 
-[`oont` CLI](cli.md) は同じファイルを読み、VS Code の外で同じ診断を出します。
+[`oont` CLI](cli.md) は同じファイルを読み、VS Code の外で同じ診断を出します。複数のファイルの namespace が同じときの [`namespace-shared`](object-ontology-format.md#お知らせ) だけは、CLI だけが出します。
 
 図からの編集は YAML ファイルだけが対象です。JSON は表示のみなので、**Object Ontology の JSON を編集用に YAML へ変換...**（または図のバナーのリンク）で YAML にしてから編集してください。図からの編集は Turtle と同じ安全性の規則に従います。YAML の該当箇所だけを最小限のテキスト置換で書き換え、変更後のテキストを再パースし、意図した変更が反映されている場合にだけ適用します。安全に変更できない場合（YAML に構文エラーがあるときや、型がまだ主キーとして指定しているプロパティを削除しようとしたときなど）は、ファイルを書き換えずに理由を示して編集を断ります。
 

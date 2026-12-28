@@ -1,17 +1,20 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
+import { asksForHelp, EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
 import { commitsCommand } from "./commits";
 import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
 import { coverageCommand, traceCommand } from "./rootChecks";
 import { reviewContextCommand } from "./reviewContext";
 import {
+  agentActionProblem,
   agentToolsJson,
   buildContextSummary,
   objectOntologyToTurtle,
   parseObjectOntology,
+  sharedNamespaceInfo,
   type ObjectOntology,
   type OoDiagnostic,
+  type ParsedObjectOntology,
 } from "@yaggytter/object-ontology-core";
 
 /**
@@ -29,16 +32,17 @@ const USAGE = `Usage:
                 [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
                 [--since <commit>] [-o <out>]
-  oont export tools   <file> [-o <out>]
+  oont export tools   <file> [--actions <name>,...] [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
-  oont --help
+  oont [<command>] --help
   oont --version
 
 validate  Checks *.oont.yaml, *.oont.yml and *.oont.json files. A directory is
           searched recursively, skipping node_modules and dot directories.
           Exit code 0: no errors (with --strict: no warnings either),
           1: errors (with --strict: or warnings), 2: usage or file problems.
+          Info, such as a namespace that two files share, never fails.
 trace     Checks the ontologies against the Ontology: comments in the code
           under --code (e.g. "// Ontology: actionTypes.borrowItem"). Every
           action type needs a comment in its code and one in a test file
@@ -62,7 +66,9 @@ review-context
           ontology and code diffs. No LLM is called; an agent does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
-          Nothing is written when the file has errors.
+          Nothing is written when the file has errors. The tools are the action
+          types that agents may call (see callers); --actions keeps only the
+          named ones.
 `;
 
 const defaultIo: CliIo = {
@@ -71,22 +77,30 @@ const defaultIo: CliIo = {
   stderr: (text) => process.stderr.write(text),
 };
 
+type Command = (args: readonly string[], io: CliIo) => number | Promise<number>;
+
+const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+  ["validate", validateCommand],
+  ["trace", traceCommand],
+  ["coverage", coverageCommand],
+  ["commits", commitsCommand],
+  ["review-context", reviewContextCommand],
+  ["export", exportCommand],
+]);
+
+// Ontology: objectTypes.ValidationRun, actionTypes.exportOntology, actionTypes.exportReviewContext (REQ-051)
 export async function main(argv: readonly string[], io: CliIo = defaultIo): Promise<number> {
   try {
     const [command, ...rest] = argv;
+    const run = command === undefined ? undefined : COMMANDS.get(command);
+    if (run) {
+      if (asksForHelp(rest)) {
+        io.stdout(USAGE);
+        return EXIT_OK;
+      }
+      return await run(rest, io);
+    }
     switch (command) {
-      case "validate":
-        return validateCommand(rest, io);
-      case "trace":
-        return traceCommand(rest, io);
-      case "coverage":
-        return coverageCommand(rest, io);
-      case "commits":
-        return commitsCommand(rest, io);
-      case "review-context":
-        return reviewContextCommand(rest, io);
-      case "export":
-        return await exportCommand(rest, io);
       case "--help":
       case "-h":
         io.stdout(USAGE);
@@ -121,6 +135,7 @@ interface CheckedFile {
   /** As shown to the user: relative to cwd when the file is under it. */
   path: string;
   text: string;
+  parsed: ParsedObjectOntology;
   diagnostics: OoDiagnostic[];
 }
 
@@ -128,11 +143,17 @@ interface CheckedFile {
 function validateCommand(args: readonly string[], io: CliIo): number {
   const { values, positionals } = parse(args, REPORT_OPTIONS);
   const format = reportFormat(values.format);
-  const checked = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
+  const read = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
+  const shared = sharedNamespaceInfo(read);
+  const checked = read.map((file) => {
+    const info = shared.get(file.path);
+    return info ? { ...file, diagnostics: [...file.diagnostics, info] } : file;
+  });
 
   const errors = count(checked, "error");
   const warnings = count(checked, "warning");
-  io.stdout(format === "json" ? jsonReport(checked, errors, warnings) : textReport(checked, errors, warnings));
+  const counts = { errors, warnings, info: count(checked, "info") };
+  io.stdout(format === "json" ? jsonReport(checked, counts) : textReport(checked, counts));
   const failed = errors > 0 || (values.strict === true && warnings > 0);
   return failed ? EXIT_FAILED : EXIT_OK;
 }
@@ -140,7 +161,8 @@ function validateCommand(args: readonly string[], io: CliIo): number {
 function checkFile(absolute: string, io: CliIo): CheckedFile {
   const path = displayPath(absolute, io);
   const text = readOrThrow(absolute, path);
-  return { path, text, diagnostics: parseObjectOntology(text).diagnostics };
+  const parsed = parseObjectOntology(text);
+  return { path, text, parsed, diagnostics: parsed.diagnostics };
 }
 
 function count(files: readonly CheckedFile[], severity: OoDiagnostic["severity"]): number {
@@ -166,13 +188,20 @@ function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {
   return `${file.path}:${line}:${column}: ${diagnostic.severity}: ${diagnostic.message}${code}`;
 }
 
-function textReport(files: readonly CheckedFile[], errors: number, warnings: number): string {
+interface Counts {
+  errors: number;
+  warnings: number;
+  /** Reported only when there is some. */
+  info: number;
+}
+
+function textReport(files: readonly CheckedFile[], { errors, warnings, info }: Counts): string {
   const lines = files.flatMap((file) => file.diagnostics.map((d) => diagnosticLine(file, d)));
-  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}`);
+  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}${info > 0 ? `, ${info} info` : ""}`);
   return `${lines.join("\n")}\n`;
 }
 
-function jsonReport(files: readonly CheckedFile[], errors: number, warnings: number): string {
+function jsonReport(files: readonly CheckedFile[], { errors, warnings, info }: Counts): string {
   const report = {
     files: files.map((file) => ({
       path: file.path,
@@ -183,22 +212,42 @@ function jsonReport(files: readonly CheckedFile[], errors: number, warnings: num
         range: { start: position(file.text, d.range.start), end: position(file.text, d.range.end) },
       })),
     })),
-    summary: { files: files.length, errors, warnings },
+    summary: { files: files.length, errors, warnings, ...(info > 0 ? { info } : {}) },
   };
   return `${JSON.stringify(report, null, 2)}\n`;
 }
 
 // ------------------------------------------------------------------ export
 
-const EXPORTERS: Record<string, (ontology: ObjectOntology) => string | Promise<string>> = {
+interface ExportOptions {
+  actions?: string[];
+}
+
+const EXPORTERS: Record<string, (ontology: ObjectOntology, options: ExportOptions) => string | Promise<string>> = {
   tools: agentToolsJson,
   summary: (ontology) => buildContextSummary(ontology),
-  turtle: objectOntologyToTurtle,
+  turtle: (ontology) => objectOntologyToTurtle(ontology),
 };
 
-// Ontology: actionTypes.exportOntology (REQ-040, REQ-041, REQ-042, REQ-043, REQ-051)
+/** The names in `--actions a,b` (which may be repeated); undefined without the option. */
+function actionNames(kind: string, values: readonly string[] | undefined): string[] | undefined {
+  if (values === undefined) return undefined;
+  if (kind !== "tools") {
+    throw new UsageError("--actions works only with export tools.");
+  }
+  const names = values.flatMap((value) => value.split(",")).map((name) => name.trim());
+  if (names.includes("")) {
+    throw new UsageError("--actions needs names separated by commas.");
+  }
+  return names;
+}
+
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-041, REQ-042, REQ-043, REQ-051, REQ-009)
 async function exportCommand(args: readonly string[], io: CliIo): Promise<number> {
-  const { values, positionals } = parse(args, { output: { type: "string", short: "o" } });
+  const { values, positionals } = parse(args, {
+    output: { type: "string", short: "o" },
+    actions: { type: "string", multiple: true },
+  });
   const [kind, file, ...extra] = positionals;
   if (kind === undefined || !(kind in EXPORTERS)) {
     throw new UsageError(kind === undefined ? "export needs a kind: tools, summary or turtle." : `Unknown export "${kind}". Use tools, summary or turtle.`);
@@ -206,6 +255,7 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
   if (file === undefined || extra.length > 0) {
     throw new UsageError("export needs exactly one file.");
   }
+  const actions = actionNames(kind, values.actions as string[] | undefined);
   const absolute = resolve(io.cwd, file);
   if (statOrThrow(absolute, file).isDirectory()) {
     throw new UsageError(`${file} is a directory; export needs one file.`);
@@ -215,11 +265,16 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
   for (const diagnostic of checked.diagnostics) {
     io.stderr(`${diagnosticLine(checked, diagnostic)}\n`);
   }
-  const parsed = parseObjectOntology(checked.text);
+  const { parsed } = checked;
   if (!parsed.ontology || checked.diagnostics.some((d) => d.severity === "error")) {
     return EXIT_FAILED;
   }
-  const output = await EXPORTERS[kind](parsed.ontology);
+  const { ontology } = parsed;
+  const problem = actions?.map((name) => agentActionProblem(ontology, name)).find((p) => p !== undefined);
+  if (problem !== undefined) {
+    throw new UsageError(problem);
+  }
+  const output = await EXPORTERS[kind](ontology, { actions });
   if (typeof values.output === "string") {
     writeFileSync(resolve(io.cwd, values.output), output);
   } else {

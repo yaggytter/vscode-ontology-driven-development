@@ -97,6 +97,16 @@ suite("Ontology-Driven Development — Object Ontology", () => {
     assert.strictEqual(diagnostics![0].severity, vscode.DiagnosticSeverity.Error);
   });
 
+  test("REQ-002 diagnoseDocument: shows info as Information, with its code", async () => {
+    const doc = await vscode.workspace.openTextDocument({ language: "yaml", content: "objectOntology: 1\nname: 会議室予約\n" });
+    const diagnostics = await waitFor(() => {
+      const found = vscode.languages.getDiagnostics(doc.uri).filter((d) => d.code === "namespace-ambiguous");
+      return found.length > 0 ? found : undefined;
+    });
+    assert.ok(diagnostics, "expected a namespace-ambiguous diagnostic");
+    assert.strictEqual(diagnostics![0].severity, vscode.DiagnosticSeverity.Information);
+  });
+
   test("diagram edits round-trip through real WorkspaceEdits", async () => {
     const doc = await vscode.workspace.openTextDocument({ language: "yaml", content: "objectOntology: 1\nname: Fleet\n" });
     await applySplice(doc, planAddObjectType(doc.getText(), "Truck", "A delivery truck."));

@@ -92,6 +92,7 @@ reserveRoom:
 ```yaml
 objectOntology: 1
 name: 会議室予約
+namespace: "urn:example:room-booking#"
 description: ダブルブッキングと空予約をなくす会議室予約。
 
 requirements:
@@ -189,6 +190,7 @@ actionTypes:
 
 いくつか補足します。
 
+- `namespace` は、RDF に変換するときの IRI の先頭です。`name` が日本語のときは書いておきます。省略するとほかのオントロジーと同じ値になることがあります。
 - `Room` が REQ-003（定員）と REQ-007（利用停止）を参照しているのは、それらのルールに必要なプロパティを持っているからです。
 - `reserveRoom` の validation は、それぞれが守る要件を1つずつ参照しています。validation の参照はそれだけで数え、アクションの参照を引き継ぎません。
 - ほかに書くことがないプロパティは、`memberId: string` のような省略形で書いています。
@@ -238,8 +240,8 @@ Requirement "REQ-04" is not defined in requirements.
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 0 errors, 2 warnings
 ```
 
@@ -247,8 +249,8 @@ room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by
 
 ```text
 $ oont validate room-booking.oont.yaml --strict
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 0 errors, 2 warnings
 $ echo $?
 1

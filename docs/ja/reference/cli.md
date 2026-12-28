@@ -1,6 +1,6 @@
 # CLI リファレンス（`oont`）
 
-`oont` は、Object Ontology のファイルを VS Code の外で検証・エクスポートするコマンドです。ターミナル、CI、Claude Code などの AI コーディングエージェントから使えます。拡張機能と同じコアライブラリを使うので、診断もエクスポートの内容も拡張機能と同じです。
+`oont` は、Object Ontology のファイルを VS Code の外で検証・エクスポートするコマンドです。ターミナル、CI、Claude Code などの AI コーディングエージェントから使えます。拡張機能と同じコアライブラリを使うので、診断もエクスポートの内容も拡張機能と同じです。例外は、複数のファイルを比べる [`namespace-shared`](object-ontology-format.md#お知らせ) だけで、これは `oont validate` だけが出します。
 
 `oont` はローカルのファイルだけを扱います。ネットワークには接続せず、テレメトリも送りません。
 
@@ -25,10 +25,10 @@ oont trace    <path>... --code <path>... [--format text|json] [--strict]
 oont coverage <path>... --code <path>... [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
-oont export tools   <file> [-o <out>]
+oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
-oont --help
+oont [<command>] --help
 oont --version
 ```
 
@@ -39,10 +39,10 @@ oont --version
 | `coverage` | 各 validation の要件が、そのアクション名と一緒にアクションのテストに書かれているかを確かめます。 |
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
 | `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
-| `export tools` | アクション型を AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
+| `export tools` | エージェントが呼べるアクション型を、AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
-| `--help`、`-h` | 使い方を表示します。 |
+| `--help`、`-h` | 使い方を表示し、終了コード 0 で終わります。コマンドの後ろ（`oont validate --help`）でも同じで、コマンドは実行しません。 |
 | `--version`、`-v` | CLI の版を表示します。 |
 
 ## `oont validate`
@@ -53,7 +53,7 @@ oont --version
 | --- | --- | --- |
 | `--format text` | 既定 | 診断を1行ずつ表示し、最後に集計を1行表示します。 |
 | `--format json` | | JSON のレポートを標準出力に書きます。 |
-| `--strict` | オフ | 警告も失敗として扱います（終了コード 1）。 |
+| `--strict` | オフ | 警告も失敗として扱います（終了コード 1）。お知らせでは失敗にしません。 |
 
 ### 検証するファイル
 
@@ -65,28 +65,28 @@ oont --version
 
 ### text 形式の出力
 
-診断は1件1行で、`パス:行:列: 重大度: メッセージ [コード]` の形です。行と列は 1 から数えるので、VS Code のターミナルではクリックして該当箇所に移動できます。コードのない診断には `[...]` が付きません。最後の行は、検証したファイル数とエラー・警告の件数です。このページの例では、[ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md)のファイルの参照を1か所打ち間違えた（`REQ-04`）ものを使っています。
+診断は1件1行で、`パス:行:列: 重大度: メッセージ [コード]` の形です。行と列は 1 から数えるので、VS Code のターミナルではクリックして該当箇所に移動できます。コードのない診断には `[...]` が付きません。最後の行は、検証したファイル数とエラー・警告の件数です。お知らせがあれば、その件数も付きます（`, 1 info`）。このページの例では、[ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md)のファイルの参照を1か所打ち間違えた（`REQ-04`）ものを使っています。
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:85:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:86:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 1 error, 2 warnings
 ```
 
 問題がなければ集計の行だけが出ます。
 
 ```text
-$ oont validate packages/vscode/samples examples
-7 files checked: 0 errors, 0 warnings
+$ oont validate packages/vscode/samples
+5 files checked: 0 errors, 0 warnings
 ```
 
 診断のメッセージは英語です。
 
 ### json 形式の出力
 
-`--format json` を付けると、レポートを1つ出力します。`code` は診断にコードがあるときだけ入ります。`range` は開始と終了の位置で、行と列は 1 から数えます。
+`--format json` を付けると、レポートを1つ出力します。`code` は診断にコードがあるときだけ入ります。`range` は開始と終了の位置で、行と列は 1 から数えます。`summary.info` は、お知らせがあるときだけ入ります。
 
 ```text
 $ oont validate room-booking.oont.yaml --format json
@@ -104,11 +104,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-04\" is not defined in requirements.",
           "range": {
             "start": {
-              "line": 85,
+              "line": 86,
               "column": 20
             },
             "end": {
-              "line": 85,
+              "line": 86,
               "column": 26
             }
           }
@@ -119,11 +119,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-005\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 10,
+              "line": 11,
               "column": 3
             },
             "end": {
-              "line": 10,
+              "line": 11,
               "column": 10
             }
           }
@@ -134,11 +134,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-006\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 11,
+              "line": 12,
               "column": 3
             },
             "end": {
-              "line": 11,
+              "line": 12,
               "column": 10
             }
           }
@@ -223,15 +223,16 @@ oont coverage --strict ontology --code src
 | アクション型のテストのファイルのどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
 | validation に `requirements` がない。 | 警告 |
 
-どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
+どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。そのうち validation があるものの数を、text の最後の行と JSON の `summary.uncheckedActionTypes` に必ず出します。テストが見つからなかった実行を、問題なしと見間違えないためです。警告ではなく、終了コードも変わりません。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
 
 ```text
 $ oont coverage ontology --code src
 ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
 1 file checked against 24 code files: 0 errors, 1 warning
+0 action types with validations not checked (no test file names them)
 ```
 
-JSON のレポートには、`severity`、`element`、`validation`（番号）、`requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ `summary` が入ります。
+JSON のレポートには、`severity`、`element`、`validation`（番号）、`requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ項目に `uncheckedActionTypes` を足した `summary` が入ります。
 
 ## `oont commits`
 
@@ -307,15 +308,16 @@ oont export tools room-booking.oont.yaml -o tools.json
 ```
 
 - 種類（`tools`、`summary`、`turtle`）のあとに、ファイルを1つだけ指定します。
+- `export tools` では、`--actions reserveRoom,cancelBooking` で、指定したアクション型だけをオントロジーに書いた順に出せます。アクション型にない名前と、[`callers`](object-ontology-format.md#callers) に `agent` を含まないアクション型は、使い方のエラー（終了コード 2）で、何も書き出しません。エージェントごとに、必要なツールだけを渡すときに使います。
 - `-o` がなければ標準出力に書きます。`-o <out>` を付けるとそのファイル（カレントディレクトリからの相対パス）に書き、既存のファイルは上書きします。
 - 出力は、拡張機能の同名のエクスポートとまったく同じです。たとえば `examples/claude-code/object-ontology-mcp/delivery/` の配送サンプルに `oont export tools` を実行すると、同梱の `delivery-ops.tools.json` と1バイトも違わない出力になります。
 - 診断は標準エラーに書きます。**ファイルにエラーがあると何も出力せず**、終了コード 1 で終わります。警告だけならエクスポートします。
 
 ```text
 $ oont export summary room-booking.oont.yaml
-room-booking.oont.yaml:85:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:86:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 ```
 
 名前が `*.oont.yaml|yml|json` でなく、先頭のキーも `objectOntology` でないファイルは、中身を読む前に終了コード 2 で止まります（`validate` と同じ判定です）。

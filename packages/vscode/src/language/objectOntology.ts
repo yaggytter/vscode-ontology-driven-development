@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { OBJECT_ONTOLOGY_GLOB } from "@yaggytter/object-ontology-core";
 import { detectDocumentObjectOntology } from "../objectOntology/detectDocument";
-import { keyRangeAt, parseObjectOntology } from "@yaggytter/object-ontology-core";
+import { keyRangeAt, type OoSeverity, parseObjectOntology } from "@yaggytter/object-ontology-core";
 import type { Document } from "yaml";
 
 const DEBOUNCE_MS = 300;
@@ -13,6 +13,12 @@ function isObjectOntology(document: vscode.TextDocument): boolean {
 function toRange(document: vscode.TextDocument, start: number, end: number): vscode.Range {
   return new vscode.Range(document.positionAt(start), document.positionAt(Math.max(start, end)));
 }
+
+const SEVERITIES: Record<OoSeverity, vscode.DiagnosticSeverity> = {
+  error: vscode.DiagnosticSeverity.Error,
+  warning: vscode.DiagnosticSeverity.Warning,
+  info: vscode.DiagnosticSeverity.Information,
+};
 
 /**
  * Problems-panel diagnostics for Object Ontology documents: YAML syntax,
@@ -36,7 +42,7 @@ export function registerDiagnostics(): vscode.Disposable {
         const diagnostic = new vscode.Diagnostic(
           toRange(document, d.range.start, d.range.end),
           d.message,
-          d.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
+          SEVERITIES[d.severity],
         );
         diagnostic.source = "Object Ontology";
         if (d.code) {

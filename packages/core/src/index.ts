@@ -5,6 +5,7 @@ export * from "./detect";
 export * from "./iris";
 export * from "./parse";
 export * from "./validate";
+export * from "./sharedNamespaces";
 export * from "./locate";
 export * from "./toQuads";
 export * from "./vocabulary";

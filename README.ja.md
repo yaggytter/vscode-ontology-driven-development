@@ -35,6 +35,7 @@
 ```yaml
 objectOntology: 1
 name: 会議室予約
+namespace: "urn:example:room-booking#"
 requirements:
   REQ-001: { title: 社員は会議室を時間指定で予約できる, source: requirements.md }
   REQ-002: 同じ会議室で時間帯が重なる予約はできない
@@ -56,7 +57,7 @@ actionTypes:
 
 - 台帳にない ID を参照するとエラー（`requirement-undefined`）、どの要素も実現していない要件は警告（`requirement-unreferenced`）になります。警告は、オントロジーを作っている間の「残りの作業の一覧」として使えます。
 - Inspector とアクションパネルに各要素の要件が表示されます。SPARQL のサンプル **9. 要件と、それを実現する要素** で一覧でき、LLM 向けの要約には `## Requirements` 節が付きます。
-- 利用者ではなくシステムが実行するアクション型は、`trigger: { kind: schedule, description: 1分ごと。 }` のように、そのきっかけを `trigger` に書きます。
+- 利用者ではなくシステムが実行するアクション型は、`trigger: { kind: schedule, description: 1分ごと。 }` のように、そのきっかけを `trigger` に書きます。`callers: [system]` と書くと、AI エージェント用に書き出すツールから外れます。元に戻せないアクションは `reversible: false`、先に人の承認が要るアクションは `approval` で示せます。
 - `x-` で始まるキーは拡張フィールドです。ツールは無視するので、正式なフィールドとして提案する前のメモを試しに書いておけます。
 
 **ODD: サンプルオントロジーを作成...** で **会議室予約（Object Ontology）** を選ぶと、完全な例を見られます。すべてのフィールドは[形式リファレンス](docs/ja/reference/object-ontology-format.md)で説明しています。
