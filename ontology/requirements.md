@@ -293,6 +293,7 @@ validation の式（`expr`）は、今まで人が読むだけのものだった
 - エラー：`expr-unknown-name`（知らない変数、プロパティ、リンク。`has()` の中も見る。近い名前があれば添える）、`expr-unknown-function`、`expr-type`、`expr-not-boolean`（結果が真偽値でない）、`expr-enum-value`（`enum` にない文字と比べている）、`expr-literal-invalid`（`timestamp`・`duration`・`date` に渡した決まった文字が読めない）。
 - 警告：`expr-constant`（変数を1つも使っていない）、`expr-reserved-name`（`package`・`in`・`now` のような、式の中で使えない名前のパラメーター、プロパティ、リンクの端）。
 - 型の書き方に誤りがあって読めなかったところから先は「何でもよい」とみなし、式で2件目を出さない。
+- よくある書き間違い（`=>`、`=`、`and`、`now()`、`== null`、小数と整数の比較、文章のままの式など）には、CEL での書き方をメッセージに書く。当てはまらなければ、ライブラリの文をそのまま出す。式を書き換える機能は作らない。
 - ないかもしれない値を `has()` なしで使っていることや、意味の間違いは見つからない。
 出典：`docs/ja/reference/object-ontology-format.md`、`docs/ja/reference/diagnostics.md`
 
