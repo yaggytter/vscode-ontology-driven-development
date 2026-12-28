@@ -98,9 +98,11 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 
 `oont validate` checks a file named on the command line only if its name ends in `.oont.yaml`, `.oont.yml` or `.oont.json`, or if its first key is `objectOntology`. Rename the file (for example `notes.yaml` to `notes.oont.yaml`) or make `objectOntology: 1` its first line. When you pass a directory instead, only `*.oont.*` files are searched, whatever their content, and `node_modules` and dot directories are skipped.
 
-### `oont export` printed diagnostics and wrote nothing
+### An export wrote nothing because of errors
 
 `export` writes nothing when the file has errors, and exits with code 1. Fix the errors it printed on standard error (the same ones `oont validate` reports) and run it again. Warnings alone do not stop an export. A file that is not an Object Ontology at all stops earlier, with exit code 2 and "is not an Object Ontology file".
+
+The export commands of the extension follow the same rule: with errors they open nothing and point you to the Problems panel.
 
 ## Still stuck?
 

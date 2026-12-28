@@ -4,6 +4,10 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **The extension no longer exports an ontology that has errors**, as `oont export` never did. It used to warn and export anyway, without the parts it could not read, so a mistyped rule could go missing from the agent tools unnoticed. Now it opens nothing and points to the Problems panel. Warnings alone do not stop an export.
+
 ## [0.10.2] — Cards that keep their distance
 
 Core and the CLI are unchanged apart from the version.
