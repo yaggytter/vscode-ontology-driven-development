@@ -56,7 +56,7 @@ actionTypes:
 
 - A reference to an ID that is not in the registry is an error (`requirement-undefined`). A requirement that no element realizes is a warning (`requirement-unreferenced`), which works as a to-do list while you build the ontology.
 - The Inspector and the Actions panel show each element's requirements. The SPARQL example **9. Requirements and the elements that realize them** lists them all, and the LLM context summary gets a `## Requirements` section.
-- An action type that the system runs, not a user, says when in `trigger`, such as `trigger: { kind: schedule, description: Every minute. }`.
+- An action type that the system runs, not a user, says when in `trigger`, such as `trigger: { kind: schedule, description: Every minute. }`. `callers: [system]` keeps it out of the tools exported for AI agents.
 - Keys starting with `x-` are extension fields. Tools ignore them, so you can try out a note before proposing it as a regular field.
 
 Run **ODD: Create Sample Ontology...** and pick **Meeting Room Booking (Object Ontology)** to see a complete example. The [format reference](docs/en/reference/object-ontology-format.md) covers every field.

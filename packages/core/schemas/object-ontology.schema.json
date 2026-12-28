@@ -501,6 +501,18 @@
               }
             }
           },
+          "callers": {
+            "description": "Who may call the action (REQ-009). Omit it for users and agents. An action without agent is left out of the agent tools.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "user",
+                "agent",
+                "system"
+              ]
+            }
+          },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
           }

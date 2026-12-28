@@ -371,6 +371,40 @@ describe("oont --help and --version", () => {
   });
 });
 
+describe("oont export tools --actions", () => {
+  const ROOM = join(REPO_ROOT, "packages", "vscode", "samples", "room-booking.oont.yaml");
+  const names = (out: string): string[] => (JSON.parse(out) as { tools: { name: string }[] }).tools.map((t) => t.name);
+
+  it("REQ-009 exportOntology: the room-booking sample does not offer releaseNoShow to agents", async () => {
+    const result = await runAsync(["export", "tools", ROOM]);
+    expect(result.code).toBe(0);
+    expect(names(result.out)).toEqual(["reserveRoom", "cancelBooking", "checkIn", "suspendRoom"]);
+  });
+
+  it("REQ-040 exportOntology: writes only the named action types", async () => {
+    const result = await runAsync(["export", "tools", ROOM, "--actions", "checkIn, reserveRoom"]);
+    expect(result.code).toBe(0);
+    expect(names(result.out)).toEqual(["reserveRoom", "checkIn"]);
+    expect(names((await runAsync(["export", "tools", ROOM, "--actions", "checkIn", "--actions", "reserveRoom"])).out)).toEqual(["reserveRoom", "checkIn"]);
+  });
+
+  it("REQ-009, REQ-040, REQ-051 exportOntology: exits 2 and writes nothing for a name that is not an agent's action, or for another export", async () => {
+    for (const [args, reason] of [
+      [["tools", ROOM, "--actions", "reserveRoom,noSuchAction"], 'The ontology has no action type "noSuchAction".'],
+      [["tools", ROOM, "--actions", "releaseNoShow"], "Agents may not call releaseNoShow: its callers are system."],
+      [["tools", ROOM, "--actions", ""], "--actions needs names separated by commas."],
+      [["tools", ROOM, "--actions", "reserveRoom,"], "--actions needs names separated by commas."],
+      [["summary", ROOM, "--actions", "reserveRoom"], "--actions works only with export tools."],
+    ] as const) {
+      const result = await runAsync(["export", ...args, "-o", "actions.out"]);
+      expect(result.code, args.join(" ")).toBe(2);
+      expect(result.err).toContain(reason);
+      expect(result.out).toBe("");
+      expect(existsSync(join(dir, "actions.out"))).toBe(false);
+    }
+  });
+});
+
 describe("oont <command> --help", () => {
   it("REQ-051 validateOntologies: every command prints the usage on stdout and exits 0", async () => {
     const usage = (await runAsync(["--help"])).out;

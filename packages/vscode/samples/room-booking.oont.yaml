@@ -140,6 +140,7 @@ actionTypes:
 
   releaseNoShow:
     displayName: Release no-show booking
+    callers: [system]
     description: >-
       Run by the system. Releases a booking with no check-in 15 minutes after
       the start time.

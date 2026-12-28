@@ -45,6 +45,17 @@ describe("renderActionDetails", () => {
     expect(el.textContent).toContain("actionTriggerLabel");
     expect(el.textContent).toContain("schedule · Every minute");
   });
+
+  it("REQ-009 selectElement: shows the callers, and says when the action is not an agent tool", () => {
+    expect(renderActionDetails(ACTION, strings).textContent).not.toContain("actionCallersLabel");
+    const system = renderActionDetails({ ...ACTION, callers: ["system"] }, strings).textContent;
+    expect(system).toContain("actionCallersLabel");
+    expect(system).toContain("system");
+    expect(system).toContain("actionNotAgentTool");
+    const both = renderActionDetails({ ...ACTION, callers: ["user", "agent"] }, strings).textContent;
+    expect(both).toContain("user, agent");
+    expect(both).not.toContain("actionNotAgentTool");
+  });
 });
 
 describe("createActionsPanel", () => {

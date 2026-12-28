@@ -6,6 +6,7 @@ import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, stat
 import { coverageCommand, traceCommand } from "./rootChecks";
 import { reviewContextCommand } from "./reviewContext";
 import {
+  agentActionProblem,
   agentToolsJson,
   buildContextSummary,
   objectOntologyToTurtle,
@@ -29,7 +30,7 @@ const USAGE = `Usage:
                 [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
                 [--since <commit>] [-o <out>]
-  oont export tools   <file> [-o <out>]
+  oont export tools   <file> [--actions <name>,...] [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
   oont [<command>] --help
@@ -62,7 +63,9 @@ review-context
           ontology and code diffs. No LLM is called; an agent does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
-          Nothing is written when the file has errors.
+          Nothing is written when the file has errors. The tools are the action
+          types that agents may call (see callers); --actions keeps only the
+          named ones.
 `;
 
 const defaultIo: CliIo = {
@@ -198,15 +201,35 @@ function jsonReport(files: readonly CheckedFile[], errors: number, warnings: num
 
 // ------------------------------------------------------------------ export
 
-const EXPORTERS: Record<string, (ontology: ObjectOntology) => string | Promise<string>> = {
+interface ExportOptions {
+  actions?: string[];
+}
+
+const EXPORTERS: Record<string, (ontology: ObjectOntology, options: ExportOptions) => string | Promise<string>> = {
   tools: agentToolsJson,
   summary: (ontology) => buildContextSummary(ontology),
-  turtle: objectOntologyToTurtle,
+  turtle: (ontology) => objectOntologyToTurtle(ontology),
 };
 
-// Ontology: actionTypes.exportOntology (REQ-040, REQ-041, REQ-042, REQ-043, REQ-051)
+/** The names in `--actions a,b` (which may be repeated); undefined without the option. */
+function actionNames(kind: string, values: readonly string[] | undefined): string[] | undefined {
+  if (values === undefined) return undefined;
+  if (kind !== "tools") {
+    throw new UsageError("--actions works only with export tools.");
+  }
+  const names = values.flatMap((value) => value.split(",")).map((name) => name.trim());
+  if (names.includes("")) {
+    throw new UsageError("--actions needs names separated by commas.");
+  }
+  return names;
+}
+
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-041, REQ-042, REQ-043, REQ-051, REQ-009)
 async function exportCommand(args: readonly string[], io: CliIo): Promise<number> {
-  const { values, positionals } = parse(args, { output: { type: "string", short: "o" } });
+  const { values, positionals } = parse(args, {
+    output: { type: "string", short: "o" },
+    actions: { type: "string", multiple: true },
+  });
   const [kind, file, ...extra] = positionals;
   if (kind === undefined || !(kind in EXPORTERS)) {
     throw new UsageError(kind === undefined ? "export needs a kind: tools, summary or turtle." : `Unknown export "${kind}". Use tools, summary or turtle.`);
@@ -214,6 +237,7 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
   if (file === undefined || extra.length > 0) {
     throw new UsageError("export needs exactly one file.");
   }
+  const actions = actionNames(kind, values.actions as string[] | undefined);
   const absolute = resolve(io.cwd, file);
   if (statOrThrow(absolute, file).isDirectory()) {
     throw new UsageError(`${file} is a directory; export needs one file.`);
@@ -227,7 +251,12 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
   if (!parsed.ontology || checked.diagnostics.some((d) => d.severity === "error")) {
     return EXIT_FAILED;
   }
-  const output = await EXPORTERS[kind](parsed.ontology);
+  const { ontology } = parsed;
+  const problem = actions?.map((name) => agentActionProblem(ontology, name)).find((p) => p !== undefined);
+  if (problem !== undefined) {
+    throw new UsageError(problem);
+  }
+  const output = await EXPORTERS[kind](ontology, { actions });
   if (typeof values.output === "string") {
     writeFileSync(resolve(io.cwd, values.output), output);
   } else {

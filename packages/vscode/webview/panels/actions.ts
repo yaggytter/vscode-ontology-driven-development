@@ -34,11 +34,14 @@ function section(title: string, items: readonly string[]): HTMLElement | undefin
  * Renders one action's details. Everything shown comes from the document and
  * goes through `h()`/textContent — never markup (see webview/dom.ts).
  */
-// Ontology: actionTypes.selectElement (REQ-012, REQ-007)
+// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009)
 export function renderActionDetails(action: ActionView, strings: UiStrings): HTMLDivElement {
   const parameters = action.parameters.map(
     (p) => `${p.name}: ${p.objectTypeName ?? p.type}${p.required ? ` (${strings.actionRequiredLabel})` : ""}${p.description ? ` — ${p.description}` : ""}`,
   );
+  const callers = action.callers
+    ? [action.callers.join(", "), ...(action.callers.includes("agent") ? [] : [strings.actionNotAgentTool])]
+    : [];
   return h("div", {
     className: "action-details",
     children: [
@@ -49,6 +52,7 @@ export function renderActionDetails(action: ActionView, strings: UiStrings): HTM
         section(strings.actionValidationsLabel, action.validations),
         section(strings.actionSideEffectsLabel, action.sideEffects),
         section(strings.actionTriggerLabel, action.trigger ? [action.trigger] : []),
+        section(strings.actionCallersLabel, callers),
         section(strings.requirementsLabel, action.requirements ?? []),
       ].filter((el): el is HTMLElement => el !== undefined),
     ],

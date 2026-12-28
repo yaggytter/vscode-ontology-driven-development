@@ -1,4 +1,4 @@
-import type { ObjectOntology, OoActionType, OoParameter, OoPropertyType, OoRule } from "../model";
+import { actionCallers, type ObjectOntology, type OoActionType, type OoParameter, type OoPropertyType, type OoRule } from "../model";
 
 /**
  * Converts action types into tool definitions an LLM agent can call.
@@ -114,11 +114,30 @@ function toolName(apiName: string): string {
   return apiName.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
 }
 
-// Ontology: actionTypes.exportOntology (REQ-040)
-export function buildAgentTools(ontology: ObjectOntology): AgentToolsDocument {
+export interface AgentToolsOptions {
+  /** API names of the only action types to write; all that agents may call when absent. */
+  actions?: readonly string[];
+}
+
+/** Why an action type cannot be named in `AgentToolsOptions.actions`; undefined when it can. */
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-009)
+export function agentActionProblem(ontology: ObjectOntology, apiName: string): string | undefined {
+  const action = ontology.actionTypes.find((a) => a.apiName === apiName);
+  if (!action) {
+    return `The ontology has no action type "${apiName}".`;
+  }
+  const callers = actionCallers(action);
+  return callers.includes("agent") ? undefined : `Agents may not call ${apiName}: its callers are ${callers.join(", ")}.`;
+}
+
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-009)
+export function buildAgentTools(ontology: ObjectOntology, options: AgentToolsOptions = {}): AgentToolsDocument {
+  const exported = ontology.actionTypes.filter(
+    (action) => actionCallers(action).includes("agent") && (options.actions?.includes(action.apiName) ?? true),
+  );
   return {
     source: { ontology: ontology.name, format: "object-ontology/1" },
-    tools: ontology.actionTypes.map((action) => {
+    tools: exported.map((action) => {
       const properties: Record<string, JsonSchema> = {};
       for (const parameter of action.parameters) {
         properties[parameter.id] = parameterSchema(ontology, parameter);
@@ -141,6 +160,6 @@ export function buildAgentTools(ontology: ObjectOntology): AgentToolsDocument {
  * The agent tool definitions exactly as the VS Code export and `oont export
  * tools` write them: pretty-printed JSON with a trailing newline.
  */
-export function agentToolsJson(ontology: ObjectOntology): string {
-  return `${JSON.stringify(buildAgentTools(ontology), null, 2)}\n`;
+export function agentToolsJson(ontology: ObjectOntology, options: AgentToolsOptions = {}): string {
+  return `${JSON.stringify(buildAgentTools(ontology, options), null, 2)}\n`;
 }

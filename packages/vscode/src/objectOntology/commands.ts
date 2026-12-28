@@ -54,7 +54,7 @@ async function showUntitled(language: string, content: string, message: string):
   void vscode.window.showInformationMessage(message);
 }
 
-// Ontology: actionTypes.exportOntology (REQ-040, REQ-043)
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-043, REQ-009)
 export async function exportAgentTools(uri?: vscode.Uri): Promise<void> {
   const ontology = await loadOntology(uri);
   if (!ontology) {
@@ -62,7 +62,11 @@ export async function exportAgentTools(uri?: vscode.Uri): Promise<void> {
   }
   const tools = buildAgentTools(ontology);
   if (tools.tools.length === 0) {
-    void vscode.window.showInformationMessage(vscode.l10n.t("This ontology declares no action types to export."));
+    void vscode.window.showInformationMessage(
+      ontology.actionTypes.length === 0
+        ? vscode.l10n.t("This ontology declares no action types to export.")
+        : vscode.l10n.t("This ontology has no action types that agents may call (see callers)."),
+    );
     return;
   }
   await showUntitled(

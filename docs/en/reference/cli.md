@@ -25,7 +25,7 @@ oont trace    <path>... --code <path>... [--format text|json] [--strict]
 oont coverage <path>... --code <path>... [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
-oont export tools   <file> [-o <out>]
+oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
 oont [<command>] --help
@@ -39,7 +39,7 @@ oont --version
 | `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
-| `export tools` | Writes the action types as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
+| `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
 | `--help`, `-h` | Prints the usage text and exits with code 0. After a command (`oont validate --help`) it does the same and does not run the command. |
@@ -306,6 +306,7 @@ oont export tools room-booking.oont.yaml -o tools.json
 ```
 
 - The kind is `tools`, `summary` or `turtle`, and exactly one file follows it.
+- With `export tools`, `--actions reserveRoom,cancelBooking` writes only those action types, in the order of the ontology. A name that is not an action type, or an action type whose [`callers`](object-ontology-format.md#callers) do not include `agent`, is a usage error (exit code 2), and nothing is written. Use it to give each agent only the tools it needs.
 - Without `-o`, the output goes to standard output. With `-o <out>`, it is written to that file (relative to the current directory), replacing any existing file.
 - The output is identical to the extension's export of the same name. For example, `oont export tools` on the delivery sample in `examples/claude-code/object-ontology-mcp/delivery/` reproduces the shipped `delivery-ops.tools.json` byte for byte.
 - Diagnostics are printed to standard error. **If the file has errors, nothing is written** and the exit code is 1. Warnings alone do not stop the export.
