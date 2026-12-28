@@ -513,6 +513,46 @@
               ]
             }
           },
+          "reversible": {
+            "description": "Whether an action type in this ontology can undo the action (REQ-044). Omit it to say nothing.",
+            "type": "boolean"
+          },
+          "reversedBy": {
+            "description": "API names of the action types that undo the action. Needs reversible: true.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval": {
+            "description": "Whose approval the action needs before it runs (REQ-044).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "by",
+              "description"
+            ],
+            "properties": {
+              "by": {
+                "description": "requester: the person who asked confirms. reviewer: another person approves.",
+                "enum": [
+                  "requester",
+                  "reviewer"
+                ]
+              },
+              "description": {
+                "description": "One line: what the approver checks.",
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "patternProperties": {
+              "^x-[A-Za-z0-9][A-Za-z0-9_.-]*$": {
+                "description": "Extension field (F2). Ignored by tools that do not know it; kept on edit."
+              }
+            }
+          },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
           }
