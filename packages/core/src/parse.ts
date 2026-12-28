@@ -4,6 +4,7 @@ import {
   PARAMETER_TYPES,
   PROPERTY_TYPES,
   RULE_OPS,
+  CALLERS,
   TRIGGER_KINDS,
   type ObjectOntology,
   type OoActionType,
@@ -23,6 +24,7 @@ import {
   type OoRule,
   type OoRuleOp,
   type OoSeverity,
+  type OoCaller,
   type OoTrigger,
   type OoTriggerKind,
   type SourceRange,
@@ -636,10 +638,12 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       "validations",
       "sideEffects",
       "trigger",
+      "callers",
       "requirements",
     ]);
     const requirements = reader.requirementRefs(fields.get("requirements"), `action type ${entry.key}`);
     const trigger = readTrigger(reader, fields.get("trigger"), entry.key);
+    const callers = readCallers(reader, fields.get("callers"), entry.key);
     const validations = reader.sequence(fields.get("validations"), "validations").flatMap((item): OoValidation[] => {
       if (isScalar(item) && item.value !== null) {
         return [{ description: String(item.value), requirements: [] }];
@@ -668,9 +672,38 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       validations,
       sideEffects: reader.stringList(fields.get("sideEffects"), "sideEffects"),
       ...(trigger ? { trigger } : {}),
+      ...(callers ? { callers } : {}),
       requirements,
       ...withExtensions(reader, fields),
     });
+  }
+  return out;
+}
+
+/** The known values as written. After an error only those remain, so that a typo never lets an agent call the action. */
+// Ontology: actionTypes.diagnoseDocument (REQ-009)
+function readCallers(reader: Reader, entry: Entry | undefined, action: string): OoCaller[] | undefined {
+  if (!entry || entry.value === null || (isScalar(entry.value) && entry.value.value === null)) {
+    return undefined;
+  }
+  const what = `callers of ${action}`;
+  const out: OoCaller[] = [];
+  if (isSeq(entry.value) && entry.value.items.length === 0) {
+    reader.report(entry.value, `${what} must list at least one of ${CALLERS.join(", ")}.`);
+  }
+  for (const node of reader.sequence(entry, what)) {
+    if (!isScalar(node) || typeof node.value !== "string") {
+      reader.report(node, `Items of ${what} must be user, agent or system.`);
+      continue;
+    }
+    const caller = CALLERS.find((known) => known === node.value);
+    if (!caller) {
+      reader.report(node, `Unknown caller "${node.value}" in ${what}. Use user, agent or system.`);
+    } else if (out.includes(caller)) {
+      reader.report(node, `Caller "${caller}" is listed more than once in ${what}.`, "warning");
+    } else {
+      out.push(caller);
+    }
   }
   return out;
 }

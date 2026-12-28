@@ -177,6 +177,7 @@ actionTypes:
 | `validations` | list | No | Conditions that must hold, or the action is rejected. |
 | `sideEffects` | list of strings | No | Effects outside the ontology, such as notifications. |
 | `trigger` | mapping | No | What runs the action when no user does. See [Trigger](#trigger). |
+| `callers` | list | No | Who may call the action. See [Callers](#callers). |
 | `requirements` | list of IDs | No | Requirements this action realizes. |
 | `x-*` | any | No | Extension fields. |
 
@@ -246,6 +247,29 @@ releaseNoShow:
 | `x-*` | any | No | Extension fields. |
 
 A missing or unknown `kind`, and a missing or empty `description`, are errors. A `trigger:` with no value counts as absent. The trigger appears in the Actions panel, the LLM context summary and the agent tool descriptions. It is not written to the RDF projection.
+
+### Callers
+
+`trigger` says when an action runs. `callers` says who may call it:
+
+```yaml
+releaseNoShow:
+  callers: [system]
+  trigger: { kind: schedule, description: Every minute. }
+```
+
+| Value | Meaning |
+| --- | --- |
+| `user` | A person, from a screen for example. |
+| `agent` | An AI agent, through a tool. |
+| `system` | The system itself, on a schedule or on an event. |
+
+Without `callers`, users and agents may call the action, even when it has a `trigger`. An empty list, an unknown value and a value that is not a list are errors; a repeated value is a warning. A `callers:` with no value counts as absent.
+
+- **Agent tools** contain only the action types whose callers include `agent`.
+- **The summary, the Actions panel and Turtle** (`oont:callers`) show the callers of the action types that state them. The Actions panel also says when an action is not exported as an agent tool.
+
+`callers` declares the intent; the tools do not stop a call. Your server must refuse the actions it does not offer. Business permissions, such as "only admins", are not callers: write them as validations.
 
 ## Example objects
 

@@ -179,6 +179,8 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionValidationsLabel: vscode.l10n.t("Rejected unless"),
     actionSideEffectsLabel: vscode.l10n.t("Side effects"),
     actionTriggerLabel: vscode.l10n.t("Trigger"),
+    actionCallersLabel: vscode.l10n.t("Callers"),
+    actionNotAgentTool: vscode.l10n.t("Not exported as an agent tool"),
     actionRequiredLabel: vscode.l10n.t("required"),
     actionExportToolsLabel: vscode.l10n.t("Export as agent tools"),
   };

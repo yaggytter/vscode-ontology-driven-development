@@ -2,6 +2,7 @@ import {
   actionAffectedTypes,
   actionTypeIri,
   type ObjectOntology,
+  type OoCaller,
   type OoRule,
   typeIri,
 } from "@yaggytter/object-ontology-core";
@@ -33,6 +34,8 @@ export interface ActionView {
   sideEffects: string[];
   /** "schedule · Every minute" when the action has a trigger (REQ-007); absent when a user runs it. */
   trigger?: string;
+  /** Who may call the action, as the file says (REQ-009); absent when it does not say. */
+  callers?: OoCaller[];
   affectedTypeIds: string[];
   /** "REQ-001 Title" per requirement the action realizes (P1 F1); absent when there are none. */
   requirements?: string[];
@@ -74,6 +77,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     ),
     sideEffects: action.sideEffects,
     ...(action.trigger ? { trigger: `${action.trigger.kind} · ${action.trigger.description}` } : {}),
+    ...(action.callers ? { callers: action.callers } : {}),
     affectedTypeIds: actionAffectedTypes(ontology, action).map((name) => typeIri(ns, name)),
     ...(action.requirements.length ? { requirements: action.requirements.map(requirementLine) } : {}),
   }));

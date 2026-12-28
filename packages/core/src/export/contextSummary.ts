@@ -148,6 +148,9 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
       if (action.trigger) {
         out.push(`Trigger (${action.trigger.kind}): ${action.trigger.description}`);
       }
+      if (action.callers) {
+        out.push(`Callers: ${action.callers.join(", ")}`);
+      }
     }
   }
 

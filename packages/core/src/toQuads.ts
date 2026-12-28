@@ -199,6 +199,9 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
     for (const effect of action.sideEffects) {
       sink.text(iri, `${OONT}sideEffect`, effect);
     }
+    for (const caller of action.callers ?? []) {
+      sink.text(iri, `${OONT}callers`, caller);
+    }
   }
 }
 

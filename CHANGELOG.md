@@ -4,6 +4,12 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **Say who may call an action with `callers`.** An action type takes an optional list of `user`, `agent` and `system`. Only action types that list `agent` are exported as agent tools; without `callers`, users and agents may call the action, as before. The summary, the Actions panel and Turtle (`oont:callers`) show it. Files without `callers` export exactly what they did.
+- **`oont export tools --actions a,b`** writes only the named action types, so that each agent gets just the tools it needs. A name that does not exist, or that agents may not call, is an error with exit code 2.
+- **The meeting room sample** now has `callers: [system]` on `releaseNoShow`, which the system runs. It is no longer offered to agents as a tool.
+
 ## [0.10.2] — Cards that keep their distance
 
 Core and the CLI are unchanged apart from the version.

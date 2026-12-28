@@ -89,6 +89,12 @@ describe("buildActionViews", () => {
     expect(buildActionViews(ontology)[0].trigger).toBe("event · When a shipment is booked.");
   });
 
+  it("REQ-009 selectElement: lists the callers only when the action states them", () => {
+    const ontology = parseObjectOntology(DOC.replace("    sideEffects: [Driver is notified]\n", "    sideEffects: [Driver is notified]\n    callers: [user, system]\n")).ontology!;
+    expect(buildActionViews(ontology)[0].callers).toEqual(["user", "system"]);
+    expect(buildActionViews(parseObjectOntology(DOC).ontology!)[0].callers).toBeUndefined();
+  });
+
   it("REQ-008 selectElement: shows a rule's description after the rule", () => {
     const ontology = parseObjectOntology(DOC.replace("set: { shipmentId: $note }", "set: { shipmentId: $note }, description: Only when the vehicle is free")).ontology!;
     expect(buildActionViews(ontology)[0].rules[1]).toBe("modifyObject Shipment · set: shipmentId — Only when the vehicle is free");
