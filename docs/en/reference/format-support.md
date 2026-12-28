@@ -59,7 +59,7 @@ The top-level keys are `objectOntology` (the format version, `1`), `name`, `desc
 
 Two optional additions to version 1 need no change to existing files:
 
-- **Requirement IDs**: a top-level `requirements:` registry (ID → title) and `requirements: [ID, ...]` references on object types, interfaces, link types, action types and validations. Six diagnostics with codes, such as `requirement-undefined` (error) and `requirement-unreferenced` (warning), check them. The Inspector and the Actions panel show each element's requirements. In the RDF projection, requirements become `oont:Requirement` resources that elements point to with `oont:satisfies`, so SPARQL can trace them.
+- **Requirement IDs**: a top-level `requirements:` registry (ID → title) and `requirements: [ID, ...]` references on object types, interfaces, link types, action types and validations. Six diagnostics, such as `requirement-undefined` (error) and `requirement-unreferenced` (warning), check them. The Inspector and the Actions panel show each element's requirements. In the RDF projection, requirements become `oont:Requirement` resources that elements point to with `oont:satisfies`, so SPARQL can trace them.
 - **`x-` extension fields**: keys starting with `x-` are allowed in every mapping with fixed fields. They raise no warnings, are kept by diagram edits, and are left out of the exports and the RDF projection.
 
 The [`oont` CLI](cli.md) reads the same files and reports the same diagnostics outside VS Code, plus [`namespace-shared`](object-ontology-format.md#info) when several files have the same namespace.

@@ -91,10 +91,10 @@ describe("oont validate (A7)", () => {
     expect((await runAsync(["validate", "--strict", "clean.oont.yaml"])).code).toBe(0);
   });
 
-  it("omits [code] for diagnostics without a code", async () => {
+  it("REQ-002 validateOntologies: every line ends with the code of its diagnostic", async () => {
     writeFileSync(join(dir, "legacy.oont.yaml"), "objectOntology: 1\nname: Legacy\nfoo: 1\n");
     const result = await runAsync(["validate", "legacy.oont.yaml"]);
-    expect(result.out.split("\n")[0]).toMatch(/^legacy\.oont\.yaml:3:1: warning: Unknown field "foo" in the document\. Expected one of: .*\.$/);
+    expect(result.out.split("\n")[0]).toMatch(/^legacy\.oont\.yaml:3:1: warning: Unknown field "foo" in the document\. Expected one of: .*\. \[field-unknown\]$/);
   });
 
   it("walks directories for *.oont.yaml|yml|json, skipping node_modules and dot directories", async () => {

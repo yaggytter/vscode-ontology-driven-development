@@ -252,6 +252,7 @@ See [Format Support](docs/en/reference/format-support.md) for parser and editing
 - [Run It with Claude Code — Semantic Web Answers](docs/en/ai/tutorial-9-claude-code-semantic-web.md)
 - [Choosing an Ontology Style](docs/en/learn/choosing-ontology-style.md) · [Use Cases](docs/en/learn/use-cases.md)
 - [Format Support](docs/en/reference/format-support.md)
+- [Diagnostics](docs/en/reference/diagnostics.md)
 - [Troubleshooting](docs/en/reference/troubleshooting.md)
 - [Support](SUPPORT.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

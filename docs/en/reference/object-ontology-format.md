@@ -374,7 +374,7 @@ A reference means "this element realizes this requirement, or part of it". Refer
 
 ## Requirement diagnostics
 
-These diagnostics carry a code. The CLI prints it in brackets, and the JSON output has it in `code`. Messages are in English in both the extension and the CLI.
+Every diagnostic has a code. The CLI prints it in brackets, and the JSON output has it in `code`. [Diagnostics](diagnostics.md) explains all of them, with an example and how to fix it. These are the ones about requirements.
 
 | Code | Severity | When | Example message |
 | --- | --- | --- | --- |
@@ -385,11 +385,9 @@ These diagnostics carry a code. The CLI prints it in brackets, and the JSON outp
 | `requirement-id-invalid` | error | An ID does not match the ID rule. No `requirement-undefined` is added for the same ID. | `Invalid requirement ID "REQ 2". Use letters, digits, "_", "-" or ".", starting with a letter.` |
 | `requirement-title-missing` | error | A registry entry in mapping form has no `title`. | `Requirement "REQ-001" needs a title.` |
 
-Other diagnostics, such as broken references, unknown fields and duplicate example keys, have no code.
-
 ## Info
 
-Info is worth knowing but needs no fix. It never changes the exit code of `oont validate`, not even with `--strict`. The Problems panel shows it as information. It always has a code.
+Info is worth knowing but needs no fix. It never changes the exit code of `oont validate`, not even with `--strict`. The Problems panel shows it as information.
 
 | Code | When | Example message |
 | --- | --- | --- |

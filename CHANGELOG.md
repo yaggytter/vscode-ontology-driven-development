@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **Every Object Ontology diagnostic has a code, and a page explains each one.** `oont validate` now ends every line with `[code]`, such as `[field-unknown]`, and `--format json` always has `code`. Messages, severities and exit codes do not change. If your CI compares the text output word for word, update what it compares with. In the Problems panel, select a code to open [Diagnostics](docs/en/reference/diagnostics.md) at its explanation, with an example and how to fix it.
 - **Re-export needed: the output of all three `oont export` commands has changed.** If you keep exported files in your repository and compare them in CI with `git diff --exit-code`, CI fails after you upgrade. Run `oont export` again and commit the result. Your ontology does not need to change.
   - **Tool definitions and summary** now say what a property is set to (`setting status` → `setting status = cancelled`), and which parameters a link rule connects (`(Booking $bookingId → Member $organizer)`). `$name` is the value of that parameter. The Actions panel shows the values too.
   - **Summary** shows each validation's expression on an `expr:` line. Tool definitions keep the plain-language description only.

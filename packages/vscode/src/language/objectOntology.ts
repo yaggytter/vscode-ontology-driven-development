@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { OBJECT_ONTOLOGY_GLOB } from "@yaggytter/object-ontology-core";
 import { detectDocumentObjectOntology } from "../objectOntology/detectDocument";
-import { keyRangeAt, type OoSeverity, parseObjectOntology } from "@yaggytter/object-ontology-core";
+import { diagnosticDocsUrl, keyRangeAt, type OoSeverity, parseObjectOntology } from "@yaggytter/object-ontology-core";
 import type { Document } from "yaml";
 
 const DEBOUNCE_MS = 300;
@@ -45,9 +45,7 @@ export function registerDiagnostics(): vscode.Disposable {
           SEVERITIES[d.severity],
         );
         diagnostic.source = "Object Ontology";
-        if (d.code) {
-          diagnostic.code = d.code;
-        }
+        diagnostic.code = { value: d.code, target: vscode.Uri.parse(diagnosticDocsUrl(d.code, vscode.env.language)) };
         return diagnostic;
       }),
     );

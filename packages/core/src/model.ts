@@ -1,3 +1,4 @@
+import type { OoDiagnosticCode } from "./diagnosticCodes";
 /**
  * Domain model for "Object Ontology" documents (`*.oont.yaml` / `*.oont.json`):
  * an object-centric ontology in the style popularized by operational
@@ -229,15 +230,15 @@ export interface ObjectOntology {
   extensions?: Record<string, unknown>;
 }
 
-/** `info` never fails a check, not even with --strict, and always has a code (REQ-002). */
+/** `info` never fails a check, not even with --strict (REQ-002). */
 export type OoSeverity = "error" | "warning" | "info";
 
 export interface OoDiagnostic {
   message: string;
   severity: OoSeverity;
   range: SourceRange;
-  /** Stable identifier for diagnostics added in P1 (e.g. `requirement-undefined`) and for info. Older diagnostics have none. */
-  code?: string;
+  /** Which kind of diagnostic this is; docs/<language>/reference/diagnostics.md explains each. */
+  code: OoDiagnosticCode;
 }
 
 /** Object types and interfaces share one name space — both become schema entities. */

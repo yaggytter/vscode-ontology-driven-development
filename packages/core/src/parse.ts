@@ -31,6 +31,7 @@ import {
   type OoTriggerKind,
   type SourceRange,
 } from "./model";
+import type { OoDiagnosticCode } from "./diagnosticCodes";
 import { defaultNamespace, isValidApiName } from "./iris";
 import { validateOntology } from "./validate";
 
@@ -92,13 +93,13 @@ class Reader {
 
   constructor(private readonly doc: Document.Parsed) {}
 
-  report(node: Node | null | undefined, message: string, severity: OoSeverity = "error", code?: string): void {
-    this.diagnostics.push({ message, severity, range: rangeOf(node), ...(code ? { code } : {}) });
+  report(node: Node | null | undefined, message: string, code: OoDiagnosticCode, severity: OoSeverity = "error"): void {
+    this.diagnostics.push({ message, code, severity, range: rangeOf(node) });
   }
 
-  /** Something worth knowing that needs no fix; always with a code. */
-  info(node: Node | null | undefined, message: string, code: string): void {
-    this.report(node, message, "info", code);
+  /** Something worth knowing that needs no fix. */
+  info(node: Node | null | undefined, message: string, code: OoDiagnosticCode): void {
+    this.report(node, message, code, "info");
   }
 
   /**
@@ -109,16 +110,16 @@ class Reader {
     const out: string[] = [];
     for (const node of this.sequence(entry, `requirements of ${what}`)) {
       if (!isScalar(node) || node.value === null || typeof node.value === "object") {
-        this.report(node, `Items of requirements of ${what} must be requirement IDs.`);
+        this.report(node, `Items of requirements of ${what} must be requirement IDs.`, "shape-invalid");
         continue;
       }
       const id = String(node.value);
       if (!isValidRequirementId(id)) {
-        this.report(node, invalidRequirementIdMessage(id), "error", "requirement-id-invalid");
+        this.report(node, invalidRequirementIdMessage(id), "requirement-id-invalid");
         continue;
       }
       if (out.includes(id)) {
-        this.report(node, `Requirement "${id}" is listed more than once.`, "warning", "requirement-duplicate-reference");
+        this.report(node, `Requirement "${id}" is listed more than once.`, "requirement-duplicate-reference", "warning");
         continue;
       }
       out.push(id);
@@ -143,14 +144,14 @@ class Reader {
       return [];
     }
     if (!isMap(node)) {
-      this.report(node, `${what} must be a mapping.`);
+      this.report(node, `${what} must be a mapping.`, "shape-invalid");
       return [];
     }
     const out: Entry[] = [];
     for (const pair of (node as YAMLMap<unknown, unknown>).items) {
       const keyNode = this.resolve(pair.key);
       if (!isScalar(keyNode) || typeof keyNode.value !== "string" && typeof keyNode.value !== "number") {
-        this.report(keyNode, `Keys in ${what} must be plain names.`);
+        this.report(keyNode, `Keys in ${what} must be plain names.`, "shape-invalid");
         continue;
       }
       out.push({ key: String(keyNode.value), keyNode, value: this.resolve(pair.value) });
@@ -162,7 +163,7 @@ class Reader {
     const map = new Map<string, Entry>();
     for (const entry of this.entries(node, what)) {
       if (!allowed.includes(entry.key) && !EXTENSION_FIELD_PATTERN.test(entry.key)) {
-        this.report(entry.keyNode, `Unknown field "${entry.key}" in ${what}. Expected one of: ${allowed.join(", ")}.`, "warning");
+        this.report(entry.keyNode, `Unknown field "${entry.key}" in ${what}. Expected one of: ${allowed.join(", ")}.`, "field-unknown", "warning");
       }
       map.set(entry.key, entry);
     }
@@ -180,7 +181,7 @@ class Reader {
       try {
         out[key] = entry.value === null ? null : entry.value.toJS(this.doc, { maxAliasCount: MAX_EXTENSION_ALIASES });
       } catch {
-        this.report(entry.value, `The value of ${key} could not be read.`, "warning");
+        this.report(entry.value, `The value of ${key} could not be read.`, "extension-unreadable", "warning");
       }
     }
     return out;
@@ -193,7 +194,7 @@ class Reader {
     if (isScalar(entry.value) && entry.value.value !== null && typeof entry.value.value !== "object") {
       return String(entry.value.value);
     }
-    this.report(entry.value, `${what} must be a single value.`);
+    this.report(entry.value, `${what} must be a single value.`, "shape-invalid");
     return undefined;
   }
 
@@ -204,7 +205,7 @@ class Reader {
     if (isScalar(entry.value) && typeof entry.value.value === "boolean") {
       return entry.value.value;
     }
-    this.report(entry.value, `${what} must be true or false.`);
+    this.report(entry.value, `${what} must be true or false.`, "shape-invalid");
     return undefined;
   }
 
@@ -216,7 +217,7 @@ class Reader {
       return [String(entry.value.value)];
     }
     if (!isSeq(entry.value)) {
-      this.report(entry.value, `${what} must be a list.`);
+      this.report(entry.value, `${what} must be a list.`, "shape-invalid");
       return [];
     }
     const out: string[] = [];
@@ -225,7 +226,7 @@ class Reader {
       if (isScalar(node) && node.value !== null && typeof node.value !== "object") {
         out.push(String(node.value));
       } else {
-        this.report(node, `Items of ${what} must be single values.`);
+        this.report(node, `Items of ${what} must be single values.`, "shape-invalid");
       }
     }
     return out;
@@ -236,7 +237,7 @@ class Reader {
       return [];
     }
     if (!isSeq(entry.value)) {
-      this.report(entry.value, `${what} must be a list.`);
+      this.report(entry.value, `${what} must be a list.`, "shape-invalid");
       return [];
     }
     return entry.value.items.map((item) => this.resolve(item)).filter((n): n is Node => n !== null);
@@ -246,10 +247,7 @@ class Reader {
     if (isValidApiName(entry.key)) {
       return true;
     }
-    this.report(
-      entry.keyNode,
-      `${what} "${entry.key}" is not a valid API name (letters, digits and _ only, starting with a letter).`,
-    );
+    this.report(entry.keyNode, `${what} "${entry.key}" is not a valid API name (letters, digits and _ only, starting with a letter).`, "name-invalid");
     return false;
   }
 
@@ -267,7 +265,7 @@ class Reader {
         return isScalar(resolved) ? resolved.value : undefined;
       });
     }
-    this.report(node, "Object field values must be single values or lists of values.", "warning");
+    this.report(node, "Object field values must be single values or lists of values.", "shape-invalid", "warning");
     return undefined;
   }
 }
@@ -312,7 +310,7 @@ function readRequirementRegistry(reader: Reader, node: Node | null): Requirement
   const registry: RequirementRegistry = { requirements: [], keyNodes: new Map() };
   for (const entry of reader.entries(node, "requirements")) {
     if (!isValidRequirementId(entry.key)) {
-      reader.report(entry.keyNode, invalidRequirementIdMessage(entry.key), "error", "requirement-id-invalid");
+      reader.report(entry.keyNode, invalidRequirementIdMessage(entry.key), "requirement-id-invalid");
       continue;
     }
     registry.keyNodes.set(entry.key, entry.keyNode);
@@ -327,7 +325,7 @@ function readRequirementRegistry(reader: Reader, node: Node | null): Requirement
     const fields = reader.fields(entry.value, `requirement ${entry.key}`, ["title", "description", "source"]);
     const title = reader.string(fields.get("title"), "title");
     if (title === undefined) {
-      reader.report(entry.keyNode, `Requirement "${entry.key}" needs a title.`, "error", "requirement-title-missing");
+      reader.report(entry.keyNode, `Requirement "${entry.key}" needs a title.`, "requirement-title-missing");
       continue;
     }
     const description = reader.string(fields.get("description"), "description");
@@ -349,12 +347,7 @@ function checkRequirementReferences(reader: Reader, registry: RequirementRegistr
   if (!registry) {
     if (sites.length > 0) {
       const first = sites.reduce((a, b) => (rangeOf(b.node).start < rangeOf(a.node).start ? b : a));
-      reader.report(
-        first.node,
-        "Requirement IDs are not checked because there is no top-level requirements registry.",
-        "warning",
-        "requirement-registry-missing",
-      );
+      reader.report(first.node, "Requirement IDs are not checked because there is no top-level requirements registry.", "requirement-registry-missing", "warning");
     }
     return;
   }
@@ -362,12 +355,12 @@ function checkRequirementReferences(reader: Reader, registry: RequirementRegistr
   for (const site of sites) {
     referenced.add(site.id);
     if (!registry.keyNodes.has(site.id)) {
-      reader.report(site.node, `Requirement "${site.id}" is not defined in requirements.`, "error", "requirement-undefined");
+      reader.report(site.node, `Requirement "${site.id}" is not defined in requirements.`, "requirement-undefined");
     }
   }
   for (const [id, keyNode] of registry.keyNodes) {
     if (!referenced.has(id)) {
-      reader.report(keyNode, `Requirement "${id}" is not referenced by any element.`, "warning", "requirement-unreferenced");
+      reader.report(keyNode, `Requirement "${id}" is not referenced by any element.`, "requirement-unreferenced", "warning");
     }
   }
 }
@@ -383,12 +376,12 @@ function readProperties(reader: Reader, node: Node | null, owner: string): OoPro
     const fields = shorthand === undefined ? reader.fields(entry.value, `property ${owner}.${entry.key}`, PROPERTY_FIELDS) : new Map<string, Entry>();
     const rawType = shorthand ?? reader.string(fields.get("type"), `type of ${owner}.${entry.key}`);
     if (rawType === undefined) {
-      reader.report(entry.keyNode, `Property ${owner}.${entry.key} needs a type (${PROPERTY_TYPES.join(", ")}).`);
+      reader.report(entry.keyNode, `Property ${owner}.${entry.key} needs a type (${PROPERTY_TYPES.join(", ")}).`, "field-missing");
       continue;
     }
     const { base, isArray } = parseTypeName(rawType);
     if (!(PROPERTY_TYPES as readonly string[]).includes(base)) {
-      reader.report(fields.get("type")?.value ?? entry.value, `Unknown property type "${rawType}". Use one of: ${PROPERTY_TYPES.join(", ")} (append [] for a list).`);
+      reader.report(fields.get("type")?.value ?? entry.value, `Unknown property type "${rawType}". Use one of: ${PROPERTY_TYPES.join(", ")} (append [] for a list).`, "type-unknown");
       continue;
     }
     const enumValues = fields.has("enum") ? reader.stringList(fields.get("enum"), `enum of ${owner}.${entry.key}`) : undefined;
@@ -429,7 +422,7 @@ function readObjectTypes(reader: Reader, node: Node | null): OoObjectType[] {
     const fields = reader.fields(entry.value, `object type ${entry.key}`, OBJECT_TYPE_FIELDS);
     const primaryKey = reader.string(fields.get("primaryKey"), "primaryKey");
     if (primaryKey === undefined) {
-      reader.report(entry.keyNode, `Object type ${entry.key} needs a primaryKey.`);
+      reader.report(entry.keyNode, `Object type ${entry.key} needs a primaryKey.`, "field-missing");
     }
     out.push({
       apiName: entry.key,
@@ -475,7 +468,7 @@ function readCardinality(reader: Reader, entry: Entry | undefined, what: string)
     return raw;
   }
   if (raw !== undefined) {
-    reader.report(entry?.value, `${what} must be "one" or "many".`);
+    reader.report(entry?.value, `${what} must be "one" or "many".`, "field-value-invalid");
   }
   return "many";
 }
@@ -488,11 +481,11 @@ function readLinkSide(reader: Reader, entry: Entry | undefined, linkName: string
   const objectType = reader.string(fields.get("objectType"), "objectType");
   const name = reader.string(fields.get("name"), "name");
   if (objectType === undefined || name === undefined) {
-    reader.report(entry.keyNode, `The ${role} side of link ${linkName} needs objectType and name.`);
+    reader.report(entry.keyNode, `The ${role} side of link ${linkName} needs objectType and name.`, "field-missing");
     return undefined;
   }
   if (!isValidApiName(name)) {
-    reader.report(fields.get("name")?.value, `Link side name "${name}" is not a valid API name.`);
+    reader.report(fields.get("name")?.value, `Link side name "${name}" is not a valid API name.`, "name-invalid");
     return undefined;
   }
   return {
@@ -515,7 +508,7 @@ function readLinkTypes(reader: Reader, node: Node | null): OoLinkType[] {
     const to = readLinkSide(reader, fields.get("to"), entry.key, "to");
     if (!from || !to) {
       if (!fields.has("from") || !fields.has("to")) {
-        reader.report(entry.keyNode, `Link type ${entry.key} needs both a from and a to side.`);
+        reader.report(entry.keyNode, `Link type ${entry.key} needs both a from and a to side.`, "field-missing");
       }
       continue;
     }
@@ -524,7 +517,7 @@ function readLinkTypes(reader: Reader, node: Node | null): OoLinkType[] {
     if (rawForeignKey !== undefined) {
       const [objectType, property, ...rest] = rawForeignKey.split(".");
       if (!objectType || !property || rest.length > 0) {
-        reader.report(fields.get("foreignKey")?.value, `foreignKey must be written as Type.property.`);
+        reader.report(fields.get("foreignKey")?.value, `foreignKey must be written as Type.property.`, "field-value-invalid");
       } else {
         foreignKey = { objectType, property };
       }
@@ -559,12 +552,12 @@ function readParameters(reader: Reader, node: Node | null, actionName: string): 
     ]);
     const rawType = reader.string(fields.get("type"), "type");
     if (rawType === undefined) {
-      reader.report(entry.keyNode, `Parameter ${entry.key} of ${actionName} needs a type.`);
+      reader.report(entry.keyNode, `Parameter ${entry.key} of ${actionName} needs a type.`, "field-missing");
       continue;
     }
     const { base, isArray } = parseTypeName(rawType);
     if (!(PARAMETER_TYPES as readonly string[]).includes(base)) {
-      reader.report(fields.get("type")?.value, `Unknown parameter type "${rawType}". Use one of: ${PARAMETER_TYPES.join(", ")}.`);
+      reader.report(fields.get("type")?.value, `Unknown parameter type "${rawType}". Use one of: ${PARAMETER_TYPES.join(", ")}.`, "type-unknown");
       continue;
     }
     out.push({
@@ -588,12 +581,12 @@ function readRuleDescription(reader: Reader, entry: Entry | undefined, actionNam
     return undefined;
   }
   if (!isScalar(entry.value) || typeof entry.value.value !== "string") {
-    reader.report(entry.value, `A rule of ${actionName} needs a description that is text.`);
+    reader.report(entry.value, `A rule of ${actionName} needs a description that is text.`, "shape-invalid");
     return undefined;
   }
   const description = entry.value.value;
   if (description.trim() === "") {
-    reader.report(entry.value, `A rule of ${actionName} has an empty description.`);
+    reader.report(entry.value, `A rule of ${actionName} has an empty description.`, "field-missing");
     return undefined;
   }
   return description;
@@ -605,7 +598,7 @@ function readRules(reader: Reader, entry: Entry | undefined, actionName: string)
     const fields = reader.fields(node, `a rule of ${actionName}`, ["op", "objectType", "linkType", "object", "from", "to", "set", "description"]);
     const op = reader.string(fields.get("op"), "op");
     if (op === undefined || !(RULE_OPS as readonly string[]).includes(op)) {
-      reader.report(fields.get("op")?.value ?? node, `A rule needs op: one of ${RULE_OPS.join(", ")}.`);
+      reader.report(fields.get("op")?.value ?? node, `A rule needs op: one of ${RULE_OPS.join(", ")}.`, missingOr(fields.get("op"), "field-value-invalid"));
       continue;
     }
     const set: Record<string, string> = {};
@@ -664,7 +657,7 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       const v = reader.fields(item, "a validation", ["description", "expr", "requirements"]);
       const description = reader.string(v.get("description"), "description");
       if (description === undefined) {
-        reader.report(item, "A validation needs a description.");
+        reader.report(item, "A validation needs a description.", "field-missing");
         return [];
       }
       return [
@@ -696,6 +689,11 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
   return out;
 }
 
+/** A field that is not there has another fix than one with a wrong value. */
+function missingOr(entry: Entry | undefined, code: OoDiagnosticCode): OoDiagnosticCode {
+  return isEmpty(entry) ? "field-missing" : code;
+}
+
 /** True for a missing field and for one with no value (`trigger:` or `trigger: ~`). */
 function isEmpty(entry: Entry | undefined): boolean {
   return !entry || entry.value === null || (isScalar(entry.value) && entry.value.value === null);
@@ -708,11 +706,11 @@ function readReversedBy(reader: Reader, entry: Entry | undefined, action: string
   }
   const what = `reversedBy of ${action}`;
   if (!isSeq(entry.value)) {
-    reader.report(entry.value, `${what} must be a list.`);
+    reader.report(entry.value, `${what} must be a list.`, "shape-invalid");
     return undefined;
   }
   if (entry.value.items.length === 0) {
-    reader.report(entry.value, `${what} must name at least one action type.`);
+    reader.report(entry.value, `${what} must name at least one action type.`, "field-missing");
     return undefined;
   }
   return reader.stringList(entry, what);
@@ -724,14 +722,14 @@ function readApproval(reader: Reader, entry: Entry | undefined, action: string):
     return undefined;
   }
   if (!isMap(entry.value)) {
-    reader.report(entry.value, `An approval of ${action} must be a mapping with by and description.`);
+    reader.report(entry.value, `An approval of ${action} must be a mapping with by and description.`, "shape-invalid");
     return undefined;
   }
   const fields = reader.fields(entry.value, `the approval of ${action}`, ["by", "description"]);
   const byText = reader.string(fields.get("by"), "by");
   const by = APPROVERS.find((known) => known === byText);
   if (!by) {
-    reader.report(fields.get("by")?.value ?? entry.value, `An approval of ${action} needs by: one of ${APPROVERS.join(", ")}.`);
+    reader.report(fields.get("by")?.value ?? entry.value, `An approval of ${action} needs by: one of ${APPROVERS.join(", ")}.`, missingOr(fields.get("by"), "field-value-invalid"));
     return undefined;
   }
   const descriptionEntry = fields.get("description");
@@ -739,7 +737,7 @@ function readApproval(reader: Reader, entry: Entry | undefined, action: string):
   if (description === undefined || description.trim() === "") {
     // A description that is not a single value has been reported already.
     if (description !== undefined || isEmpty(descriptionEntry)) {
-      reader.report(descriptionEntry?.value ?? entry.value, `An approval of ${action} needs a description.`);
+      reader.report(descriptionEntry?.value ?? entry.value, `An approval of ${action} needs a description.`, "field-missing");
     }
     return undefined;
   }
@@ -755,18 +753,18 @@ function readCallers(reader: Reader, entry: Entry | undefined, action: string): 
   const what = `callers of ${action}`;
   const out: OoCaller[] = [];
   if (isSeq(entry.value) && entry.value.items.length === 0) {
-    reader.report(entry.value, `${what} must list at least one of ${CALLERS.join(", ")}.`);
+    reader.report(entry.value, `${what} must list at least one of ${CALLERS.join(", ")}.`, "field-missing");
   }
   for (const node of reader.sequence(entry, what)) {
     if (!isScalar(node) || typeof node.value !== "string") {
-      reader.report(node, `Items of ${what} must be user, agent or system.`);
+      reader.report(node, `Items of ${what} must be user, agent or system.`, "shape-invalid");
       continue;
     }
     const caller = CALLERS.find((known) => known === node.value);
     if (!caller) {
-      reader.report(node, `Unknown caller "${node.value}" in ${what}. Use user, agent or system.`);
+      reader.report(node, `Unknown caller "${node.value}" in ${what}. Use user, agent or system.`, "field-value-invalid");
     } else if (out.includes(caller)) {
-      reader.report(node, `Caller "${caller}" is listed more than once in ${what}.`, "warning");
+      reader.report(node, `Caller "${caller}" is listed more than once in ${what}.`, "value-duplicate", "warning");
     } else {
       out.push(caller);
     }
@@ -780,7 +778,7 @@ function readTrigger(reader: Reader, entry: Entry | undefined, action: string): 
     return undefined;
   }
   if (!isMap(entry.value)) {
-    reader.report(entry.value, `A trigger of ${action} must be a mapping with kind and description.`);
+    reader.report(entry.value, `A trigger of ${action} must be a mapping with kind and description.`, "shape-invalid");
     return undefined;
   }
   const fields = reader.fields(entry.value, `the trigger of ${action}`, ["kind", "description"]);
@@ -788,13 +786,13 @@ function readTrigger(reader: Reader, entry: Entry | undefined, action: string): 
   const descriptionEntry = fields.get("description");
   const description = reader.string(descriptionEntry, "description");
   if (kind === undefined || !(TRIGGER_KINDS as readonly string[]).includes(kind)) {
-    reader.report(fields.get("kind")?.value ?? entry.value, `A trigger of ${action} needs kind: one of ${TRIGGER_KINDS.join(", ")}.`);
+    reader.report(fields.get("kind")?.value ?? entry.value, `A trigger of ${action} needs kind: one of ${TRIGGER_KINDS.join(", ")}.`, missingOr(fields.get("kind"), "field-value-invalid"));
     return undefined;
   }
   if (description === undefined || description.trim() === "") {
     // A description that is not a single value has been reported already.
     const reported = description === undefined && descriptionEntry !== undefined && descriptionEntry.value !== null;
-    if (!reported) reader.report(descriptionEntry?.value ?? entry.value, `A trigger of ${action} needs a description.`);
+    if (!reported) reader.report(descriptionEntry?.value ?? entry.value, `A trigger of ${action} needs a description.`, "field-missing");
     return undefined;
   }
   return { kind: kind as OoTriggerKind, description, ...withExtensions(reader, fields) };
@@ -820,7 +818,7 @@ function readObjects(reader: Reader, node: Node | null): { records: OoObjectReco
   for (const entry of reader.entries(node, "objects")) {
     for (const item of reader.sequence(entry, `objects of ${entry.key}`)) {
       if (records.length >= MAX_OBJECT_RECORDS) {
-        reader.report(item, `Only the first ${MAX_OBJECT_RECORDS} example objects are read.`, "warning");
+        reader.report(item, `Only the first ${MAX_OBJECT_RECORDS} example objects are read.`, "objects-truncated", "warning");
         return { records, nodes };
       }
       const values = new Map<string, unknown>();
@@ -859,6 +857,7 @@ export function parseObjectOntology(text: string): ParsedObjectOntology {
       diagnostics: [
         {
           message: `This file is too large to read as an Object Ontology (over ${MAX_DOCUMENT_LENGTH.toLocaleString("en-US")} characters).`,
+          code: "document-too-large",
           severity: "error",
           range: { start: 0, end: 0 },
         },
@@ -877,6 +876,7 @@ export function parseObjectOntology(text: string): ParsedObjectOntology {
       diagnostics: [
         {
           message: "This document has too many nodes to read (check for YAML aliases that reference each other).",
+          code: "document-too-large",
           severity: "error",
           range: { start: 0, end: 0 },
         },
@@ -890,11 +890,13 @@ function readDocument(document: Document.Parsed): ParsedObjectOntology {
   const diagnostics: OoDiagnostic[] = [
     ...document.errors.map((e) => ({
       message: e.message.split("\n")[0],
+      code: "yaml-syntax" as const,
       severity: "error" as const,
       range: { start: e.pos[0], end: Math.max(e.pos[0], e.pos[1]) },
     })),
     ...document.warnings.map((w) => ({
       message: w.message.split("\n")[0],
+      code: "yaml-syntax" as const,
       severity: "warning" as const,
       range: { start: w.pos[0], end: Math.max(w.pos[0], w.pos[1]) },
     })),
@@ -905,6 +907,7 @@ function readDocument(document: Document.Parsed): ParsedObjectOntology {
   if (!isMap(contents)) {
     diagnostics.push({
       message: "An Object Ontology document must be a mapping that starts with `objectOntology: 1`.",
+      code: "document-invalid",
       severity: "error",
       range: rangeOf(contents),
     });
@@ -915,15 +918,15 @@ function readDocument(document: Document.Parsed): ParsedObjectOntology {
   const versionEntry = top.get("objectOntology");
   const version = Number(reader.string(versionEntry, "objectOntology"));
   if (!versionEntry) {
-    reader.report(contents, "Missing `objectOntology: 1` — the format version marker.");
+    reader.report(contents, "Missing `objectOntology: 1` — the format version marker.", "document-invalid");
   } else if (version !== OBJECT_ONTOLOGY_FORMAT_VERSION) {
-    reader.report(versionEntry.value, `Unsupported Object Ontology version. This extension reads version ${OBJECT_ONTOLOGY_FORMAT_VERSION}.`);
+    reader.report(versionEntry.value, `Unsupported Object Ontology version. This extension reads version ${OBJECT_ONTOLOGY_FORMAT_VERSION}.`, "version-unsupported");
   }
 
   const name = reader.string(top.get("name"), "name") ?? "Untitled ontology";
   let namespace = reader.string(top.get("namespace"), "namespace");
   if (namespace !== undefined && !/^[A-Za-z][A-Za-z0-9+.-]*:\S*[#/:]$/.test(namespace)) {
-    reader.report(top.get("namespace")?.value, "namespace must be an absolute IRI ending in #, / or :.");
+    reader.report(top.get("namespace")?.value, "namespace must be an absolute IRI ending in #, / or :.", "namespace-invalid");
     namespace = undefined;
   } else if (!top.has("namespace")) {
     checkDefaultNamespace(reader, name, top.get("name")?.value);

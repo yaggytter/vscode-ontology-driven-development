@@ -59,7 +59,7 @@ Object Ontology は、ファイル名が `.oont.yaml`、`.oont.yml`、`.oont.jso
 
 版 1 に任意で追加できるものが2つあります。既存のファイルを変える必要はありません。
 
-- **要件 ID**：トップレベルの `requirements:`（要件台帳。ID → 見出し）と、オブジェクト型・インターフェース・リンク型・アクション型・validation に書く `requirements: [ID, ...]`（要件参照）です。`requirement-undefined`（エラー）や `requirement-unreferenced`（警告）など、コード付きの6つの診断で検査します。Inspector とアクションパネルには各要素の要件が表示されます。RDF に変換したモデルでは、要件が `oont:Requirement` のリソースになり、要素から `oont:satisfies` で参照されるので、SPARQL でたどれます。
+- **要件 ID**：トップレベルの `requirements:`（要件台帳。ID → 見出し）と、オブジェクト型・インターフェース・リンク型・アクション型・validation に書く `requirements: [ID, ...]`（要件参照）です。`requirement-undefined`（エラー）や `requirement-unreferenced`（警告）など、6つの診断で検査します。Inspector とアクションパネルには各要素の要件が表示されます。RDF に変換したモデルでは、要件が `oont:Requirement` のリソースになり、要素から `oont:satisfies` で参照されるので、SPARQL でたどれます。
 - **`x-` 拡張フィールド**：`x-` で始まるキーは、決まったフィールドを持つマッピングならどこにでも書けます。警告は出ず、図から編集しても消えず、エクスポートと RDF への変換には含まれません。
 
 [`oont` CLI](cli.md) は同じファイルを読み、VS Code の外で同じ診断を出します。複数のファイルの namespace が同じときの [`namespace-shared`](object-ontology-format.md#お知らせ) だけは、CLI だけが出します。
