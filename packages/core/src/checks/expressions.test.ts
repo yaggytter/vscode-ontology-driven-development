@@ -38,10 +38,9 @@ describe("the syntax of expressions", () => {
   });
 
   it.each([
-    ["room.capacity = 4", "="],
-    ['"room.capacity = 4"', "="],
-    ["'room.capacity = 4'", "="],
-    ["だいたい4人", "だ"],
+    ["room.capacity ~ 4", "~"],
+    ['"room.capacity ~ 4"', "~"],
+    ["'room.capacity ~ 4'", "~"],
     ["😀 == 1", "😀"],
   ])("REQ-074 diagnoseDocument: points to what is wrong in %s", (scalar, part) => {
     expect(found(withExpr(scalar))).toEqual([`error expr-syntax ${part} | Unexpected character: ${part}`]);

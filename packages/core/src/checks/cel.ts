@@ -2,6 +2,7 @@ import { Environment, ParseError, TypeError as CelTypeError, type ASTNode } from
 import type { OoDiagnosticCode } from "../diagnosticCodes";
 import { isValidApiName } from "../iris";
 import type { OoParameterType } from "../model";
+import { durationHint, functionHint, operatorHint, syntaxHint, type Operand } from "./expressionHints";
 import { listValues, valueFits } from "./values";
 
 /**
@@ -171,6 +172,10 @@ function syntaxProblem(expression: string, error: unknown): ExpressionProblem {
     throw error;
   }
   const { start = 0, end = expression.length } = error.range ?? {};
+  const hint = syntaxHint(expression, start);
+  if (hint) {
+    return { code, ...hint };
+  }
   const character = String.fromCodePoint(expression.codePointAt(start) ?? 0);
   // The library reads UTF-16 units, so it stops in the middle of an emoji.
   return character.length === 2 && end === start + 1
@@ -193,7 +198,26 @@ function typeProblem(expression: string, error: unknown, types: Types, variables
     return unknownMember(member, typeNameOf(member.owner) ?? ANY, types);
   }
   const code = error.code === "no_matching_overload" ? "expr-unknown-function" : "expr-type";
-  return { code, message: ownNames(error.summary), start, end };
+  return { code, message: (node && hintFor(node)) ?? ownNames(error.summary), start, end };
+}
+
+function hintFor(node: ASTNode): string | undefined {
+  if (node.op === "call") {
+    return functionHint(node.args[0], node.args[1].map(operand), node.input.slice(0, node.start), node.input.slice(node.end));
+  }
+  const parts: unknown = node.args;
+  return Array.isArray(parts) && parts.length === 2 && parts.every(isNode) ? operatorHint(node.op, operand(parts[0]), operand(parts[1])) : undefined;
+}
+
+const SIMPLE_NODES: ReadonlySet<string> = new Set(["id", "value", ".", "[]", "call", "rcall", "list"]);
+
+function operand(node: ASTNode): Operand {
+  return {
+    text: node.input.slice(node.start, node.end).replace(/\s+/g, " "),
+    type: ownNames((node as CheckedNode).checkedType?.name ?? ANY),
+    isField: node.op === "." && objectTypeOf(node.args[0]) !== undefined,
+    isSimple: SIMPLE_NODES.has(node.op),
+  };
 }
 
 const MEMBER_ERRORS: ReadonlySet<string> = new Set(["no_such_key", "cannot_index_type", "invalid_index_type"]);
@@ -324,7 +348,7 @@ class Inspection {
         break;
       }
       case "call":
-        this.checkLiteral(node.args[0], node.args[1], node);
+        this.checkLiteral(node.args[0], node.args[1]);
         if (node.args[0] === "has" && node.args[1][0]) {
           this.pathType(node.args[1][0], scope);
           return;
@@ -393,12 +417,13 @@ class Inspection {
     return celType(field, this.types);
   }
 
-  private checkLiteral(name: string, args: readonly ASTNode[], node: ASTNode): void {
+  private checkLiteral(name: string, args: readonly ASTNode[]): void {
     const [literal] = args;
     if (args.length !== 1 || literal.op !== "value" || typeof literal.args !== "string" || isReadable(name, literal.args)) {
       return;
     }
-    this.report("expr-literal-invalid", `"${literal.args}" is not a ${name}. ${LITERAL_HINTS[name]}`, literal ?? node);
+    const hint = name === "duration" ? durationHint(literal.args) : undefined;
+    this.report("expr-literal-invalid", hint ?? `"${literal.args}" is not a ${name}. ${LITERAL_HINTS[name]}`, literal);
   }
 }
 
@@ -436,6 +461,9 @@ function choices(label: string, type: ExprType | undefined): Choices | undefined
 }
 
 function childrenOf(node: ASTNode): ASTNode[] {
-  const isNode = (value: unknown): value is ASTNode => typeof value === "object" && value !== null && "op" in value;
   return ([node.args] as unknown[]).flat(3).filter(isNode);
+}
+
+function isNode(value: unknown): value is ASTNode {
+  return typeof value === "object" && value !== null && "op" in value;
 }
