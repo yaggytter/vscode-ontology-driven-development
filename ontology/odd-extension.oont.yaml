@@ -143,7 +143,7 @@ objectTypes:
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate、oont trace、oont commits、oont coverage の1回の実行。
+    description: oont validate、oont trace、oont commits、oont coverage の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
     requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054]
     primaryKey: runId
     properties:
@@ -154,6 +154,7 @@ objectTypes:
       filesChecked: { type: integer }
       errorCount: { type: integer }
       warningCount: { type: integer }
+      uncheckedActionTypeCount: { type: integer, description: coverage だけが持つ。バリデーションがあるのに、テストのファイルが見つからず調べなかったアクション型の数。0 のときも出す。終了コードには影響しない。 }
       exitCode: { type: integer, description: "0：エラーなし、1：エラーあり（--strict なら警告も）、2：使い方やファイルの問題。" }
 
   SampleOntology:
@@ -443,8 +444,8 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, NFR-001]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, NFR-001, REQ-051]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
@@ -544,7 +545,7 @@ actionTypes:
 
   checkCoverage:
     displayName: CLI でバリデーションのテストを検査する
-    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型を Ontology コメントで名指しするテストのファイルのどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。要件を持たないバリデーションも警告。テストへのトレースがないアクション型は対象外（oont trace が報告する）。ファイルの探し方、--code、テストのファイルの判定、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型を Ontology コメントで名指しするテストのファイルのどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。要件を持たないバリデーションも警告。テストへのトレースがないアクション型は対象外（oont trace が報告する）で、そのうちバリデーションがあるものの数を必ず出す（警告ではなく、終了コードも変えない）。ファイルの探し方、--code、テストのファイルの判定、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-054, REQ-051, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
@@ -571,7 +572,7 @@ actionTypes:
 
   exportReviewContext:
     displayName: AI レビューの材料を書き出す
-    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。
+    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。
     requirements: [REQ-055, REQ-051, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
