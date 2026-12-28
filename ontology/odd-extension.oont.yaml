@@ -458,6 +458,9 @@ actionTypes:
       - description: 書き出し元が Object Ontology であること。CLI では、そうでないファイルは終了コード 2。
         requirements: [REQ-040, REQ-041, REQ-042, REQ-051]
         expr: "document.style == 'objectOntology'"
+      - description: 書き出し元に、エラーの診断がないこと（警告はあってよい）。CLI では、エラーがあれば終了コード 1。
+        requirements: [REQ-043, REQ-051]
+        expr: "count(filter(document.diagnostics, d => d.severity == 'error')) == 0"
     sideEffects:
       - 拡張機能では、結果を確認しやすいよう無題の文書として開く。
       - CLI では、標準出力か -o で指定したファイルに書く。
