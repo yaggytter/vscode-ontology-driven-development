@@ -29,6 +29,11 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`interface-property-missing`](#interface-property-missing) | 警告 |
 | [`reversed-by-invalid`](#reversed-by-invalid) | エラー |
 | [`approval-with-trigger`](#approval-with-trigger) | 警告 |
+| [`parameter-from-invalid`](#parameter-from-invalid) | エラー |
+| [`actor-type`](#actor-type) | エラー |
+| [`actor-optional`](#actor-optional) | エラー |
+| [`actor-duplicate`](#actor-duplicate) | エラー |
+| [`actor-without-person`](#actor-without-person) | 警告 |
 | [`rule-alias-invalid`](#rule-alias-invalid) | エラー |
 | [`generated-property-set`](#generated-property-set) | 警告 |
 | [`rule-reference-type`](#rule-reference-type) | お知らせ |
@@ -411,6 +416,118 @@ actionTypes:
 ```
 
 直し方：どちらかを消すか、申請する操作と、人が承認する操作の2つに分けます。
+
+### `parameter-from-invalid`
+
+パラメーターの `from` が `actor` でないか、値がありません。
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, from: user }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：操作する人をサーバーが埋めるなら `from: actor` と書きます。呼ぶ側が渡す値なら `from` を消します。
+
+### `actor-type`
+
+`from: actor` のパラメーターの型が `objectRef` でないか、一覧です。
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: string, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：人を表すオブジェクト型を指します。`{ type: objectRef, objectType: Member, from: actor }` のように書きます。
+
+### `actor-optional`
+
+`from: actor` と `required: false` の両方があります。操作する人が分からなければサーバーが断るので、いつも必須です。
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, required: false, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：`required` を消します。
+
+### `actor-duplicate`
+
+1つのアクションに `from: actor` のパラメーターが2つあります。操作する人は1人です。
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, from: actor }
+      approver: { type: objectRef, objectType: Member, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：1つだけ残します。別の人が承認するなら、承認を1つのアクションに分けます。
+
+### `actor-without-person`
+
+`from: actor` のあるアクションに `trigger` があるか、`callers` に `system` があります。システムが実行するときは、操作する人がいません。
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    callers: [user, system]
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：人が実行する操作と、システムが実行する操作に分けるか、`from` を消します。
 
 ## ルール
 

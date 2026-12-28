@@ -174,7 +174,7 @@ actionTypes:
 | --- | --- | --- | --- |
 | `displayName` | string | No | Human-readable name. |
 | `description` | string | No | What the action does, and when not to use it. AI agents read it. |
-| `parameters` | mapping | No | Inputs, keyed by API name. |
+| `parameters` | mapping | No | Parameters, keyed by API name. All are inputs, except one with `from`. |
 | `rules` | list | No | The changes the action makes. |
 | `validations` | list | No | Conditions that must hold, or the action is rejected. |
 | `sideEffects` | list of strings | No | Effects outside the ontology, such as notifications. |
@@ -192,11 +192,42 @@ actionTypes:
 | --- | --- | --- | --- |
 | `type` | string | Yes | A property type (`string`, `integer`, ...) or `objectRef`. Append `[]` for a list. |
 | `objectType` | API name | For `objectRef` | The object type an `objectRef` points to. In exported tools, the agent passes that type's primary key. |
+| `from` | `actor` | No | The server fills it with the person who acts; it is not an input. See [The person who acts](#the-person-who-acts). |
 | `required` | boolean | No | Whether the parameter must be given. |
 | `displayName` | string | No | Human-readable name. |
 | `description` | string | No | Meaning of the parameter. |
 | `enum` | list | No | Allowed values. |
 | `x-*` | any | No | Extension fields. |
+
+### The person who acts
+
+An input can be anything the caller writes, so an agent could cancel somebody else's booking by naming that person. Write `from: actor` on the parameter that is the person who acts:
+
+```yaml
+cancelBooking:
+  parameters:
+    booking: { type: objectRef, objectType: Booking, required: true }
+    requestedBy: { type: objectRef, objectType: Member, from: actor }
+  validations:
+    - description: Only the organizer can cancel.
+      expr: "booking.organizer == requestedBy"
+```
+
+- The server fills it from its own context, such as the signed-in user, and never from the arguments. When an agent calls, it is the person the agent works for, not the agent.
+- It is one `objectRef`, not a list, and at most one per action type. It is always required; leave `required` out. A `from` without a value is an error.
+- Expressions, `set` and rules use it like any other parameter.
+- When the system can run the action (`trigger`, or `system` in `callers`), nobody acts, and `actor-without-person` warns.
+- **Agent tools** leave it out of the inputs, and the description says `Filled by the server: requestedBy (Member) is the signed-in user, not an input.` The summary, Turtle (`oont:from "actor"`) and the Actions panel say it too.
+
+`from: actor` only says who acts. Whether that person may do it stays a validation, for example `requestedBy.role == 'admin'`. The person who acts is not always the one on the record, so ask the business which of these it is:
+
+| Decision | Write |
+| --- | --- |
+| Members book only for themselves | `organizer` with `from: actor` |
+| Anyone can book for anyone | `organizer` as an input |
+| Only admins can book for others | `organizer` as an input, `requestedBy` with `from: actor`, and the validation `organizer == requestedBy \|\| requestedBy.role == 'admin'` |
+
+**The tools stop nothing at run time.** Your server must find out who is signed in, refuse a call that passes the parameter, and refuse a call when nobody is signed in.
 
 ### Rules
 

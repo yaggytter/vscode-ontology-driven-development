@@ -58,6 +58,15 @@ describe("renderActionDetails", () => {
   });
 });
 
+describe("renderActionDetails: the person who acts", () => {
+  it("REQ-045 selectElement: says that the server fills the parameter", () => {
+    const parameter = { id: "requestedBy", name: "requestedBy", type: "Member", required: true };
+    const text = (isActor?: true): string => renderActionDetails({ ...ACTION, parameters: [{ ...parameter, isActor }] }, strings).textContent ?? "";
+    expect(text(true)).toContain("requestedBy: Member (actionActorLabel)");
+    expect(text()).toContain("requestedBy: Member (required)");
+  });
+});
+
 describe("renderActionDetails: undoing and approval", () => {
   const text = (extra: Partial<ActionView>): string => renderActionDetails({ ...ACTION, ...extra }, strings).textContent ?? "";
 

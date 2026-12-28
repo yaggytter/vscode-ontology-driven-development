@@ -89,6 +89,13 @@ function describeEffect(ontology: ObjectOntology, rule: OoRule): string {
   return `${rule.op} ${rule.objectType ?? ""}${describeAlias(rule)}${sets ? ` setting ${sets}` : ""}`;
 }
 
+/** The conditions name this parameter, so the agent has to know whom they are about. */
+// Ontology: actionTypes.exportOntology (REQ-045)
+function describeActor(parameter: OoParameter): string {
+  const line = `Filled by the server: ${parameter.id} (${parameter.objectType ?? "object"}) is the signed-in user, not an input.`;
+  return parameter.description ? `${line} — ${parameter.description}` : line;
+}
+
 function describeApproval(approval: OoApproval): string {
   return approval.by === "requester"
     ? `Requires confirmation before it is called: ${approval.description} Ask the user to confirm first.`
@@ -114,6 +121,7 @@ function describeAction(ontology: ObjectOntology, action: OoActionType): string 
   if (action.description) {
     lines.push(action.description);
   }
+  lines.push(...action.parameters.filter((p) => p.from === "actor").map(describeActor));
   const effects = action.rules.map((rule) => `${describeEffect(ontology, rule)}${rule.description ? ` (${rule.description})` : ""}`);
   if (effects.length > 0) {
     lines.push(`Effects: ${effects.join("; ")}.`);
@@ -169,7 +177,8 @@ export function buildAgentTools(ontology: ObjectOntology, options: AgentToolsOpt
     source: { ontology: ontology.name, format: "object-ontology/1" },
     tools: exported.map((action) => {
       const properties: Record<string, JsonSchema> = {};
-      for (const parameter of action.parameters) {
+      const inputs = action.parameters.filter((p) => p.from !== "actor");
+      for (const parameter of inputs) {
         properties[parameter.id] = parameterSchema(ontology, parameter);
       }
       return {
@@ -178,7 +187,7 @@ export function buildAgentTools(ontology: ObjectOntology, options: AgentToolsOpt
         inputSchema: {
           type: "object",
           properties,
-          required: action.parameters.filter((p) => p.required).map((p) => p.id),
+          required: inputs.filter((p) => p.required).map((p) => p.id),
           additionalProperties: false,
         },
         ...annotationsOf(action),

@@ -540,6 +540,20 @@ function readLinkTypes(reader: Reader, node: Node | null): OoLinkType[] {
   return out;
 }
 
+/** Unlike other fields, one without a value is an error: the parameter would silently become an input again. */
+// Ontology: actionTypes.diagnoseDocument (REQ-045)
+function readParameterSource(reader: Reader, entry: Entry | undefined, name: string): "actor" | undefined {
+  if (!entry) {
+    return undefined;
+  }
+  if (isScalar(entry.value) && entry.value.value === "actor") {
+    return "actor";
+  }
+  const isEmpty = entry.value === null || (isScalar(entry.value) && entry.value.value === null);
+  reader.report(isEmpty ? entry.keyNode : entry.value, `The from of parameter ${name} must be actor, the person who acts. Leave from out when the caller gives the value.`, "parameter-from-invalid");
+  return undefined;
+}
+
 function readParameters(reader: Reader, node: Node | null, actionName: string): OoParameter[] {
   const out: OoParameter[] = [];
   for (const entry of reader.entries(node, `parameters of ${actionName}`)) {
@@ -549,6 +563,7 @@ function readParameters(reader: Reader, node: Node | null, actionName: string): 
     const fields = reader.fields(entry.value, `parameter ${actionName}.${entry.key}`, [
       "type",
       "objectType",
+      "from",
       "required",
       "displayName",
       "description",
@@ -564,12 +579,18 @@ function readParameters(reader: Reader, node: Node | null, actionName: string): 
       reader.report(fields.get("type")?.value, `Unknown parameter type "${rawType}". Use one of: ${PARAMETER_TYPES.join(", ")}.`, "type-unknown");
       continue;
     }
+    const from = readParameterSource(reader, fields.get("from"), entry.key);
+    const required = reader.boolean(fields.get("required"), "required");
+    if (from && required === false) {
+      reader.report(fields.get("required")?.value, `${entry.key} has from: actor, so it is always required.`, "actor-optional");
+    }
     out.push({
       id: entry.key,
       type: base as OoParameterType,
       isArray,
       objectType: reader.string(fields.get("objectType"), "objectType"),
-      required: reader.boolean(fields.get("required"), "required") ?? false,
+      ...(from ? { from } : {}),
+      required: from !== undefined || (required ?? false),
       displayName: reader.string(fields.get("displayName"), "displayName"),
       description: reader.string(fields.get("description"), "description"),
       enumValues: fields.has("enum") ? reader.stringList(fields.get("enum"), "enum") : undefined,

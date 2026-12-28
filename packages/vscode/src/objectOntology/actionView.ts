@@ -20,6 +20,8 @@ export interface ActionParameterView {
   name: string;
   type: string;
   required: boolean;
+  /** The server fills it with the person who acts (REQ-045); absent for an input. */
+  isActor?: true;
   description?: string;
   objectTypeId?: string;
   objectTypeName?: string;
@@ -75,6 +77,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
       name: p.displayName ?? p.id,
       type: `${p.type === "objectRef" ? p.objectType ?? "objectRef" : p.type}${p.isArray ? "[]" : ""}`,
       required: p.required,
+      ...(p.from === "actor" ? { isActor: true as const } : {}),
       description: p.description,
       objectTypeId: p.objectType && nameOf(p.objectType) ? typeIri(ns, p.objectType) : undefined,
       objectTypeName: p.objectType ? nameOf(p.objectType) : undefined,

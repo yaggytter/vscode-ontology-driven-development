@@ -114,6 +114,8 @@ export interface OoParameter {
   type: OoParameterType;
   isArray: boolean;
   objectType?: string;
+  /** The server fills it with the person who acts; callers cannot give it (REQ-045). Always `required`. */
+  from?: "actor";
   required: boolean;
   displayName?: string;
   description?: string;

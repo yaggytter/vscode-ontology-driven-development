@@ -1,6 +1,7 @@
 import type { Document, Node } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
 import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, OoValidation, SourceRange } from "./model";
+import { checkActors } from "./checks/actors";
 import { checkExpressions } from "./checks/expressions";
 import { checkObjects } from "./checks/objects";
 import type { Report as CheckReport } from "./checks/report";
@@ -146,6 +147,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
   const atValue: CheckReport = (path, message, code, severity) => {
     diagnostics.push({ message, code, severity, range: valueRange(document, path) });
   };
+  checkActors(ontology, atValue);
   checkRuleTargets(ontology, atValue);
   checkSetValues(ontology, atValue);
   diagnostics.push(...checkObjects(ontology, document, objectNodes));

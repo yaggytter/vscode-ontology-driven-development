@@ -1,4 +1,4 @@
-import { requirementCoverage, type ObjectOntology, type OoProperty, type OoRequirementElement, type OoRule } from "../model";
+import { requirementCoverage, type ObjectOntology, type OoParameter, type OoProperty, type OoRequirementElement, type OoRule } from "../model";
 import { describeAlias, describeLinkEnds, describeSetValues } from "./ruleText";
 
 export interface ContextSummaryOptions {
@@ -47,6 +47,14 @@ function formatValue(value: unknown): string {
     return `[${value.map(formatValue).join(", ")}]`;
   }
   return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+// Ontology: actionTypes.exportOntology (REQ-045)
+function parameterSource(parameter: OoParameter): string {
+  if (parameter.from === "actor") {
+    return ", filled by the server with the signed-in user; not an input";
+  }
+  return parameter.required ? ", required" : "";
 }
 
 function effectLine(ontology: ObjectOntology, rule: OoRule): string {
@@ -140,7 +148,7 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
         "Parameters:",
         ...action.parameters.map(
           (p) =>
-            `  - ${p.id}: ${p.type === "objectRef" ? `${p.objectType ?? "object"} (by primary key)` : p.type}${p.isArray ? "[]" : ""}${p.required ? ", required" : ""}${p.description ? ` — ${p.description}` : ""}`,
+            `  - ${p.id}: ${p.type === "objectRef" ? `${p.objectType ?? "object"} (by primary key)` : p.type}${p.isArray ? "[]" : ""}${parameterSource(p)}${p.description ? ` — ${p.description}` : ""}`,
         ),
       );
       if (action.rules.length > 0) {
