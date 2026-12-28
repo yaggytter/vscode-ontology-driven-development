@@ -92,6 +92,7 @@
           "type": "string"
         },
         "cardinality": {
+          "description": "How many objects of the other side one object of this side links to.",
           "enum": [
             "one",
             "many"

@@ -10,6 +10,9 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 - **`oont export tools --actions a,b`** writes only the named action types, so that each agent gets just the tools it needs. A name that does not exist, or that agents may not call, is an error with exit code 2.
 - **Mark the actions that cannot be undone, and those that need approval.** Action types take `reversible`, `reversedBy` (the actions that undo it) and `approval` (`by: requester` when the person who asked confirms, `by: reviewer` when someone else approves, and a `description`). The agent tools, the summary, the Actions panel and Turtle show them. Tools of actions that state `reversible` or `approval` also get MCP's `annotations.destructiveHint`, set from the rules. Files without these fields export exactly what they did.
 - **The meeting room sample** now has `callers: [system]` on `releaseNoShow`, which the system runs, so it is no longer offered to agents as a tool. Its actions state whether they can be undone, and `suspendRoom` needs another admin's approval (REQ-008 in the sample).
+- **`oont <command> --help` works.** Every subcommand now prints the usage on standard output and exits with code 0, without running. Before, only `oont --help` did, and `oont validate --help` was a usage error.
+- **`oont coverage` says what it did not check.** It always reports how many action types have validations but no test file that names them (the last line of the text output, `summary.uncheckedActionTypes` in the JSON). This is not a warning and does not change the exit code.
+- **Docs**: the format reference explained `cardinality` the wrong way round. It is how many objects of the *other* side one object of this side links to, as the tools have always read it. Nothing in the tools changes.
 
 ## [0.10.2] — Cards that keep their distance
 

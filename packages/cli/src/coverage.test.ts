@@ -57,7 +57,8 @@ describe("oont coverage", () => {
       code: 0,
       out:
         `${join("ontology", "app.oont.yaml")}: warning: validations[1] of actionTypes.borrowItem ("The borrower is a member.") has no test that names REQ-001 with borrowItem.\n` +
-        "1 file checked against 2 code files: 0 errors, 1 warning\n",
+        "1 file checked against 2 code files: 0 errors, 1 warning\n" +
+        "0 action types with validations not checked (no test file names them)\n",
       err: "",
     });
     expect((await run(["coverage", "--strict", "--code", "test", "ontology"])).code).toBe(1);
@@ -69,14 +70,21 @@ describe("oont coverage", () => {
     expect(result.code).toBe(0);
     expect(JSON.parse(result.out)).toEqual({
       files: [{ path: join("ontology", "app.oont.yaml"), problems: [] }],
-      summary: { files: 1, codeFiles: 3, errors: 0, warnings: 0 },
+      summary: { files: 1, codeFiles: 3, errors: 0, warnings: 0, uncheckedActionTypes: 0 },
     });
     rmSync(join(dir, "test", "nested", "member.test.ts"));
   });
 
-  it("REQ-054 checkCoverage: skips an action type that no test file names", async () => {
+  it("REQ-054 checkCoverage: counts an action type that no test file names, without a warning", async () => {
     const result = await run(["coverage", "--strict", "--code", "ontology", "ontology"]);
-    expect(result).toEqual({ code: 0, out: "1 file checked against 0 code files: 0 errors, 0 warnings\n", err: "" });
+    expect(result).toEqual({
+      code: 0,
+      out: "1 file checked against 0 code files: 0 errors, 0 warnings\n1 action type with validations not checked (no test file names it)\n",
+      err: "",
+    });
+    const json = await run(["coverage", "--strict", "--format", "json", "--code", "ontology", "ontology"]);
+    expect(json.code).toBe(0);
+    expect(JSON.parse(json.out).summary).toEqual({ files: 1, codeFiles: 0, errors: 0, warnings: 0, uncheckedActionTypes: 1 });
   });
 
   it("REQ-051, REQ-054 checkCoverage: exits 2 without --code, for a missing path or a file that is not an Object Ontology", async () => {

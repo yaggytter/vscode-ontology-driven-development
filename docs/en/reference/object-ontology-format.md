@@ -139,11 +139,11 @@ Each side (`from` and `to`) has these fields:
 | --- | --- | --- | --- |
 | `objectType` | API name | Yes | The object type on this side. |
 | `name` | API name | Yes | What the link is called from this side's object type. It must not clash with a property or another link name on that type. |
-| `cardinality` | `one` or `many` | No | How many objects this side holds. Defaults to `many`. |
+| `cardinality` | `one` or `many` | No | How many objects of the other side one object of this side links to. Defaults to `many`. |
 | `displayName` | string | No | Human-readable name of this side. |
 | `x-*` | any | No | Extension fields. |
 
-In the example, each Booking has exactly one `room`, and each Room has many `bookings`. The diagram shows this as an **N:1** badge.
+In the example, `cardinality: one` on the Booking side means that each Booking has exactly one `room`, and `cardinality: many` on the Room side means that each Room has many `bookings`. Read `cardinality` together with the `name` next to it, not as a count of that side's own objects. The diagram shows this as an **N:1** badge.
 
 ## Action types
 

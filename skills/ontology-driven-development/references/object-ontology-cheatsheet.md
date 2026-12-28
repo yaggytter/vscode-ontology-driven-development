@@ -91,8 +91,8 @@ objects:                             # examples, not real data
 | Property | `type` (required): `string`, `integer`, `decimal`, `double`, `boolean`, `date`, `timestamp`, `geopoint`, or a list such as `string[]`. Also `displayName`, `description`, `unit`, `enum` (strings only), `required` |
 | Interface | `displayName`, `description`, `extends`, `properties`, `requirements`. Implementing types must have all its properties. |
 | Link type | `from`, `to` (required), `displayName`, `description`, `foreignKey` (`Type.property`), `requirements` |
-| Link end | `objectType`, `name` (required), `cardinality` (`one` or `many`, default `many`), `displayName` |
 | Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `callers`, `reversible`, `reversedBy`, `approval`, `requirements` |
+| Link end | `objectType`, `name` (required), `cardinality` (`one` or `many`, default `many`: how many objects of the other side one object of this side links to), `displayName` |
 | Trigger | `kind` (required): `event` or `schedule`; `description` (required): when it runs. Omit `trigger` for an action that a user or an agent runs. |
 | Callers | A non-empty list of `user`, `agent`, `system`: who may call the action. Omitted means `[user, agent]`, even with a `trigger`. Only actions with `agent` are exported as agent tools. Business roles are validations, not callers. |
 | Undoing | `reversible`: `true` or `false`; `reversedBy`: the action types that undo it (only with `reversible: true`). Omitted says nothing, not "can be undone". |

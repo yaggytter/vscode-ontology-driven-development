@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseObjectOntology } from "./parse";
-import { checkCoverage, type CoverageProblem } from "./coverage";
+import { checkCoverage, uncheckedActionTypes, type CoverageProblem } from "./coverage";
 import type { CodeFile } from "./trace";
 
 // Ontology: actionTypes.checkCoverage
@@ -97,5 +97,15 @@ describe("checkCoverage", () => {
     const { ontology } = parseObjectOntology(ONTOLOGY);
     if (!ontology) throw new Error("test ontology did not parse");
     expect(checkCoverage(ontology, [named, other, implementation]).map((p) => p.requirement)).toEqual(["REQ-002", "REQ-003", "REQ-001", undefined]);
+  });
+});
+
+describe("uncheckedActionTypes", () => {
+  it("REQ-054 checkCoverage: lists the action types that have validations but no tests", () => {
+    const { ontology } = parseObjectOntology(`${ONTOLOGY}  renewItem:\n    requirements: [REQ-001]\n`);
+    if (!ontology) throw new Error("test ontology did not parse");
+    expect(uncheckedActionTypes(ontology, [])).toEqual(["actionTypes.borrowItem", "actionTypes.returnItem"]);
+    expect(uncheckedActionTypes(ontology, [{ path: "test/borrow.test.ts", text: BORROW_COMMENT }])).toEqual(["actionTypes.returnItem"]);
+    expect(uncheckedActionTypes(ontology, [{ path: "src/borrow.ts", text: BORROW_COMMENT }])).toEqual(["actionTypes.borrowItem", "actionTypes.returnItem"]);
   });
 });

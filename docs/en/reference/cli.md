@@ -28,7 +28,7 @@ oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
-oont --help
+oont [<command>] --help
 oont --version
 ```
 
@@ -42,7 +42,7 @@ oont --version
 | `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
-| `--help`, `-h` | Prints the usage text. |
+| `--help`, `-h` | Prints the usage text and exits with code 0. After a command (`oont validate --help`) it does the same and does not run the command. |
 | `--version`, `-v` | Prints the CLI version. |
 
 ## `oont validate`
@@ -221,15 +221,16 @@ The options (`--code`, `--format`, `--strict`), the way files are found and the 
 | No line of the action type's test files names a requirement of the validation together with the action type. One warning per requirement. | warning |
 | A validation has no `requirements`. | warning |
 
-Action types that no test file names are skipped: `oont trace` reports those. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
+Action types that no test file names are skipped: `oont trace` reports those. The last line of the text output and `summary.uncheckedActionTypes` in the JSON always say how many of them have validations, so that a run that found no tests does not look like a clean one. The count is not a warning and does not change the exit code. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
 
 ```text
 $ oont coverage ontology --code src
 ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
 1 file checked against 24 code files: 0 errors, 1 warning
+0 action types with validations not checked (no test file names them)
 ```
 
-The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace`.
+The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace` plus `uncheckedActionTypes`.
 
 ## `oont commits`
 
