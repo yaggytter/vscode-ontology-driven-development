@@ -1,6 +1,7 @@
 import {
   actionAffectedTypes,
   actionTypeIri,
+  describeSetValues,
   type ObjectOntology,
   type OoApprover,
   type OoCaller,
@@ -29,7 +30,7 @@ export interface ActionView {
   name: string;
   description?: string;
   parameters: ActionParameterView[];
-  /** One human-readable line per logic rule, e.g. "modifyObject Order · set: status", followed by the rule's description (REQ-008). */
+  /** One human-readable line per logic rule, e.g. "modifyObject Order · set: status = served", followed by the rule's description (REQ-008). */
   rules: string[];
   validations: string[];
   sideEffects: string[];
@@ -48,9 +49,9 @@ export interface ActionView {
 
 function describeRule(rule: OoRule): string {
   const target = rule.objectType ?? rule.linkType ?? "";
-  const sets = Object.keys(rule.set);
+  const sets = describeSetValues(rule);
   const ends = rule.from || rule.to ? ` (${rule.from ?? "?"} → ${rule.to ?? "?"})` : "";
-  const line = `${rule.op} ${target}${ends}${sets.length > 0 ? ` · set: ${sets.join(", ")}` : ""}`.trim();
+  const line = `${rule.op} ${target}${ends}${sets ? ` · set: ${sets}` : ""}`.trim();
   return rule.description ? `${line} — ${rule.description}` : line;
 }
 

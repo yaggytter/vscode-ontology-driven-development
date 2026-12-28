@@ -338,12 +338,14 @@ Parameters:
   - endsAt: timestamp, required
   - attendees: integer, required
 Effects:
-  - createObject Booking (sets bookingId, startsAt, endsAt, attendees, status)
-  - createLink bookingRoom
-  - createLink bookingOrganizer
+  - createObject Booking (sets bookingId = $bookingId, startsAt = $startsAt, endsAt = $endsAt, attendees = $attendees, status = reserved)
+  - createLink bookingRoom (Booking $bookingId → Room $room)
+  - createLink bookingOrganizer (Booking $bookingId → Member $organizer)
 Rejected unless:
   - 会議室が利用停止中でないこと (requirements: REQ-007)
+    expr: room.status == 'active'
   - 参加人数が定員以下であること (requirements: REQ-003)
+    expr: attendees <= room.capacity
   - 同じ会議室の予約済み・利用中の予約と時間帯が重ならないこと (requirements: REQ-002)
 
 ...

@@ -6,6 +6,11 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **Re-export needed: the output of all three `oont export` commands has changed.** If you keep exported files in your repository and compare them in CI with `git diff --exit-code`, CI fails after you upgrade. Run `oont export` again and commit the result. Your ontology does not need to change.
+  - **Tool definitions and summary** now say what a property is set to (`setting status` → `setting status = cancelled`), and which parameters a link rule connects (`(Booking $bookingId → Member $organizer)`). `$name` is the value of that parameter. The Actions panel shows the values too.
+  - **Summary** shows each validation's expression on an `expr:` line. Tool definitions keep the plain-language description only.
+  - **Turtle** adds expressions (`oont:expr`), `set` values (`oont:assignment`) and triggers (`oont:trigger`), and a node for every validation, not only for those with requirements. Existing triples are unchanged.
+- **SPARQL example 10: which actions set a property to a value.** For example, it answers which action cancels a booking.
 - **The extension no longer exports an ontology that has errors**, as `oont export` never did. It used to warn and export anyway, without the parts it could not read, so a mistyped rule could go missing from the agent tools unnoticed. Now it opens nothing and points to the Problems panel. Warnings alone do not stop an export.
 - **Info, a severity below warnings.** It is for things worth knowing that need no fix. It never fails `oont validate`, not even with `--strict`; the Problems panel shows it as information. The summary counts it only when there is some, so the output of files without info does not change.
 - **`namespace-ambiguous` (info)**: `namespace` is left out and `name` has characters outside ASCII. The default namespace keeps only ASCII letters and digits, so ontologies named 会議室予約 and 人事 both got `urn:object-ontology:ontology#`. Write `namespace` to keep them apart. How the default is made does not change.

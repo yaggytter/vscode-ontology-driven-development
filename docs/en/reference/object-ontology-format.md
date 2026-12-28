@@ -205,7 +205,7 @@ actionTypes:
 | `object` | `modifyObject`, `deleteObject` | The parameter that identifies the object. |
 | `linkType` | link ops | The link type created or deleted. |
 | `from`, `to` | link ops | The parameters that identify the two ends. |
-| `set` | `createObject`, `modifyObject` | `property: value`. A value that starts with `$` is a parameter, such as `$startsAt`. Other values are literals. |
+| `set` | `createObject`, `modifyObject` | `property: value`. A value that starts with `$` is a parameter, such as `$startsAt`. Other values are literals. The exports show the values too, for example `status = cancelled`; Turtle has one `oont:Assignment` per property. |
 | `description` | all | What `op` and `set` cannot say, in one line: a condition ("only when every required part is filled"), a computed value ("one more than the current version"), an upsert, a cascade or one object per item. A condition here makes only this effect conditional, and the action still succeeds; a condition that rejects the whole action is a [validation](#validations). Optional; when present, text that is not only spaces (a number, a boolean, a list or an empty value is an error; `description:` with no value counts as absent). The tools do not interpret it. It appears after its rule in the summary, the tool definitions and the Actions panel, and as the rule's `rdfs:comment` in Turtle. |
 | `x-*` | all | Extension fields. |
 
@@ -226,7 +226,7 @@ validations:
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `description` | string | Yes | The rule in plain language. This is what agents and reviewers read. |
-| `expr` | string | No | The same rule as an expression. It is documentation for people and AI agents; the tools do **not** evaluate it. |
+| `expr` | string | No | The same rule as an expression. It is documentation for people and AI agents; the tools do **not** evaluate it. It appears in the Actions panel, on an `expr:` line in the LLM context summary, and as `oont:expr` in Turtle. The agent tool descriptions have only the `description`. |
 | `requirements` | list of IDs | No | Requirements this validation realizes. Counted on its own, not inherited from the action. |
 | `x-*` | any | No | Extension fields. |
 
@@ -249,7 +249,7 @@ releaseNoShow:
 | `description` | string | Yes | When it runs, in one line. |
 | `x-*` | any | No | Extension fields. |
 
-A missing or unknown `kind`, and a missing or empty `description`, are errors. A `trigger:` with no value counts as absent. The trigger appears in the Actions panel, the LLM context summary and the agent tool descriptions. It is not written to the RDF projection.
+A missing or unknown `kind`, and a missing or empty `description`, are errors. A `trigger:` with no value counts as absent. The trigger appears in the Actions panel, the LLM context summary and the agent tool descriptions, and in Turtle as an `oont:Trigger` that the action points to with `oont:trigger`.
 
 ### Callers
 

@@ -336,12 +336,14 @@ Parameters:
   - endsAt: timestamp, required
   - attendees: integer, required
 Effects:
-  - createObject Booking (sets bookingId, startsAt, endsAt, attendees, status)
-  - createLink bookingRoom
-  - createLink bookingOrganizer
+  - createObject Booking (sets bookingId = $bookingId, startsAt = $startsAt, endsAt = $endsAt, attendees = $attendees, status = reserved)
+  - createLink bookingRoom (Booking $bookingId → Room $room)
+  - createLink bookingOrganizer (Booking $bookingId → Member $organizer)
 Rejected unless:
   - The room must not be suspended. (requirements: REQ-007)
+    expr: room.status == 'active'
   - Attendees must not exceed the room capacity. (requirements: REQ-003)
+    expr: attendees <= room.capacity
   - No other reserved or in-use booking of the same room may overlap. (requirements: REQ-002)
 
 ...

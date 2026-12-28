@@ -49,12 +49,15 @@ Parameters:
   - shipment: Shipment (by primary key), required
   - vehicle: Vehicle (by primary key), required
 Effects:
-  - createLink shipmentVehicle
-  - modifyObject Shipment (sets status)
+  - createLink shipmentVehicle (Shipment $shipment → Vehicle $vehicle)
+  - modifyObject Shipment (sets status = assigned)
 Rejected unless:
   - The vehicle must be available (not on route or in maintenance).
+    expr: vehicle.status == 'available'
   - The shipment must fit in the vehicle's remaining capacity.
+    expr: vehicle.loadKg + shipment.weightKg <= vehicle.capacityKg
   - The vehicle must be based at the shipment's origin depot.
+    expr: vehicle.depot == shipment.originDepot
 Side effects:
   - The vehicle's driver receives the updated route.
 
@@ -77,7 +80,7 @@ Run **ODD: Export Actions as AI Agent Tools (JSON Schema)...**, or click **Expor
 ```json
 {
   "name": "assignVehicle",
-  "description": "Assign vehicle\nPut a pending or delayed shipment on a vehicle. Replaces any earlier vehicle assignment.\nEffects: createLink shipmentVehicle (Shipment → Vehicle); modifyObject Shipment setting status.\nPreconditions (the call is rejected otherwise): The vehicle must be available (not on route or in maintenance). The shipment must fit in the vehicle's remaining capacity. The vehicle must be based at the shipment's origin depot.\nSide effects: The vehicle's driver receives the updated route.",
+  "description": "Assign vehicle\nPut a pending or delayed shipment on a vehicle. Replaces any earlier vehicle assignment.\nEffects: createLink shipmentVehicle (Shipment $shipment → Vehicle $vehicle); modifyObject Shipment setting status = assigned.\nPreconditions (the call is rejected otherwise): The vehicle must be available (not on route or in maintenance). The shipment must fit in the vehicle's remaining capacity. The vehicle must be based at the shipment's origin depot.\nSide effects: The vehicle's driver receives the updated route.",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -102,7 +105,7 @@ Run **ODD: Export Actions as AI Agent Tools (JSON Schema)...**, or click **Expor
 ```json
 {
   "name": "notifyCustomer",
-  "description": "Notify customer\nSend a short status message about a shipment to its customer.\nEffects: modifyObject Shipment setting customerNotified.\nPreconditions (the call is rejected otherwise): The message must be between 1 and 300 characters.\nSide effects: An email or SMS is sent to the customer, using their preferred channel.",
+  "description": "Notify customer\nSend a short status message about a shipment to its customer.\nEffects: modifyObject Shipment setting customerNotified = true.\nPreconditions (the call is rejected otherwise): The message must be between 1 and 300 characters.\nSide effects: An email or SMS is sent to the customer, using their preferred channel.",
   "inputSchema": {
     "type": "object",
     "properties": {

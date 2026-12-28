@@ -78,11 +78,11 @@ describe("rule description in exports", () => {
   if (!ontology) throw new Error("test ontology did not parse");
 
   it("REQ-008 exportOntology: writes the description after its rule in the summary", () => {
-    expect(buildContextSummary(ontology)).toContain("  - modifyObject Booking (sets version) — One more than the current version.");
+    expect(buildContextSummary(ontology)).toContain("  - modifyObject Booking (sets version = $nextVersion) — One more than the current version.");
   });
 
   it("REQ-008 exportOntology: writes the description after its rule in the tool description", () => {
-    expect(buildAgentTools(ontology).tools[0].description).toContain("modifyObject Booking setting version (One more than the current version.); deleteObject Booking.");
+    expect(buildAgentTools(ontology).tools[0].description).toContain("modifyObject Booking setting version = $nextVersion (One more than the current version.); deleteObject Booking.");
   });
 
   it("REQ-008 exportOntology: writes the description as the rule's rdfs:comment in Turtle", async () => {

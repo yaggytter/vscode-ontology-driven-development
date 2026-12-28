@@ -34,7 +34,7 @@ describe("buildAgentTools", () => {
 
   it("states preconditions and effects in the tool description", () => {
     expect(tools[1].description).toContain("Preconditions (the call is rejected otherwise): Only an order that is being prepared can be served.");
-    expect(tools[1].description).toContain("Effects: modifyObject Order setting status.");
+    expect(tools[1].description).toContain("Effects: modifyObject Order setting status = served.");
     expect(tools[2].description).toContain("Side effects: Notify the shift lead");
   });
 

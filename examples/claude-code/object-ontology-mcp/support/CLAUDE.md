@@ -94,13 +94,16 @@ Parameters:
   - amountYen: integer, required
   - reason: string, required
 Effects:
-  - createObject Refund (sets refundId, amountYen, reason, status)
-  - createLink refundOrder
-  - createLink refundTicket
+  - createObject Refund (sets refundId = $refundId, amountYen = $amountYen, reason = $reason, status = issued)
+  - createLink refundOrder (Refund $refundId → Order $order)
+  - createLink refundTicket (Refund $refundId → Ticket $ticket)
 Rejected unless:
   - The amount must not exceed what is left of the order total after earlier refunds.
+    expr: amountYen <= order.totalYen - order.refundedYen
   - The order must have been placed within the last 30 days.
+    expr: daysSince(order.placedOn) <= 30
   - The amount must be 10,000 JPY or less; larger refunds need requestRefundApproval.
+    expr: amountYen <= 10000
 Side effects:
   - The customer's original payment method is credited and a receipt is emailed.
 
@@ -113,12 +116,14 @@ Parameters:
   - amountYen: integer, required
   - reason: string, required
 Effects:
-  - createObject Refund (sets refundId, amountYen, reason, status)
-  - createLink refundOrder
-  - createLink refundTicket
+  - createObject Refund (sets refundId = $refundId, amountYen = $amountYen, reason = $reason, status = pendingApproval)
+  - createLink refundOrder (Refund $refundId → Order $order)
+  - createLink refundTicket (Refund $refundId → Ticket $ticket)
 Rejected unless:
   - The amount must not exceed what is left of the order total after earlier refunds.
+    expr: amountYen <= order.totalYen - order.refundedYen
   - The order must have been placed within the last 30 days.
+    expr: daysSince(order.placedOn) <= 30
 Side effects:
   - A support lead is asked to approve or reject the refund. No money moves until they do.
 
@@ -128,10 +133,11 @@ Parameters:
   - lead: SupportStaff (by primary key), required
   - note: string, required
 Effects:
-  - createLink ticketAssignee
-  - modifyObject Ticket (sets status, priority)
+  - createLink ticketAssignee (Ticket $ticket → SupportStaff $lead)
+  - modifyObject Ticket (sets status = escalated, priority = high)
 Rejected unless:
   - Tickets can only be escalated to a support lead.
+    expr: lead.role == 'lead'
 Side effects:
   - The lead is notified with the escalation note.
 
@@ -140,9 +146,10 @@ Parameters:
   - ticket: Ticket (by primary key), required
   - message: string, required
 Effects:
-  - modifyObject Ticket (sets status)
+  - modifyObject Ticket (sets status = waitingOnCustomer)
 Rejected unless:
   - The ticket must not be closed.
+    expr: ticket.status != 'closed'
 Side effects:
   - The message is emailed to the customer who raised the ticket.
 
@@ -150,9 +157,10 @@ Side effects:
 Parameters:
   - ticket: Ticket (by primary key), required
 Effects:
-  - modifyObject Ticket (sets status)
+  - modifyObject Ticket (sets status = closed)
 Rejected unless:
   - No refund on the ticket may still be waiting for approval.
+    expr: none(ticket.refunds, r => r.status == 'pendingApproval')
 
 ## Example objects
 - Customer:

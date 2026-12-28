@@ -1,4 +1,5 @@
-import { requirementCoverage, type ObjectOntology, type OoProperty, type OoRequirementElement } from "../model";
+import { requirementCoverage, type ObjectOntology, type OoProperty, type OoRequirementElement, type OoRule } from "../model";
+import { describeLinkEnds, describeSetValues } from "./ruleText";
 
 export interface ContextSummaryOptions {
   /** Include up to this many example objects per type (0 = none). */
@@ -45,6 +46,19 @@ function formatValue(value: unknown): string {
     return `[${value.map(formatValue).join(", ")}]`;
   }
   return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function effectLine(ontology: ObjectOntology, rule: OoRule): string {
+  const sets = describeSetValues(rule);
+  return `  - ${rule.op} ${rule.objectType ?? rule.linkType ?? ""}${describeLinkEnds(ontology, rule)}${sets ? ` (sets ${sets})` : ""}${rule.description ? ` — ${rule.description}` : ""}`;
+}
+
+const EXPRESSION_LABEL = "    expr: ";
+
+/** Line breaks are kept: joining the lines would let a `//` comment swallow the rest of the expression. */
+function expressionLines(expr: string | undefined): string[] {
+  const text = expr?.trim();
+  return text ? [EXPRESSION_LABEL + text.split("\n").join(`\n${" ".repeat(EXPRESSION_LABEL.length)}`)] : [];
 }
 
 /**
@@ -130,16 +144,16 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
       if (action.rules.length > 0) {
         out.push(
           "Effects:",
-          ...action.rules.map(
-            (r) =>
-              `  - ${r.op} ${r.objectType ?? r.linkType ?? ""}${Object.keys(r.set).length ? ` (sets ${Object.keys(r.set).join(", ")})` : ""}${r.description ? ` — ${r.description}` : ""}`,
-          ),
+          ...action.rules.map((rule) => effectLine(ontology, rule)),
         );
       }
       if (action.validations.length > 0) {
         out.push(
           "Rejected unless:",
-          ...action.validations.map((v) => `  - ${v.description}${v.requirements.length ? ` (requirements: ${v.requirements.join(", ")})` : ""}`),
+          ...action.validations.flatMap((v) => [
+            `  - ${v.description}${v.requirements.length ? ` (requirements: ${v.requirements.join(", ")})` : ""}`,
+            ...expressionLines(v.expr),
+          ]),
         );
       }
       if (action.sideEffects.length > 0) {

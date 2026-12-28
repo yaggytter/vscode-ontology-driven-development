@@ -71,7 +71,7 @@ describe("buildActionViews", () => {
     expect(view).toMatchObject({
       id: "urn:object-ontology:fleet#action/assignVehicle",
       name: "assignVehicle",
-      rules: ["createLink shipmentVehicle (shipment → vehicles)", "modifyObject Shipment · set: shipmentId"],
+      rules: ["createLink shipmentVehicle (shipment → vehicles)", "modifyObject Shipment · set: shipmentId = $note"],
       validations: ["Vehicle must be available.", "Fits (a <= b)"],
       sideEffects: ["Driver is notified"],
       affectedTypeIds: ["urn:object-ontology:fleet#Shipment", "urn:object-ontology:fleet#Vehicle"],
@@ -107,7 +107,7 @@ describe("buildActionViews", () => {
 
   it("REQ-008 selectElement: shows a rule's description after the rule", () => {
     const ontology = parseObjectOntology(DOC.replace("set: { shipmentId: $note }", "set: { shipmentId: $note }, description: Only when the vehicle is free")).ontology!;
-    expect(buildActionViews(ontology)[0].rules[1]).toBe("modifyObject Shipment · set: shipmentId — Only when the vehicle is free");
+    expect(buildActionViews(ontology)[0].rules[1]).toBe("modifyObject Shipment · set: shipmentId = $note — Only when the vehicle is free");
   });
 });
 
