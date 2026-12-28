@@ -251,6 +251,18 @@ Git のコミット範囲 `<base>..<head>` について、オントロジーに�
 - 名前が実在しないときは今のエラーだけを出し、型の検査はしない。
 出典：`docs/ja/reference/diagnostics.md`
 
+### REQ-072 `set` の値と、例のデータを、書いてある型と突き合わせる
+どれもお知らせ。値が業務として正しいかは分からない（`cancelled` と書くべきところの `released` は通る）。
+- `set` の決まった値：項目の型に合わない（`set-value-type`）、`enum` にない（`set-enum-value`）。日付は `2026-12-29`、日時は時差の付いた ISO 8601。`string` には何でも書ける。`geopoint` は調べない。
+- `set` に渡すパラメーター：型が合わないか、パラメーターの `enum` が項目の `enum` からはみ出す（`set-parameter-type`）。整数は小数に渡せる。`objectRef` と、`as` の名前は、その型の主キーの値とみなす。配列は両方が配列か、両方が配列でないこと。
+- `enum` の項目に `enum` のないパラメーターを渡すのは、間違いとは限らないので別の番号（`set-parameter-open`）にし、次の版でもお知らせのままにする。
+- 例のデータ：値が型に合わない（`object-value-type`。`"4"` と書いた文字列は整数に合わない）、`enum` にない（`object-enum-value`）、必須の項目がない（`object-required-missing`。外部キーは、リンクが書いてあればよい）、リンク先か外部キーの値が相手の例にない（`object-link-missing`。相手の型の例が1件もなければ出さない）、`cardinality: one` の端に2つ以上の相手がある（`object-link-cardinality`）。
+- 同じ型どうしのリンクでは、片方の端だけが `cardinality: one` なら、その端のモノが外部キーを持つとみなす（両方同じなら `from`）。Turtle への変換も同じ決まりにする。
+- 例を途中までしか読まなかったとき（`objects-truncated`）は、リンク先を探さない。
+- 場所は、値そのものを指す。例のデータの今ある診断も、レコード全体ではなくキーか値を指す。値がないときだけ、レコードを指す。
+- 1つの間違いで2件出さない。
+出典：`docs/ja/reference/diagnostics.md`
+
 ## 横断的な要件
 
 ### NFR-001 ローカルで処理し、外部に送らない
