@@ -1,5 +1,5 @@
 import type { YamlPath } from "../locate";
-import { findSchemaType, type ObjectOntology, type OoActionType, type OoObjectType, type OoRule } from "../model";
+import { findSchemaType, foreignKeyEnd, type ObjectOntology, type OoActionType, type OoObjectType, type OoRule } from "../model";
 import { isValidApiName } from "../iris";
 import { createdWithKey, referenceName, resolveReference, typesFit } from "./references";
 import { withArticle, type Report } from "./report";
@@ -177,23 +177,38 @@ function checkGenerated({ ontology, rule, path, report }: RuleContext): void {
   }
 }
 
-function checkForeignKeys(ontology: ObjectOntology, report: Report): void {
-  for (const link of ontology.linkTypes) {
+interface MismatchedKey {
+  linkType: string;
+  /** The property that stores the link, e.g. "Booking.roomKey". */
+  holder: string;
+  holderType: string;
+  /** The primary key it should hold, e.g. "Room.roomId". */
+  target: string;
+  targetType: string;
+}
+
+/** Foreign keys with another type than the primary key they hold. */
+export function mismatchedForeignKeys(ontology: ObjectOntology): MismatchedKey[] {
+  return ontology.linkTypes.flatMap((link): MismatchedKey[] => {
     const key = link.foreignKey;
-    if (!key || ![link.from.objectType, link.to.objectType].includes(key.objectType)) {
-      continue;
+    const end = foreignKeyEnd(link);
+    if (!key || !end) {
+      return [];
     }
-    const other = key.objectType === link.from.objectType ? link.to.objectType : link.from.objectType;
+    const other = link[end === "from" ? "to" : "from"].objectType;
     const holder = ontology.objectTypes.find((t) => t.apiName === key.objectType)?.properties.find((p) => p.apiName === key.property);
-    const target = ontology.objectTypes.find((t) => t.apiName === other);
-    const targetKey = target?.properties.find((p) => p.apiName === target.primaryKey);
-    if (holder && targetKey && holder.type !== targetKey.type) {
-      report(
-        ["linkTypes", link.apiName, "foreignKey"],
-        `${key.objectType}.${key.property} is ${withArticle(holder.type)}, but it holds ${other}.${targetKey.apiName}, which is ${withArticle(targetKey.type)}.`,
-        "foreign-key-type",
-        "info",
-      );
+    const targetType = ontology.objectTypes.find((t) => t.apiName === other);
+    const target = targetType?.properties.find((p) => p.apiName === targetType.primaryKey);
+    if (!holder || !target || holder.type === target.type) {
+      return [];
     }
+    return [{ linkType: link.apiName, holder: `${key.objectType}.${key.property}`, holderType: holder.type, target: `${other}.${target.apiName}`, targetType: target.type }];
+  });
+}
+
+function checkForeignKeys(ontology: ObjectOntology, report: Report): void {
+  for (const { linkType, holder, holderType, target, targetType } of mismatchedForeignKeys(ontology)) {
+    const message = `${holder} is ${withArticle(holderType)}, but it holds ${target}, which is ${withArticle(targetType)}.`;
+    report(["linkTypes", linkType, "foreignKey"], message, "foreign-key-type", "info");
   }
 }

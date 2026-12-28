@@ -37,9 +37,18 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`create-key-unset`](#create-key-unset) | お知らせ |
 | [`create-required-unset`](#create-required-unset) | お知らせ |
 | [`foreign-key-type`](#foreign-key-type) | お知らせ |
+| [`set-value-type`](#set-value-type) | お知らせ |
+| [`set-enum-value`](#set-enum-value) | お知らせ |
+| [`set-parameter-type`](#set-parameter-type) | お知らせ |
+| [`set-parameter-open`](#set-parameter-open) | お知らせ |
 | [`object-key-missing`](#object-key-missing) | エラー |
 | [`object-key-duplicate`](#object-key-duplicate) | エラー |
 | [`object-field-unknown`](#object-field-unknown) | 警告 |
+| [`object-value-type`](#object-value-type) | お知らせ |
+| [`object-enum-value`](#object-enum-value) | お知らせ |
+| [`object-required-missing`](#object-required-missing) | お知らせ |
+| [`object-link-missing`](#object-link-missing) | お知らせ |
+| [`object-link-cardinality`](#object-link-cardinality) | お知らせ |
 | [`objects-truncated`](#objects-truncated) | 警告 |
 | [`requirement-undefined`](#requirement-undefined) | エラー |
 | [`requirement-registry-missing`](#requirement-registry-missing) | 警告 |
@@ -619,6 +628,119 @@ linkTypes:
 
 直し方：2つのプロパティの型をそろえます。
 
+### `set-value-type`
+
+`set` に書いた値が、プロパティの型に合いません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: 2026-12-29T10:00:00 } }
+```
+
+直し方：型に合う値を書きます。`timestamp` には `2026-12-29T10:00:00+09:00` のように時差が必要です。`date` は `2026-12-29` の形です。
+
+### `set-enum-value`
+
+`set` に書いた値が、プロパティの `enum` にありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: closed } }
+```
+
+直し方：メッセージに並んでいる値のどれかを書くか、`enum` に値を足します。
+
+### `set-parameter-type`
+
+`set` に渡すパラメーターの型がプロパティと違うか、パラメーターの `enum` に、プロパティが取れない値があります。型が `objectRef` のパラメーターは、そのモノの主キーの値とみなします。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $room } }
+```
+
+直し方：別のパラメーターを渡すか、型をそろえます。
+
+### `set-parameter-open`
+
+プロパティに `enum` があるのに、パラメーターにはどの文字列でも渡せます。意図したものなら、このままでかまいません。その場合、ほかの値は実装が断ります。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      status: { type: string }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: $status } }
+```
+
+直し方：呼び出し側が選べる値を、パラメーターの `enum` に書きます。
+
 ## 例のデータ
 
 ### `object-key-missing`
@@ -672,6 +794,119 @@ objects:
 ```
 
 直し方：つづりを直すか、型にプロパティを足します。
+
+### `object-value-type`
+
+例の値が、プロパティの型に合いません。`"4"` のように引用符で囲んだものは文字列で、数ではありません。リストを書けるのは、型がリストのプロパティだけです。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: integer
+objects:
+  Room:
+    - { roomId: R-1, capacity: "4" }
+```
+
+直し方：型に合う値を書きます。
+
+### `object-enum-value`
+
+例の値が、プロパティの `enum` にありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+objects:
+  Room:
+    - { roomId: R-1, status: closed }
+```
+
+直し方：メッセージに並んでいる値のどれかを書くか、`enum` に値を足します。
+
+### `object-required-missing`
+
+例に、`required: true` のプロパティの値がありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: { type: integer, required: true }
+objects:
+  Room:
+    - { roomId: R-1 }
+```
+
+直し方：値を書きます。なくてもよいプロパティなら `required: true` を消します。
+
+### `object-link-missing`
+
+例のリンク先が、相手の型の例にありません。相手の型の例が1件もなければ、この診断は出ません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: timestamp
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+objects:
+  Room:
+    - { roomId: R-1 }
+  Booking:
+    - { bookingId: B-1, room: R-9 }
+```
+
+直し方：キーを直すか、リンク先の例を足します。
+
+### `object-link-cardinality`
+
+`cardinality: one` のリンクの端に、2つ以上のモノがつながっています。相手の側に書いたリンクも数えます。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: timestamp
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+objects:
+  Room:
+    - { roomId: R-1 }
+    - { roomId: R-2 }
+  Booking:
+    - { bookingId: B-1, room: [R-1, R-2] }
+```
+
+直し方：1つにするか、端を `cardinality: many` にします。
 
 ### `objects-truncated`
 

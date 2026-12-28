@@ -1,8 +1,10 @@
 import type { Document, Node } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
 import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, SourceRange } from "./model";
+import { checkObjects } from "./checks/objects";
 import type { Report as CheckReport } from "./checks/report";
 import { checkRuleTargets } from "./checks/ruleTargets";
+import { checkSetValues } from "./checks/setValues";
 import { keyRangeAt, nodeAt, type YamlPath } from "./locate";
 
 type Report = (path: YamlPath, message: string, code: OoDiagnosticCode, severity?: OoSeverity) => void;
@@ -133,7 +135,8 @@ export function validateOntology(ontology: ObjectOntology, document: Document, o
     diagnostics.push({ message, code, severity, range: valueRange(document, path) });
   };
   checkRuleTargets(ontology, atValue);
-  validateObjects(ontology, objectTypes, objectNodes, diagnostics);
+  checkSetValues(ontology, atValue);
+  diagnostics.push(...checkObjects(ontology, document, objectNodes));
   return diagnostics;
 }
 
@@ -218,54 +221,4 @@ function collectInterfaceProperties(
     return [];
   }
   return [...iface.properties, ...iface.extends.flatMap((parent) => collectInterfaceProperties(parent, interfaces, seen))];
-}
-
-function validateObjects(
-  ontology: ObjectOntology,
-  objectTypes: ReadonlyMap<string, OoObjectType>,
-  objectNodes: readonly Node[],
-  diagnostics: OoDiagnostic[],
-): void {
-  const seenKeys = new Map<string, Set<string>>();
-  const sidesByType = new Map<string, Set<string>>();
-  for (const link of ontology.linkTypes) {
-    for (const side of [link.from, link.to]) {
-      const set = sidesByType.get(side.objectType) ?? new Set<string>();
-      set.add(side.name);
-      sidesByType.set(side.objectType, set);
-    }
-  }
-  const unknownTypes = new Set<string>();
-
-  ontology.objects.forEach((record, index) => {
-    const node = objectNodes[index];
-    const range: SourceRange = node?.range ? { start: node.range[0], end: node.range[1] } : { start: 0, end: 0 };
-    const type = objectTypes.get(record.objectType);
-    if (!type) {
-      if (!unknownTypes.has(record.objectType)) {
-        unknownTypes.add(record.objectType);
-        diagnostics.push({ message: `Objects listed for unknown object type "${record.objectType}".`, code: "reference-unknown", severity: "error", range });
-      }
-      return;
-    }
-    const key = record.values.get(type.primaryKey);
-    if (key === undefined || key === null || key === "") {
-      diagnostics.push({ message: `An object of ${type.apiName} is missing its primary key "${type.primaryKey}".`, code: "object-key-missing", severity: "error", range });
-      return;
-    }
-    const keys = seenKeys.get(type.apiName) ?? new Set<string>();
-    if (keys.has(String(key))) {
-      diagnostics.push({ message: `Duplicate primary key ${String(key)} for ${type.apiName}.`, code: "object-key-duplicate", severity: "error", range });
-    }
-    keys.add(String(key));
-    seenKeys.set(type.apiName, keys);
-
-    const properties = new Set(type.properties.map((p) => p.apiName));
-    const sides = sidesByType.get(type.apiName) ?? new Set<string>();
-    for (const field of record.values.keys()) {
-      if (!properties.has(field) && !sides.has(field)) {
-        diagnostics.push({ message: `${type.apiName} has no property or link named "${field}".`, code: "object-field-unknown", severity: "warning", range });
-      }
-    }
-  });
 }

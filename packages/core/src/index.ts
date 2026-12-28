@@ -4,6 +4,7 @@ export * from "./model";
 export * from "./detect";
 export * from "./diagnosticCodes";
 export * from "./iris";
+export * from "./limits";
 export * from "./parse";
 export * from "./validate";
 export * from "./sharedNamespaces";

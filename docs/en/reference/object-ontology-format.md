@@ -227,7 +227,7 @@ rules:
   - { op: createLink, linkType: bookingRoom, from: newBooking, to: room }
 ```
 
-The tools check that rules refer to existing parameters, object types, link types and properties, that the objects they change and link have the right type, and that a created object gets its primary key and its required properties. See [Rules](diagnostics.md#rules) in the diagnostics.
+The tools check that rules refer to existing parameters, object types, link types and properties, that the objects they change and link have the right type, that a created object gets its primary key and its required properties, and that each value in `set` fits the type and the `enum` of its property. A `date` is written `2026-12-29`, and a `timestamp` with its offset, `2026-12-29T10:00:00+09:00`. See [Rules](diagnostics.md#rules) in the diagnostics.
 
 ### Validations
 
@@ -339,6 +339,7 @@ objects:
 
 - Keys are property API names and link side names. A link field holds the other object's primary key, or a list of them.
 - Each object needs its primary key, and keys must be unique within a type.
+- Values must fit the type and the `enum` of their property, and a linked object must be among the examples of its type, if there are any. See [Example objects](diagnostics.md#example-objects) in the diagnostics.
 - `x-` fields are not allowed in example objects.
 
 ## Requirements

@@ -16,7 +16,7 @@ import {
   XSD_DATATYPE,
 } from "./vocabulary";
 import type { ObjectOntology, OoActionType, OoLinkSide, OoLinkType, OoObjectType, OoProperty, OoRule } from "./model";
-import { actionAffectedTypes, findSchemaType } from "./model";
+import { actionAffectedTypes, findSchemaType, foreignKeyEnd } from "./model";
 import { actionTypeIri, assignmentIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
 
 const { namedNode, literal, quad } = DataFactory;
@@ -320,11 +320,12 @@ function emitObjects(sink: QuadSink, ontology: ObjectOntology): void {
   }
 
   for (const link of ontology.linkTypes) {
-    if (!link.foreignKey) {
+    const holder = foreignKeyEnd(link);
+    if (!link.foreignKey || !holder) {
       continue;
     }
-    const holderSide = link.foreignKey.objectType === link.from.objectType ? link.from : link.to;
-    const otherSide = holderSide === link.from ? link.to : link.from;
+    const holderSide = link[holder];
+    const otherSide = link[holder === "from" ? "to" : "from"];
     for (const record of ontology.objects) {
       if (record.objectType !== holderSide.objectType) {
         continue;

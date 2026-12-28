@@ -108,9 +108,9 @@ objects:                             # examples, not real data
 
 `namespace-ambiguous` (`namespace` left out, and `name` has non-ASCII characters) and `namespace-shared` (files checked together have the same namespace) never fail a check. Write `namespace` when `name` is not in ASCII, or when the project has more than one ontology.
 
-## Rule diagnostics
+## Rule and example diagnostics
 
-`rule-alias-invalid` (error) and `generated-property-set` (warning) are about `as` and `generated`. The others are info for now and will become errors or warnings: `rule-reference-type` (an object of the wrong type), `rule-object-missing`, `rule-end-missing`, `create-key-unset`, `create-required-unset`, `foreign-key-type`. Fix them; do not leave them because they pass.
+`rule-alias-invalid` (error) and `generated-property-set` (warning) are about `as` and `generated`. The others are info for now and will become errors or warnings: `rule-reference-type` (an object of the wrong type), `rule-object-missing`, `rule-end-missing`, `create-key-unset`, `create-required-unset`, `foreign-key-type`, `set-value-type`, `set-enum-value`, `set-parameter-type`, and for `objects:` `object-value-type`, `object-enum-value`, `object-required-missing`, `object-link-missing`, `object-link-cardinality`. Fix them; do not leave them because they pass. `set-parameter-open` stays info: give the parameter an `enum` if callers choose the value. Write a `timestamp` with its offset, such as `2026-12-29T10:00:00+09:00`.
 
 ## Requirement diagnostics
 
