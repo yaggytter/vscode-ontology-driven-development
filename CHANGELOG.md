@@ -4,6 +4,10 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **Skill: keep the answers to open questions.** The agent skill used to say only to delete an answered question. It now records the decision and its reason: in the ontology's `requirements:` registry as `Q-…` when it shaped an element, as a `REQ-…` when it became a rejection condition, and in the requirements list's new "Decisions" section. The format and the tools are unchanged.
+
 ## [0.10.2] — Cards that keep their distance
 
 Core and the CLI are unchanged apart from the version.

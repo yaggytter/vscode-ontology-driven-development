@@ -61,7 +61,7 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | Setting | Default |
 | --- | --- |
 | Ontology file | `ontology/<project>.oont.yaml` |
-| Requirements list (bodies, open questions) | `ontology/requirements.md` |
+| Requirements list (bodies, open questions, decisions) | `ontology/requirements.md` |
 | Check command | `oont validate --strict ontology` |
 | Trace command | `oont trace --strict ontology --code <code directories>` |
 | Coverage command | `oont coverage --strict ontology --code <code directories>` |
@@ -74,7 +74,7 @@ If the project has no ontology yet, follow [references/getting-started.md](refer
 
 ### 1. Find the impact (before reading code)
 
-Read the ontology. Then, at the start of the task, write down short answers to these questions:
+Read the ontology, and the "Decisions" section of the requirements list. Then, at the start of the task, write down short answers to these questions:
 
 - Which requirements (`REQ-…`, `NFR-…`) does this touch? Is it a new requirement or a change to an existing one?
 - Which object types, link types, action types and validations does it touch?
@@ -95,12 +95,24 @@ For any change in behavior, do these before touching code:
 
 Show the ontology diff to the user and agree on the concepts and operations before implementing. Do this even for small changes.
 
-**Do not guess the answers to these questions.** Ask the user. If they cannot answer yet, record the question in the requirements list's "Open questions" section as `Q-…`.
+**Do not guess the answers to these questions.** Unless a recorded decision already answers it, ask the user. If they cannot answer yet, record the question in the requirements list's "Open questions" section as `Q-…`.
 
 - **Identity:** what makes two things the same (the primary key)? Are two similar words the same thing or different things?
 - **Lifecycle:** is it deleted, or does its state change? What are the states?
 - **Cardinality:** one-to-one, one-to-many, or many-to-many?
 - **Conditions:** who may run the operation, and in which state? What happens when it is rejected?
+
+**Keep the answer, not only its result.** When a question is answered, move it out of "Open questions" and record the decision with its reason, so that nobody has to ask again. Where it goes depends on what it decided:
+
+| The answer decides | Record it |
+| --- | --- |
+| The shape or behavior of an element (identity, lifecycle, cardinality, what an action does) | Add it to the ontology's `requirements:` registry under its question ID, for example `Q-001: { title: "Is a cancelled booking deleted? No, its status changes.", source: requirements.md }`. Reference the ID from the object type, link type or action type it shaped. |
+| A condition that rejects an action | Add or extend a requirement (`REQ-…`) and reference that from the validation. Do not reference a `Q-…` ID from a validation: the coverage command would then ask for a test named after the question. |
+| Something with no element to point at, such as "we will not build this" | Write it in the requirements list's "Decisions" section only. An entry in the registry that no element references fails the check command with `--strict`. |
+
+If an answer decides more than one of these, record each part in its own row. A `Q-…` entry explains a choice; it does not replace the `REQ-…` that new behavior needs.
+
+For the first two, also write the reason and the date in the "Decisions" section. Never reuse a `Q-…` ID. When a later decision replaces an earlier one, change the title and the element together, and keep the old answer in "Decisions".
 
 ### 3. Write tests, then implement
 
@@ -119,7 +131,7 @@ Before reporting the work as done, confirm all of these:
 - [ ] The commits command reports 0 errors for the commits of this work.
 - [ ] The project's tests pass.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
-- [ ] Answered open questions are removed, and new ones are recorded.
+- [ ] Answered open questions have moved to a recorded decision (see step 2), and new ones are recorded.
 - [ ] Every piece of evidence is in place: commit order, `// Ontology:` comments in the code and the tests, test names, commit trailers.
 - [ ] The trace report is written.
 - [ ] A separate agent (a fresh session or subagent, not the author) has reviewed the change against the ontology, following [references/ai-review.md](references/ai-review.md), and every blocking finding is resolved.
@@ -135,7 +147,7 @@ Work that does not change behavior needs no ontology change: refactoring, adding
 - **Validations are rejection conditions only.** A property that always holds ("positions are stored outside the file") goes into the action's `description` or `sideEffects`.
 - **Only write behavior you have confirmed.** Confirm it in the code, the documents, or with the user. Put anything unconfirmed in the open questions, not in a validation.
 - **Names:** API names in English, `PascalCase` for object types and interfaces, and `camelCase` for everything else. Display names and descriptions may be in the team's language. Keep descriptions on one line; a folded `>-` block adds stray spaces in some languages.
-- **Requirement IDs:** `REQ-` for functional requirements and `NFR-` for cross-cutting quality requirements. Leave gaps between areas (`REQ-010`, `REQ-020`, …). Never reuse a retired ID for a different meaning.
+- **Requirement IDs:** `REQ-` for functional requirements, `NFR-` for cross-cutting quality requirements, and `Q-` for answered questions that shaped an element. Leave gaps between areas (`REQ-010`, `REQ-020`, …). Never reuse a retired ID for a different meaning.
 - **Registry titles are short.** Bodies and acceptance conditions belong in the requirements list.
 - **Example objects** (`objects:`) should come from real cases: real records, real messages, real samples.
 - **Who runs an action:** without `trigger`, a user or an agent runs it. If the system runs it, write `trigger: { kind: schedule, description: Every minute. }` (or `kind: event` for "when something happens").
