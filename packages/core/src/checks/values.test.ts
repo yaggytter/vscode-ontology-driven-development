@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_OBJECT_RECORDS } from "../limits";
 import { parseObjectOntology } from "../parse";
 import { objectOntologyToQuads } from "../toQuads";
+import { withoutUnused } from "../../test/diagnostics";
 
 const HEAD = `objectOntology: 1
 name: Booking
@@ -32,7 +33,7 @@ linkTypes:
 `;
 
 function found(text: string): string[] {
-  return parseObjectOntology(text).diagnostics.map((d) => `${d.severity} ${d.code} ${text.slice(d.range.start, d.range.end)}`);
+  return withoutUnused(parseObjectOntology(text).diagnostics).map((d) => `${d.severity} ${d.code} ${text.slice(d.range.start, d.range.end)}`);
 }
 
 function set(field: string, parameters = "{ x: { type: string } }"): string[] {

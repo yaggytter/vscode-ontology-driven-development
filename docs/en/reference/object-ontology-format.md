@@ -358,7 +358,7 @@ requirements:
 | --- | --- | --- | --- |
 | `title` | string | Yes | A short heading. Keep the full text in your requirements document. |
 | `description` | string | No | A note. |
-| `source` | string | No | Where the full requirement lives: a URL or a path relative to the ontology file. |
+| `source` | string | No | Where the full requirement lives: a URL or a path relative to the ontology file. The tools tell you when the file does not exist; they never open URLs. |
 | `x-*` | any | No | Extension fields. |
 
 - A string value means `{ title: <string> }`.

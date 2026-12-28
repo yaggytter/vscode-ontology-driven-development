@@ -3,6 +3,7 @@ import { parseObjectOntology } from "./parse";
 import { buildAgentTools } from "./export/agentTools";
 import { buildContextSummary } from "./export/contextSummary";
 import { objectOntologyToTurtle } from "./export/turtle";
+import { withoutUnused } from "../test/diagnostics";
 
 // Ontology: actionTypes.diagnoseDocument, actionTypes.exportOntology
 
@@ -25,20 +26,20 @@ ${trigger}    parameters:
 const SCHEDULED = withTrigger('    trigger: { kind: schedule, description: "Every minute, for bookings 15 minutes past their start." }\n');
 
 function diagnostics(trigger: string): [string, string][] {
-  return parseObjectOntology(withTrigger(trigger)).diagnostics.map((d) => [d.severity, d.message]);
+  return withoutUnused(parseObjectOntology(withTrigger(trigger)).diagnostics).map((d) => [d.severity, d.message]);
 }
 
 describe("trigger", () => {
   it("REQ-007 diagnoseDocument: reads kind and description, and leaves action types without a trigger alone", () => {
     const { ontology, diagnostics: found } = parseObjectOntology(SCHEDULED);
-    expect(found).toEqual([]);
+    expect(withoutUnused(found)).toEqual([]);
     expect(ontology?.actionTypes[0].trigger).toEqual({ kind: "schedule", description: "Every minute, for bookings 15 minutes past their start." });
     expect(ontology?.actionTypes[1].trigger).toBeUndefined();
   });
 
   it("REQ-007 diagnoseDocument: accepts an event trigger with x- fields", () => {
     const { ontology, diagnostics: found } = parseObjectOntology(withTrigger("    trigger:\n      kind: event\n      description: When a booking is cancelled.\n      x-source: calendar\n"));
-    expect(found).toEqual([]);
+    expect(withoutUnused(found)).toEqual([]);
     expect(ontology?.actionTypes[0].trigger).toEqual({ kind: "event", description: "When a booking is cancelled.", extensions: { "x-source": "calendar" } });
   });
 
@@ -52,7 +53,7 @@ describe("trigger", () => {
 
   it("REQ-007 diagnoseDocument: treats a trigger with no value as absent", () => {
     const { ontology, diagnostics: found } = parseObjectOntology(withTrigger("    trigger:\n"));
-    expect(found).toEqual([]);
+    expect(withoutUnused(found)).toEqual([]);
     expect(ontology?.actionTypes[0].trigger).toBeUndefined();
   });
 

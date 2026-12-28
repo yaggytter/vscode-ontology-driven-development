@@ -33,8 +33,8 @@ describe("bundled Object Ontology samples", () => {
         expect(detectObjectOntology("Untitled-1", "yaml", text)).toBe("yaml");
       });
 
-      it("parses without any diagnostics", () => {
-        expect(parsed.diagnostics).toEqual([]);
+      it("REQ-073 parses with nothing to fix, though some samples have states that no action sets", () => {
+        expect(parsed.diagnostics.filter((d) => d.code !== "enum-value-unreachable")).toEqual([]);
       });
 
       it("has links, actions and linked example objects", async () => {

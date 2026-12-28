@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import * as vscode from "vscode";
 import { OBJECT_ONTOLOGY_GLOB } from "@yaggytter/object-ontology-core";
 import { detectDocumentObjectOntology } from "../objectOntology/detectDocument";
@@ -12,6 +14,11 @@ function isObjectOntology(document: vscode.TextDocument): boolean {
 
 function toRange(document: vscode.TextDocument, start: number, end: number): vscode.Range {
   return new vscode.Range(document.positionAt(start), document.positionAt(Math.max(start, end)));
+}
+
+/** Undefined for a document that is not a file on disk, such as an untitled one: then nothing is looked for. */
+function fileExistsNextTo(document: vscode.TextDocument): ((path: string) => boolean) | undefined {
+  return document.uri.scheme === "file" ? (path) => existsSync(resolve(dirname(document.uri.fsPath), path)) : undefined;
 }
 
 const SEVERITIES: Record<OoSeverity, vscode.DiagnosticSeverity> = {
@@ -35,7 +42,7 @@ export function registerDiagnostics(): vscode.Disposable {
       collection.delete(document.uri);
       return;
     }
-    const { diagnostics } = parseObjectOntology(document.getText());
+    const { diagnostics } = parseObjectOntology(document.getText(), { fileExists: fileExistsNextTo(document) });
     collection.set(
       document.uri,
       diagnostics.map((d) => {

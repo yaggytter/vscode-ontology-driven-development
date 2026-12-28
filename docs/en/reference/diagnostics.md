@@ -56,6 +56,10 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`requirement-duplicate-reference`](#requirement-duplicate-reference) | warning |
 | [`requirement-id-invalid`](#requirement-id-invalid) | error |
 | [`requirement-title-missing`](#requirement-title-missing) | error |
+| [`enum-value-unreachable`](#enum-value-unreachable) | info |
+| [`action-no-rules`](#action-no-rules) | info |
+| [`validation-no-expr`](#validation-no-expr) | info |
+| [`requirement-source-missing`](#requirement-source-missing) | info |
 | [`namespace-ambiguous`](#namespace-ambiguous) | info |
 | [`namespace-shared`](#namespace-shared) | info |
 
@@ -194,6 +198,8 @@ actionTypes:
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
     callers: [user, user]
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
 ```
 
 Fix: Remove the repeated value.
@@ -362,8 +368,14 @@ actionTypes:
   suspendRoom:
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
     reversedBy: [resumeRoom]
-  resumeRoom: {}
+  resumeRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
 ```
 
 Fix: Add `reversible: true`, and name the other action that undoes this one.
@@ -384,6 +396,8 @@ actionTypes:
       room: { type: objectRef, objectType: Room, required: true }
     approval: { by: reviewer, description: The office manager approves. }
     trigger: { kind: schedule, description: Every night. }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
 ```
 
 Fix: Remove one of them, or split the action in two: one that asks, and one that a person approves.
@@ -680,6 +694,10 @@ actionTypes:
       room: { type: objectRef, objectType: Room }
     rules:
       - { op: modifyObject, objectType: Room, object: room, set: { status: closed } }
+objects:
+  Room:
+    - { roomId: R-1, status: active }
+    - { roomId: R-2, status: suspended }
 ```
 
 Fix: Use one of the values in the message, or add the value to the `enum`.
@@ -1008,6 +1026,92 @@ objectTypes:
 ```
 
 Fix: Add a short `title`.
+
+## Not used
+
+### `enum-value-unreachable`
+
+No action sets the property to these values, and no example has them. An action may be missing, or a value may be left over. Checked only for properties that some action sets, and not when an action takes any string.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: suspended } }
+```
+
+Fix: Add the action that sets the value, or an example that has it when objects start with it. If nothing uses the value, remove it.
+
+### `action-no-rules`
+
+The action has no `rules`, so the ontology does not say what it changes.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    description: Suspend a room.
+```
+
+Fix: Write what the action changes in `rules`. Leave it as it is when the action changes nothing in the ontology.
+
+### `validation-no-expr`
+
+Some validations of the action have a description but no `expr`. Reported once per action.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - Only an administrator may do this.
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Add an `expr` when the condition can be written as one. It is not required.
+
+### `requirement-source-missing`
+
+The file in `source` does not exist. The path is relative to the ontology file, and the part after `#` is left out. URLs and absolute paths are not checked, nor are ontologies that are not saved yet.
+
+```yaml
+requirements:
+  REQ-001: { title: Members can book a room, source: requirement.md }
+objectTypes:
+  Room:
+    requirements: [REQ-001]
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+Fix: Fix the path, or remove `source`.
 
 ## Info
 

@@ -18,7 +18,7 @@ function sections(language: string): Map<string, { text: string; example?: strin
 }
 
 function codesOf(text: string): string[] {
-  return parseObjectOntology(text).diagnostics.map((d) => d.code);
+  return parseObjectOntology(text, { fileExists: (path) => path === "requirements.md" }).diagnostics.map((d) => d.code);
 }
 
 function withHeader(example: string): string {
@@ -71,11 +71,12 @@ describe("diagnostic codes", () => {
 });
 
 describe("a field that takes only certain values", () => {
+  const RULES = "    parameters: { room: { type: objectRef, objectType: Room } }\n    rules:\n      - { op: modifyObject, objectType: Room, object: room }\n";
   const action = (body: string) => `${HEADER}objectTypes:\n  Room: { primaryKey: roomId, properties: { roomId: string } }\nactionTypes:\n  close:\n${body}`;
   const cases = [
     ["op", (value: string) => `    rules:\n      - { ${value} }\n`],
-    ["by", (value: string) => `    approval: { ${value} description: The manager approves. }\n`],
-    ["kind", (value: string) => `    trigger: { ${value} description: Every night. }\n`],
+    ["by", (value: string) => `    approval: { ${value} description: The manager approves. }\n${RULES}`],
+    ["kind", (value: string) => `    trigger: { ${value} description: Every night. }\n${RULES}`],
   ] as const;
   for (const [field, body] of cases) {
     it(`REQ-002 diagnoseDocument: tells a missing ${field} from a wrong one`, () => {

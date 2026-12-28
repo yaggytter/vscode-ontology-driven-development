@@ -5,6 +5,7 @@ import { parseObjectOntology } from "./parse";
 import { requirementCoverage } from "./model";
 import { buildContextSummary } from "./export/contextSummary";
 import { objectOntologyToTurtle } from "./export/turtle";
+import { withoutUnused } from "../test/diagnostics";
 
 // Ontology: actionTypes.diagnoseDocument
 
@@ -60,7 +61,7 @@ function codes(text: string): Array<[string | undefined, string, string]> {
 describe("requirements registry and references (F1)", () => {
   it("reads a clean registry and references without diagnostics", () => {
     const parsed = parse(HEAD + REGISTRY + BODY);
-    expect(parsed.diagnostics).toEqual([]);
+    expect(withoutUnused(parsed.diagnostics)).toEqual([]);
   });
 
   it("models the registry in written order, with the string shorthand as title", () => {

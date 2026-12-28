@@ -173,7 +173,7 @@ describe("oont validate (A7)", () => {
   it("checks the P1 worked example with no errors and no warnings (A2)", async () => {
     const result = await runAsync(["validate", "--strict", P1_EXAMPLE]);
     expect(result.code).toBe(0);
-    expect(result.out).toBe("1 file checked: 0 errors, 0 warnings\n");
+    expect(result.out).toMatch(/^1 file checked: 0 errors, 0 warnings(, \d+ info)?$/m);
   });
 });
 
@@ -328,6 +328,35 @@ actionTypes:
       elements: { "actionTypes.borrowItem": { implementedBy: ["trace/src/borrow.ts"], tests: ["trace/src/borrow.test.ts"] } },
       summary: { files: 1, codeFiles: 2, errors: 0, warnings: 0 },
     });
+  });
+
+  it("REQ-052 checkTrace: tells about a comment in the middle of a line, without failing, and coverage does not repeat it", async () => {
+    const file = join(dir, "trace", "stale", "inline.ts");
+    writeFileSync(file, `borrow(); ${named("actionTypes.borrowItem")}`);
+    const args = ["--strict", "--code", join("trace", "src"), "--code", join("trace", "stale", "inline.ts"), join("trace", "ontology")];
+    const text = await runAsync(["trace", ...args]);
+    expect(text.code).toBe(0);
+    expect(text.out).toBe(
+      "trace/stale/inline.ts:1: info: This Ontology: comment is ignored. Put it at the start of its own line.\n1 file checked against 3 code files: 0 errors, 0 warnings, 1 info\n",
+    );
+    const json = JSON.parse((await runAsync(["trace", "--format", "json", ...args])).out);
+    expect(json.code).toMatchObject([{ kind: "ignoredComment", severity: "info", line: 1 }]);
+    expect(json.summary).toEqual({ files: 1, codeFiles: 3, errors: 0, warnings: 0, info: 1 });
+    expect((await runAsync(["coverage", ...args])).out).not.toContain("ignored");
+    rmSync(file);
+  });
+
+  it("REQ-073 validateOntologies: looks for the source of a requirement next to the ontology, not in the current directory", async () => {
+    const text = (source: string) => `${"objectOntology: 1\nname: Notes\nrequirements:\n  REQ-001: { title: Notes, source: "}${source} }\nobjectTypes:\n  Note: { requirements: [REQ-001], primaryKey: id, properties: { id: string } }\n`;
+    mkdirSync(join(dir, "sources"));
+    writeFileSync(join(dir, "sources", "requirements.md"), "# Notes\n");
+    writeFileSync(join(dir, "sources", "notes.oont.yaml"), text("requirements.md#notes"));
+    expect(await runAsync(["validate", "--strict", "sources"])).toEqual({ code: 0, out: "1 file checked: 0 errors, 0 warnings\n", err: "" });
+    writeFileSync(join(dir, "sources", "notes.oont.yaml"), text("sources/requirements.md"));
+    const missing = await runAsync(["validate", "--strict", "sources"]);
+    expect(missing.code).toBe(0);
+    expect(missing.out).toContain("[requirement-source-missing]");
+    rmSync(join(dir, "sources"), { recursive: true });
   });
 
   it("REQ-051, REQ-052 checkTrace: exits 2 without --code, for a missing path or a file that is not an Object Ontology", async () => {

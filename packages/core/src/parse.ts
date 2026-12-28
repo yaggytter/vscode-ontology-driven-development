@@ -33,6 +33,7 @@ import {
 } from "./model";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
 import { defaultNamespace, isValidApiName } from "./iris";
+import type { FileExists } from "./checks/unused";
 import { MAX_OBJECT_RECORDS } from "./limits";
 import { validateOntology } from "./validate";
 
@@ -42,6 +43,11 @@ export interface ParsedObjectOntology {
   diagnostics: OoDiagnostic[];
   /** The YAML document — kept for source locations and surgical edits. */
   document: Document.Parsed;
+}
+
+export interface ParseOptions {
+  /** Whether a path relative to the ontology file names a file. Without it, the files that `source` names are not looked for. */
+  fileExists?: FileExists;
 }
 
 /**
@@ -847,7 +853,7 @@ const TOP_LEVEL_FIELDS = [
  * diagnostics with source ranges, and a best-effort model is still returned
  * so the diagram can keep showing whatever is valid.
  */
-export function parseObjectOntology(text: string): ParsedObjectOntology {
+export function parseObjectOntology(text: string, options: ParseOptions = {}): ParsedObjectOntology {
   if (text.length > MAX_DOCUMENT_LENGTH) {
     return {
       diagnostics: [
@@ -863,7 +869,7 @@ export function parseObjectOntology(text: string): ParsedObjectOntology {
   }
   const document = parseDocument(text, { prettyErrors: false, uniqueKeys: true, strict: false });
   try {
-    return readDocument(document);
+    return readDocument(document, options);
   } catch (error) {
     if (!(error instanceof ParseBudgetExceeded)) {
       throw error;
@@ -882,7 +888,7 @@ export function parseObjectOntology(text: string): ParsedObjectOntology {
   }
 }
 
-function readDocument(document: Document.Parsed): ParsedObjectOntology {
+function readDocument(document: Document.Parsed, { fileExists }: ParseOptions): ParsedObjectOntology {
   const diagnostics: OoDiagnostic[] = [
     ...document.errors.map((e) => ({
       message: e.message.split("\n")[0],
@@ -946,6 +952,6 @@ function readDocument(document: Document.Parsed): ParsedObjectOntology {
   };
   checkRequirementReferences(reader, registry);
 
-  diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, objects.nodes));
+  diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, { objectNodes: objects.nodes, readDiagnostics: reader.diagnostics, fileExists }));
   return { ontology, diagnostics, document };
 }

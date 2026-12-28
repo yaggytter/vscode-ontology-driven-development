@@ -14,7 +14,7 @@ VS Code Marketplace から **Ontology-Driven Development** をインストール
 
 ```yaml
 requirements:
-  REQ-001: { title: 会議室を時間指定で予約できる, source: docs/requirements.md }
+  REQ-001: { title: 会議室を時間指定で予約できる }
   REQ-002: 同じ会議室で時間帯が重なる予約はできない
   # ...
 objectTypes:

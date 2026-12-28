@@ -6,6 +6,7 @@ import { agentToolsJson } from "../export/agentTools";
 import { buildContextSummary } from "../export/contextSummary";
 import { parseObjectOntology } from "../parse";
 import { objectOntologyToQuads } from "../toQuads";
+import { withoutUnused } from "../../test/diagnostics";
 
 const TYPES = `objectOntology: 1
 name: Booking
@@ -177,6 +178,6 @@ it("REQ-071 diagnoseDocument: the samples, the starter and this project's ontolo
   const root = join(__dirname, "../../../..");
   const files = ["cafe-orders", "delivery-ops", "plant-maintenance", "room-booking", "support-desk"].map((name) => `packages/vscode/samples/${name}.oont.yaml`);
   for (const file of [...files, "skills/ontology-driven-development/assets/starter.oont.yaml", "ontology/odd-extension.oont.yaml"]) {
-    expect(parseObjectOntology(readFileSync(join(root, file), "utf8")).diagnostics, file).toEqual([]);
+    expect(withoutUnused(parseObjectOntology(readFileSync(join(root, file), "utf8")).diagnostics), file).toEqual([]);
   }
 });

@@ -33,15 +33,15 @@ export interface ElementTrace {
   tests: string[];
 }
 
-export type TraceProblemKind = "noImplementation" | "noTests" | "unknownElement";
+export type TraceProblemKind = "noImplementation" | "noTests" | "unknownElement" | "ignoredComment";
 
 export interface TraceProblem {
-  /** `warning` for an action type without code or tests, `error` for a comment naming an unknown element. */
+  /** `warning` for an action type without code or tests, `error` for a comment naming an unknown element, `info` for a comment that does not count. */
   severity: OoSeverity;
   kind: TraceProblemKind;
   /** The element, as `<section>.<apiName>`, e.g. `actionTypes.borrowItem`. */
   element: string;
-  /** The file and line of the comment, for `unknownElement`. */
+  /** The file and line of the comment, for `unknownElement` and `ignoredComment`. */
   path?: string;
   line?: number;
   message: string;
@@ -51,6 +51,11 @@ const SECTIONS = ["objectTypes", "interfaces", "linkTypes", "actionTypes"] as co
 
 /** A line whose first non-blank text is a comment marker followed by `Ontology:`. */
 const COMMENT_PATTERN = /^\s*(?:\/\/+|#+|\/\*+|\*+|--+|<!--|;+)\s*Ontology:(.*)$/;
+const COMMENT_NAME = "Ontology:";
+/** The comment marker right before `Ontology:`. */
+const MARKER_AT_END = /(?:\/\/+|#+|\/\*+|--+|<!--|;+)$/;
+/** How far back the marker is looked for, so that a minified line stays cheap. */
+const MARKER_LOOKBACK = 40;
 const ELEMENT_PATTERN = /\b(objectTypes|interfaces|linkTypes|actionTypes)\.([A-Za-z][A-Za-z0-9_]*)/g;
 const TEST_DIRECTORIES = new Set(["test", "tests", "__tests__", "spec"]);
 const TEST_FILE_PATTERNS: readonly RegExp[] = [/\.(?:test|spec)\.[^.]+$/, /_test\.[^.]+$/, /^test_/, /Tests?\.[^.]+$/];
@@ -111,10 +116,27 @@ export function checkTrace(ontology: ObjectOntology, files: readonly CodeFile[])
   });
 }
 
-/** Errors for each comment that names an element found in none of the ontologies. */
+/** Info for each comment that names an element but does not start its line, so that it traces nothing. */
+// Ontology: actionTypes.checkTrace (REQ-052)
+function ignoredComments(file: CodeFile): TraceProblem[] {
+  return file.text.split(/\r?\n/).flatMap((text, index): TraceProblem[] => {
+    const at = text.indexOf(COMMENT_NAME);
+    if (at < 0 || COMMENT_PATTERN.test(text)) return [];
+    const before = text.slice(0, at).trimEnd();
+    // A quote before it means that the comment is an example in a string.
+    const isComment = !/["'`]/.test(before) && MARKER_AT_END.test(before.slice(-MARKER_LOOKBACK));
+    const element = isComment ? text.slice(at + COMMENT_NAME.length).match(ELEMENT_PATTERN)?.[0] : undefined;
+    if (element === undefined) return [];
+    const message = "This Ontology: comment is ignored. Put it at the start of its own line.";
+    return [{ severity: "info", kind: "ignoredComment", element, path: file.path, line: index + 1, message }];
+  });
+}
+
+/** Errors for each comment that names an element found in none of the ontologies, and info for the comments that do not count. */
 export function checkTraceComments(ontologies: readonly ObjectOntology[], files: readonly CodeFile[]): TraceProblem[] {
   const known = new Set(ontologies.flatMap(elementsOf));
-  return files.flatMap((file) =>
+  const ignored = files.flatMap(ignoredComments);
+  const unknown = files.flatMap((file) =>
     ontologyComments(file).flatMap((comment) =>
       comment.elements
         .filter((element) => !known.has(element))
@@ -128,4 +150,5 @@ export function checkTraceComments(ontologies: readonly ObjectOntology[], files:
         })),
     ),
   );
+  return [...unknown, ...ignored];
 }

@@ -56,6 +56,10 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`requirement-duplicate-reference`](#requirement-duplicate-reference) | 警告 |
 | [`requirement-id-invalid`](#requirement-id-invalid) | エラー |
 | [`requirement-title-missing`](#requirement-title-missing) | エラー |
+| [`enum-value-unreachable`](#enum-value-unreachable) | お知らせ |
+| [`action-no-rules`](#action-no-rules) | お知らせ |
+| [`validation-no-expr`](#validation-no-expr) | お知らせ |
+| [`requirement-source-missing`](#requirement-source-missing) | お知らせ |
 | [`namespace-ambiguous`](#namespace-ambiguous) | お知らせ |
 | [`namespace-shared`](#namespace-shared) | お知らせ |
 
@@ -194,6 +198,8 @@ actionTypes:
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
     callers: [user, user]
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
 ```
 
 直し方：重複した値を消します。
@@ -362,8 +368,14 @@ actionTypes:
   suspendRoom:
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
     reversedBy: [resumeRoom]
-  resumeRoom: {}
+  resumeRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
 ```
 
 直し方：`reversible: true` を足し、この操作を元に戻す別のアクションを書きます。
@@ -384,6 +396,8 @@ actionTypes:
       room: { type: objectRef, objectType: Room, required: true }
     approval: { by: reviewer, description: The office manager approves. }
     trigger: { kind: schedule, description: Every night. }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
 ```
 
 直し方：どちらかを消すか、申請する操作と、人が承認する操作の2つに分けます。
@@ -680,6 +694,10 @@ actionTypes:
       room: { type: objectRef, objectType: Room }
     rules:
       - { op: modifyObject, objectType: Room, object: room, set: { status: closed } }
+objects:
+  Room:
+    - { roomId: R-1, status: active }
+    - { roomId: R-2, status: suspended }
 ```
 
 直し方：メッセージに並んでいる値のどれかを書くか、`enum` に値を足します。
@@ -1008,6 +1026,92 @@ objectTypes:
 ```
 
 直し方：短い `title` を書きます。
+
+## 使われていないもの
+
+### `enum-value-unreachable`
+
+どのアクションでもその値にならず、例のデータにもありません。アクションが足りないか、使わない値が残っています。調べるのは、どれかのアクションが `set` するプロパティだけです。どの文字列でも渡せるアクションがあれば調べません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: suspended } }
+```
+
+直し方：その値にするアクションを足します。初めからその値なら、例を足します。使わない値なら消します。
+
+### `action-no-rules`
+
+アクションに `rules` がなく、何を変えるのかが書かれていません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    description: Suspend a room.
+```
+
+直し方：変えるものを `rules` に書きます。オントロジーのモノを何も変えないアクションなら、このままでかまいません。
+
+### `validation-no-expr`
+
+説明だけで `expr` のない validation があります。アクションごとに1回出ます。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - Only an administrator may do this.
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：式で書ける条件なら `expr` を足します。必須ではありません。
+
+### `requirement-source-missing`
+
+`source` に書いたファイルがありません。パスはオントロジーのファイルからの相対パスで、`#` より後ろは除いて探します。URL と絶対パスは調べません。まだ保存していないオントロジーでも調べません。
+
+```yaml
+requirements:
+  REQ-001: { title: Members can book a room, source: requirement.md }
+objectTypes:
+  Room:
+    requirements: [REQ-001]
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：パスを直すか、`source` を消します。
 
 ## お知らせ
 

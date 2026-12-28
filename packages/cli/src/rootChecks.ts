@@ -109,14 +109,15 @@ function finish(io: CliIo, inputs: Inputs, files: readonly CheckedFile[], code: 
   const all = [...files.flatMap((f) => f.problems), ...code];
   const errors = count(all, "error");
   const warnings = count(all, "warning");
+  const info = count(all, "info");
   if (inputs.format === "json") {
-    const summary = { files: files.length, codeFiles: inputs.code.length, errors, warnings, ...extras.summary };
+    const summary = { files: files.length, codeFiles: inputs.code.length, errors, warnings, ...(info > 0 ? { info } : {}), ...extras.summary };
     io.stdout(`${JSON.stringify({ files, ...extras.report, summary }, null, 2)}\n`);
   } else {
     const lines = [
       ...files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`)),
       ...code.map((p) => `${p.path ?? ""}:${p.line ?? 0}: ${p.severity}: ${p.message}`),
-      `${plural(files.length, "file")} checked against ${plural(inputs.code.length, "code file")}: ${plural(errors, "error")}, ${plural(warnings, "warning")}`,
+      `${plural(files.length, "file")} checked against ${plural(inputs.code.length, "code file")}: ${plural(errors, "error")}, ${plural(warnings, "warning")}${info > 0 ? `, ${info} info` : ""}`,
       ...(extras.lines ?? []),
     ];
     io.stdout(`${lines.join("\n")}\n`);
