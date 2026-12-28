@@ -141,6 +141,19 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 同じ入力からは、拡張機能のコマンドと `oont export` がまったく同じ内容を出す。両方とも `packages/core` の同じ関数を使う。
 出典：`docs/ja/reference/cli.md`
 
+### REQ-044 元に戻せない操作と、承認が要る操作を宣言できる（`reversible`・`reversedBy`・`approval`）
+アクション型に、実行したら元に戻せるかと、実行の前にだれの承認が要るかを書く。どれも省略でき、省略は「宣言なし」で、「元に戻せる」「承認は要らない」とは読まない。宣言のないアクション型の出力は変えない。
+- `reversible` は真偽値。`false` は、オントロジーのどのアクションでも元に戻せないこと。
+- `reversedBy` は、元に戻すアクション型の API 名の空でないリスト。`reversible: true` のときだけ書ける。ない名前、自分の名前、`reversible: true` のない `reversedBy` はエラー。戻すアクションが本当に元の状態に戻すかは確かめない。
+- `approval` は `by` と `description`（何を確かめるか。空白だけは不可）を持つマッピングで、どちらも必須。`by` は `requester`（頼んだ本人が確かめる）か `reviewer`（本人ではない人が承認する）。ほかの値はエラー。
+- `approval` と `trigger` の両方があれば警告（システムが実行するのに、人の承認を待つことになるため）。
+- 値のない `reversible:`・`reversedBy:`・`approval:` は、書かなかったものとみなす。
+- ツール定義（REQ-040）の説明に、`reversible: false`、`reversedBy`、`approval` を `Trigger` の行の前に出す。`reviewer` のときは、利用者本人の確認では足りないと書く。
+- `reversible` か `approval` を書いたアクション型には、MCP のツール注釈 `destructiveHint` も出す。「元に戻せるか」ではなく「追加だけか」を表す注釈なので、ルールから決める。`modifyObject`・`deleteObject`・`deleteLink` が1つでもあれば `true`、`createObject`・`createLink` だけなら `false`、ルールがなければ出さない。
+- 要約（REQ-041）、アクションパネル（REQ-012）、Turtle（`oont:reversible`、`oont:reversedBy`、`oont:approvalBy`、`oont:approvalDescription`）にも出す。
+- 宣言は、エージェントと実装者に伝えるもので、`oont` は実行を止めない。止めるのは実装。
+出典：`docs/ja/reference/object-ontology-format.md`（アクション型）。MCP 仕様書 2026-07-28 版の `ToolAnnotations`。オントロジーに「人に確かめてから」と書く場所がなく、エージェントが自分の判断で止まったり進んだりしていた
+
 ## CLI
 
 ### REQ-050 `oont validate` でファイルとディレクトリをまとめて検証する

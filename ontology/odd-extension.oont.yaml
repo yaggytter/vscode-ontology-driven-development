@@ -33,6 +33,7 @@ requirements:
   REQ-041: { title: LLM のコンテキストに入れる要約を書き出す, source: requirements.md }
   REQ-042: { title: Object Ontology を Turtle（OWL）として書き出す, source: requirements.md }
   REQ-043: { title: 拡張機能と CLI のエクスポート結果を一致させる, source: requirements.md }
+  REQ-044: { title: 元に戻せない操作と、承認が要る操作を宣言できる, source: requirements.md }
   REQ-050: { title: oont validate でファイルとディレクトリをまとめて検証する, source: requirements.md }
   REQ-051: { title: oont の終了コードを 0・1・2 に分ける, source: requirements.md }
   REQ-052: { title: oont trace で実装とテストへのトレースを検査する, source: requirements.md }
@@ -202,8 +203,8 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。
-    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -325,8 +326,8 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger と callers、ルールの description も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
-    requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009]
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
+    requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009, REQ-044]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
@@ -443,8 +444,8 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, NFR-001]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, REQ-044, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
