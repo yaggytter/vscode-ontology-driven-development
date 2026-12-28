@@ -89,7 +89,7 @@ For any change in behavior, do these before touching code:
 1. Add or edit the requirement in the requirements list: its body, acceptance conditions and source.
 2. Add the same ID with a short title to the ontology's `requirements:` registry.
 3. Reference the ID from every element that realizes it: `requirements: [REQ-…]`.
-4. Write each rejection condition as a validation, with a plain-language `description` and an `expr`. Give the validation its own `requirements`.
+4. Write each rejection condition as a validation, with a plain-language `description` and an `expr`. When the file says `exprLanguage: cel`, as the starter does, write it in CEL: the check command then finds misspelled names and wrong types. If CEL cannot say the condition, write only the `description`. Give the validation its own `requirements`.
 5. If the system runs an action type instead of a user (on a schedule, or when something happens), set its `trigger`.
 6. Run the check command until it reports 0 errors and 0 warnings.
 

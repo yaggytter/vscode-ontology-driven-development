@@ -1,4 +1,5 @@
 objectOntology: 1
+exprLanguage: cel
 name: Corner Cafe Orders
 description: >-
   A small cafe's menu, orders and ingredient stock. Start here to learn the
@@ -60,7 +61,7 @@ actionTypes:
       - { op: createLink, linkType: orderItems, from: orderId, to: items }
     validations:
       - description: Every ordered item must be available.
-        expr: "all(items, item => item.available)"
+        expr: "items.all(item, item.available)"
 
   markServed:
     displayName: Mark order served

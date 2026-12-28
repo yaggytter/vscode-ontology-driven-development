@@ -22,6 +22,7 @@
 | コミットの検査コマンド | `npm run ontology:commits`（ビルドしてから `oont commits origin/main..HEAD --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4`。`packages/` を変えるコミットのトレーラーを確かめる。`3a91ff4` はトレーラーを付け始めたコミット） |
 | AI レビュー | CI には入れず、ローカルで行う。`npm run ontology:review-context -- -o review-context.md` で材料を作り、作業したのとは別のサブエージェントに `skills/ontology-driven-development/references/ai-review.md` に沿ってレビューさせる |
 | テストコマンド | `npm run verify`。拡張機能ホストの挙動を変えたら `npm run test:integration` も |
+| 式の言語 | 書かない（`exprLanguage` なし）。`parse(document)` のように、ツールの中の処理を名前で呼ぶ式が多く、CEL の型では表せない |
 | 追加の `x-` フィールド | なし |
 | 言語 | オントロジーの表示名・説明と要件一覧は日本語 |
 

@@ -4,6 +4,7 @@
 # open work order, so an agent can call createWorkOrder, assignTechnician and
 # reserveSparePart.
 objectOntology: 1
+exprLanguage: cel
 name: Riverside Plant Maintenance
 description: >-
   Machines, sensors and maintenance work at a fictional riverside factory,
@@ -134,7 +135,7 @@ actionTypes:
       - { op: createLink, linkType: workOrderTrigger, from: workOrderId, to: reading }
     validations:
       - description: The machine must not already have an open or in-progress work order.
-        expr: "none(machine.workOrders, w => w.status != 'closed')"
+        expr: "!machine.workOrders.exists(w, w.status != 'closed')"
 
   assignTechnician:
     displayName: Assign technician
@@ -163,7 +164,7 @@ actionTypes:
       - { op: modifyObject, objectType: SparePart, object: part, set: { reserved: $quantity } }
     validations:
       - description: The part must fit the work order's machine.
-        expr: "contains(part.fits, workOrder.machine)"
+        expr: "workOrder.machine in part.fits"
       - description: The reserved total must not exceed the units on hand.
         expr: "quantity <= part.onHand"
 

@@ -91,6 +91,7 @@ Create `room-booking.oont.yaml` with this content. The line numbers in the outpu
 
 ```yaml
 objectOntology: 1
+exprLanguage: cel
 name: Meeting Room Booking
 description: Book meeting rooms without double bookings or no-shows.
 
@@ -171,6 +172,7 @@ actionTypes:
         expr: "attendees <= room.capacity"
       - description: No other reserved or in-use booking of the same room may overlap.
         requirements: [REQ-002]
+        expr: "!room.bookings.exists(b, b.status in ['reserved', 'inUse'] && b.startsAt < endsAt && startsAt < b.endsAt)"
 
   cancelBooking:
     displayName: Cancel booking
@@ -184,7 +186,7 @@ actionTypes:
       - description: Only the organizer can cancel.
         expr: "booking.organizer == requestedBy"
       - description: Only a reserved booking that has not started can be cancelled.
-        expr: "booking.status == 'reserved' && now() < booking.startsAt"
+        expr: "booking.status == 'reserved' && now < booking.startsAt"
 ```
 
 A few things to notice:
@@ -192,10 +194,11 @@ A few things to notice:
 - `Room` references REQ-003 (capacity) and REQ-007 (suspension) because it holds the properties those rules need.
 - The validations of `reserveRoom` each reference the one requirement they enforce. A validation's references are counted on their own; they are not inherited from the action.
 - Properties use the shorthand `memberId: string` where nothing else is needed.
+- `exprLanguage: cel` makes the tools check every `expr`: a misspelled property, or a comparison of a date with a number, is an error. See [Expressions](../reference/object-ontology-format.md#expressions).
 
 ## 5. Let the Problems panel point out what is missing
 
-Open the Problems panel (`Cmd+Shift+M` / `Ctrl+Shift+M`). It shows two warnings on the registry:
+Open the Problems panel (`Cmd+Shift+M` / `Ctrl+Shift+M`). It shows two warnings on the registry (and one info, which step 7 comes back to):
 
 ```text
 Requirement "REQ-005" is not referenced by any element.
@@ -238,18 +241,22 @@ The same checks run outside VS Code. In a terminal in the `room-booking` folder 
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
-1 file checked: 0 errors, 2 warnings
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:47:37: info: No action sets Booking.status to inUse or released, and no example has them. [enum-value-unreachable]
+1 file checked: 0 errors, 2 warnings, 1 info
 ```
+
+The `info` line is not a problem: nothing can make a booking `inUse` or `released` yet, which belongs to the same two requirements. Info never fails.
 
 The exit code is 0, because warnings alone do not fail. With `--strict`, warnings fail too, and the exit code is 1. Use that in CI when every requirement must be covered before merging.
 
 ```text
 $ oont validate room-booking.oont.yaml --strict
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
-1 file checked: 0 errors, 2 warnings
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:47:37: info: No action sets Booking.status to inUse or released, and no example has them. [enum-value-unreachable]
+1 file checked: 0 errors, 2 warnings, 1 info
 $ echo $?
 1
 ```
@@ -266,7 +273,7 @@ Now work through the to-do list. Add these two actions at the end of the file, u
       - { op: modifyObject, objectType: Booking, object: booking, set: { status: inUse } }
     validations:
       - description: Check-in must be within 15 minutes before or after the start time.
-        expr: "abs(minutesBetween(now(), booking.startsAt)) <= 15"
+        expr: "booking.startsAt - duration('15m') <= now && now <= booking.startsAt + duration('15m')"
 
   releaseNoShow:
     displayName: Release no-show booking
@@ -305,6 +312,7 @@ Book meeting rooms without double bookings or no-shows.
 
 Use these exact API names. Objects are identified by their type's primary key.
 Only the actions listed below may change data; everything else is read-only.
+Expressions are written in CEL.
 
 ## Object types
 
@@ -345,6 +353,7 @@ Rejected unless:
   - Attendees must not exceed the room capacity. (requirements: REQ-003)
     expr: attendees <= room.capacity
   - No other reserved or in-use booking of the same room may overlap. (requirements: REQ-002)
+    expr: !room.bookings.exists(b, b.status in ['reserved', 'inUse'] && b.startsAt < endsAt && startsAt < b.endsAt)
 
 ...
 

@@ -1,4 +1,5 @@
 objectOntology: 1
+exprLanguage: cel
 name: Starter
 description: Replace this example with the project's own domain. It shows one object type, one link, one action and the requirement trace.
 

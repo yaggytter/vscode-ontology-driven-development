@@ -23,7 +23,7 @@ exports[`sample diagnostics are unchanged by format extensions (A1) > examples/c
 exports[`sample diagnostics are unchanged by format extensions (A1) > packages/vscode/samples/cafe-orders.oont.yaml 1`] = `
 [
   {
-    "at": "27:37",
+    "at": "28:37",
     "message": "No action sets Order.status to cancelled, and no example has it.",
     "severity": "info",
   },
