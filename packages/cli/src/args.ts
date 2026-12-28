@@ -30,6 +30,13 @@ export function parse(args: readonly string[], options: NonNullable<ParseArgsCon
   }
 }
 
+/** True when --help or -h is among the options, that is, before any `--`. */
+export function asksForHelp(args: readonly string[]): boolean {
+  const end = args.indexOf("--");
+  const options = end === -1 ? args : args.slice(0, end);
+  return options.includes("--help") || options.includes("-h");
+}
+
 export function reportFormat(value: unknown): "text" | "json" {
   if (value !== "text" && value !== "json") {
     throw new UsageError(`Unknown format "${String(value)}". Use text or json.`);

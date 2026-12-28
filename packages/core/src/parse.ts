@@ -4,6 +4,8 @@ import {
   PARAMETER_TYPES,
   PROPERTY_TYPES,
   RULE_OPS,
+  APPROVERS,
+  CALLERS,
   TRIGGER_KINDS,
   type ObjectOntology,
   type OoActionType,
@@ -23,6 +25,8 @@ import {
   type OoRule,
   type OoRuleOp,
   type OoSeverity,
+  type OoApproval,
+  type OoCaller,
   type OoTrigger,
   type OoTriggerKind,
   type SourceRange,
@@ -641,10 +645,18 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       "validations",
       "sideEffects",
       "trigger",
+      "callers",
+      "reversible",
+      "reversedBy",
+      "approval",
       "requirements",
     ]);
     const requirements = reader.requirementRefs(fields.get("requirements"), `action type ${entry.key}`);
     const trigger = readTrigger(reader, fields.get("trigger"), entry.key);
+    const callers = readCallers(reader, fields.get("callers"), entry.key);
+    const reversible = isEmpty(fields.get("reversible")) ? undefined : reader.boolean(fields.get("reversible"), "reversible");
+    const reversedBy = readReversedBy(reader, fields.get("reversedBy"), entry.key);
+    const approval = readApproval(reader, fields.get("approval"), entry.key);
     const validations = reader.sequence(fields.get("validations"), "validations").flatMap((item): OoValidation[] => {
       if (isScalar(item) && item.value !== null) {
         return [{ description: String(item.value), requirements: [] }];
@@ -673,6 +685,10 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
       validations,
       sideEffects: reader.stringList(fields.get("sideEffects"), "sideEffects"),
       ...(trigger ? { trigger } : {}),
+      ...(callers ? { callers } : {}),
+      ...(reversible !== undefined ? { reversible } : {}),
+      ...(reversedBy ? { reversedBy } : {}),
+      ...(approval ? { approval } : {}),
       requirements,
       ...withExtensions(reader, fields),
     });
@@ -680,9 +696,87 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
   return out;
 }
 
+/** True for a missing field and for one with no value (`trigger:` or `trigger: ~`). */
+function isEmpty(entry: Entry | undefined): boolean {
+  return !entry || entry.value === null || (isScalar(entry.value) && entry.value.value === null);
+}
+
+// Ontology: actionTypes.diagnoseDocument (REQ-044)
+function readReversedBy(reader: Reader, entry: Entry | undefined, action: string): string[] | undefined {
+  if (!entry || isEmpty(entry)) {
+    return undefined;
+  }
+  const what = `reversedBy of ${action}`;
+  if (!isSeq(entry.value)) {
+    reader.report(entry.value, `${what} must be a list.`);
+    return undefined;
+  }
+  if (entry.value.items.length === 0) {
+    reader.report(entry.value, `${what} must name at least one action type.`);
+    return undefined;
+  }
+  return reader.stringList(entry, what);
+}
+
+// Ontology: actionTypes.diagnoseDocument (REQ-044)
+function readApproval(reader: Reader, entry: Entry | undefined, action: string): OoApproval | undefined {
+  if (!entry || isEmpty(entry)) {
+    return undefined;
+  }
+  if (!isMap(entry.value)) {
+    reader.report(entry.value, `An approval of ${action} must be a mapping with by and description.`);
+    return undefined;
+  }
+  const fields = reader.fields(entry.value, `the approval of ${action}`, ["by", "description"]);
+  const byText = reader.string(fields.get("by"), "by");
+  const by = APPROVERS.find((known) => known === byText);
+  if (!by) {
+    reader.report(fields.get("by")?.value ?? entry.value, `An approval of ${action} needs by: one of ${APPROVERS.join(", ")}.`);
+    return undefined;
+  }
+  const descriptionEntry = fields.get("description");
+  const description = reader.string(descriptionEntry, "description");
+  if (description === undefined || description.trim() === "") {
+    // A description that is not a single value has been reported already.
+    if (description !== undefined || isEmpty(descriptionEntry)) {
+      reader.report(descriptionEntry?.value ?? entry.value, `An approval of ${action} needs a description.`);
+    }
+    return undefined;
+  }
+  return { by, description, ...withExtensions(reader, fields) };
+}
+
+/** The known values as written. After an error only those remain, so that a typo never lets an agent call the action. */
+// Ontology: actionTypes.diagnoseDocument (REQ-009)
+function readCallers(reader: Reader, entry: Entry | undefined, action: string): OoCaller[] | undefined {
+  if (!entry || isEmpty(entry)) {
+    return undefined;
+  }
+  const what = `callers of ${action}`;
+  const out: OoCaller[] = [];
+  if (isSeq(entry.value) && entry.value.items.length === 0) {
+    reader.report(entry.value, `${what} must list at least one of ${CALLERS.join(", ")}.`);
+  }
+  for (const node of reader.sequence(entry, what)) {
+    if (!isScalar(node) || typeof node.value !== "string") {
+      reader.report(node, `Items of ${what} must be user, agent or system.`);
+      continue;
+    }
+    const caller = CALLERS.find((known) => known === node.value);
+    if (!caller) {
+      reader.report(node, `Unknown caller "${node.value}" in ${what}. Use user, agent or system.`);
+    } else if (out.includes(caller)) {
+      reader.report(node, `Caller "${caller}" is listed more than once in ${what}.`, "warning");
+    } else {
+      out.push(caller);
+    }
+  }
+  return out;
+}
+
 // Ontology: actionTypes.diagnoseDocument (REQ-007)
 function readTrigger(reader: Reader, entry: Entry | undefined, action: string): OoTrigger | undefined {
-  if (!entry || entry.value === null || (isScalar(entry.value) && entry.value.value === null)) {
+  if (!entry || isEmpty(entry)) {
     return undefined;
   }
   if (!isMap(entry.value)) {

@@ -131,7 +131,7 @@ describe("objectOntologyToQuads + SPARQL", () => {
     expect(result.kind).toBe("bindings");
     if (result.kind === "bindings") {
       const ids = new Set(result.rows.map((row) => row.requirementId?.value));
-      expect([...ids].sort()).toEqual(["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007"]);
+      expect([...ids].sort()).toEqual(["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008"]);
       expect(result.rows.every((row) => row.element !== undefined)).toBe(true);
     }
   });

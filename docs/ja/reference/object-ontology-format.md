@@ -139,11 +139,11 @@ linkTypes:
 | --- | --- | --- | --- |
 | `objectType` | API 名 | はい | この端のオブジェクト型。 |
 | `name` | API 名 | はい | この端のオブジェクト型から見たリンクの名前。その型のプロパティ名や他のリンク名と重なってはいけません。 |
-| `cardinality` | `one` または `many` | いいえ | この端にいくつのオブジェクトが入るか。既定は `many`。 |
+| `cardinality` | `one` または `many` | いいえ | この端のオブジェクト1つが、もう一方の端のオブジェクトをいくつ持つか。既定は `many`。 |
 | `displayName` | 文字列 | いいえ | この端の表示名。 |
 | `x-*` | 任意 | いいえ | 拡張フィールド。 |
 
-上の例では、予約（Booking）ごとに会議室（`room`）が1つ、会議室ごとに予約（`bookings`）が複数あります。図では **N:1** のバッジで表示されます。
+上の例では、Booking の端の `cardinality: one` は「予約1つに会議室（`room`）が1つ」、Room の端の `cardinality: many` は「会議室1つに予約（`bookings`）が複数」という意味です。`cardinality` は、その端のオブジェクト自身の数ではなく、隣に書いた `name` の先の数として読みます。図では **N:1** のバッジで表示されます。
 
 ## アクション型
 
@@ -177,6 +177,10 @@ actionTypes:
 | `validations` | リスト | いいえ | 満たさなければアクションを拒否する条件。 |
 | `sideEffects` | 文字列のリスト | いいえ | 通知など、オントロジーの外で起きること。 |
 | `trigger` | マッピング | いいえ | 利用者以外が実行するときのきっかけ。[trigger](#trigger) を参照。 |
+| `callers` | リスト | いいえ | アクションを呼べる相手。[callers](#callers) を参照。 |
+| `reversible` | 真偽値 | いいえ | 元に戻すアクション型があるか。[元に戻せるかと承認](#元に戻せるかと承認)を参照。 |
+| `reversedBy` | API 名のリスト | いいえ | 元に戻すアクション型。`reversible: true` のときだけ書けます。 |
+| `approval` | マッピング | いいえ | 実行の前に、だれの承認が要るか。 |
 | `requirements` | ID のリスト | いいえ | このアクションが実現する要件。 |
 | `x-*` | 任意 | いいえ | 拡張フィールド。 |
 
@@ -246,6 +250,62 @@ releaseNoShow:
 | `x-*` | 任意 | いいえ | 拡張フィールド。 |
 
 `kind` がない・値が違う、`description` がない・空、のどれかはエラーです。値のない `trigger:` は、書かなかったものとみなします。trigger はアクションパネル、LLM 向けの要約、エージェント用のツール定義の説明に出ます。RDF には出力しません。
+
+### callers
+
+`trigger` はいつ実行するか、`callers` はだれが呼べるかを表します。
+
+```yaml
+releaseNoShow:
+  callers: [system]
+  trigger: { kind: schedule, description: 1分ごと。 }
+```
+
+| 値 | 意味 |
+| --- | --- |
+| `user` | 人が、画面などから呼ぶ。 |
+| `agent` | AI エージェントが、ツールとして呼ぶ。 |
+| `system` | システムが、決まった時刻やイベントで自分で実行する。 |
+
+`callers` を省略すると、`trigger` があっても、利用者とエージェントが呼べるとみなします。空のリスト、知らない値、リストでない値はエラー、同じ値の繰り返しは警告です。値のない `callers:` は、書かなかったものとみなします。
+
+- **エージェント用のツール定義**には、`agent` を含むアクション型だけを出します。
+- **要約、アクションパネル、Turtle**（`oont:callers`）には、`callers` を書いたアクション型についてだけ出します。アクションパネルでは、`agent` を含まないアクション型に、エージェント用のツールとして出力されないことも表示します。
+
+`callers` は意図の宣言で、ツールは呼び出しを止めません。提供しないアクションは、サーバーの側で断ってください。「管理者だけ」のような業務上の権限は `callers` ではなく、validation に書きます。
+
+### 元に戻せるかと承認
+
+元に戻せないアクションと、先に人の承認が要るアクションを書けます。
+
+```yaml
+reserveRoom:
+  reversible: true
+  reversedBy: [cancelBooking]
+
+suspendRoom:
+  reversible: false
+  approval:
+    by: reviewer
+    description: 先の予約が使えなくなるので、別の管理者が確かめる。
+```
+
+| フィールド | 型 | 必須 | 意味 |
+| --- | --- | --- | --- |
+| `reversible` | 真偽値 | いいえ | `false`：このオントロジーのどのアクション型でも元に戻せない。`true`：元に戻せる。 |
+| `reversedBy` | API 名のリスト | いいえ | 元に戻すアクション型。`reversible: true` が要ります。 |
+| `approval.by` | 文字列 | `approval` では必須 | `requester`：頼んだ本人が、実行の前に確かめる。`reviewer`：本人ではない人が、実行の前に承認する。 |
+| `approval.description` | 文字列 | `approval` では必須 | 承認する人が何を確かめるかを一行で。 |
+
+書かなければ「何も宣言していない」という意味で、「元に戻せる」「承認は要らない」という意味にはなりません。値のないフィールドは、書かなかったものとみなします。
+
+次のものはエラーです。`reversible: true` のない `reversedBy`、空の `reversedBy`、アクション型にない名前や自分の名前を書いた `reversedBy`、知らない `by`、`description` がない・空。`approval` と `trigger` の両方があると、システムが人を待つことになるので警告します。`reversedBy` のアクションが本当に元の状態に戻すかは、ツールは確かめません。
+
+- **エージェント用のツール定義**の説明に、`Irreversible: …`、`Reversible by: …`、`Requires confirmation …`（`requester`）、`Requires approval by another person …`（`reviewer`）と出ます。
+- **`reversible` か `approval` を書いたアクション型のツール定義**には、MCP の `annotations.destructiveHint` も付きます。MCP はこれを「今あるものを変える・消す」か「足すだけ」かと定めていて、「元に戻せるか」とは別の問いなので、ルールから決めます。`modifyObject`・`deleteObject`・`deleteLink` が1つでもあれば `true`、`createObject` と `createLink` だけなら `false`、ルールがなければ注釈は付きません。`description` に「あれば上書きする」と書いた `createObject` も足すだけとして数えるので、その部分は `modifyObject` で書いてください。
+- **要約、アクションパネル、Turtle**（`oont:reversible`、`oont:reversedBy`、`oont:approvalBy`、`oont:approvalDescription`）にも出ます。
+
+これは、エージェントと実装者に守ってほしいことを伝えるもので、呼び出しは止めません。承認を求めるのは、サーバーの側の仕事です。
 
 ## サンプルオブジェクト
 

@@ -2,6 +2,8 @@ import {
   actionAffectedTypes,
   actionTypeIri,
   type ObjectOntology,
+  type OoApprover,
+  type OoCaller,
   type OoRule,
   typeIri,
 } from "@yaggytter/object-ontology-core";
@@ -33,6 +35,12 @@ export interface ActionView {
   sideEffects: string[];
   /** "schedule · Every minute" when the action has a trigger (REQ-007); absent when a user runs it. */
   trigger?: string;
+  /** Who may call the action, as the file says (REQ-009); absent when it does not say. */
+  callers?: OoCaller[];
+  /** Whether the action can be undone, and by which action types (REQ-044); absent when the file does not say. */
+  reversible?: { value: boolean; by: string[] };
+  /** Whose approval it needs, and what they check (REQ-044). */
+  approval?: { by: OoApprover; description: string };
   affectedTypeIds: string[];
   /** "REQ-001 Title" per requirement the action realizes (P1 F1); absent when there are none. */
   requirements?: string[];
@@ -74,6 +82,9 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     ),
     sideEffects: action.sideEffects,
     ...(action.trigger ? { trigger: `${action.trigger.kind} · ${action.trigger.description}` } : {}),
+    ...(action.callers ? { callers: action.callers } : {}),
+    ...(action.reversible !== undefined ? { reversible: { value: action.reversible, by: action.reversedBy ?? [] } } : {}),
+    ...(action.approval ? { approval: { by: action.approval.by, description: action.approval.description } } : {}),
     affectedTypeIds: actionAffectedTypes(ontology, action).map((name) => typeIri(ns, name)),
     ...(action.requirements.length ? { requirements: action.requirements.map(requirementLine) } : {}),
   }));

@@ -45,6 +45,35 @@ describe("renderActionDetails", () => {
     expect(el.textContent).toContain("actionTriggerLabel");
     expect(el.textContent).toContain("schedule · Every minute");
   });
+
+  it("REQ-009 selectElement: shows the callers, and says when the action is not an agent tool", () => {
+    expect(renderActionDetails(ACTION, strings).textContent).not.toContain("actionCallersLabel");
+    const system = renderActionDetails({ ...ACTION, callers: ["system"] }, strings).textContent;
+    expect(system).toContain("actionCallersLabel");
+    expect(system).toContain("system");
+    expect(system).toContain("actionNotAgentTool");
+    const both = renderActionDetails({ ...ACTION, callers: ["user", "agent"] }, strings).textContent;
+    expect(both).toContain("user, agent");
+    expect(both).not.toContain("actionNotAgentTool");
+  });
+});
+
+describe("renderActionDetails: undoing and approval", () => {
+  const text = (extra: Partial<ActionView>): string => renderActionDetails({ ...ACTION, ...extra }, strings).textContent ?? "";
+
+  it("REQ-044 selectElement: says whether the action can be undone, and by what", () => {
+    expect(text({})).not.toContain("actionReversibleLabel");
+    expect(text({ reversible: { value: false, by: [] } })).toContain("actionReversibleNo");
+    const undone = text({ reversible: { value: true, by: ["reopenOrder", "cancelOrder"] } });
+    expect(undone).toContain("actionReversibleYes");
+    expect(undone).toContain("reopenOrder, cancelOrder");
+  });
+
+  it("REQ-044 selectElement: says who approves the action, and what they check", () => {
+    expect(text({})).not.toContain("actionApprovalLabel");
+    expect(text({ approval: { by: "requester", description: "Check the date." } })).toContain("actionApprovalRequester — Check the date.");
+    expect(text({ approval: { by: "reviewer", description: "Another admin." } })).toContain("actionApprovalReviewer — Another admin.");
+  });
 });
 
 describe("createActionsPanel", () => {
