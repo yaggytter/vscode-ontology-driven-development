@@ -371,3 +371,30 @@ describe("oont --help and --version", () => {
   });
 });
 
+describe("oont <command> --help", () => {
+  it("REQ-051 validateOntologies: every command prints the usage on stdout and exits 0", async () => {
+    const usage = (await runAsync(["--help"])).out;
+    for (const command of ["validate", "trace", "coverage", "commits", "review-context", "export"]) {
+      for (const flag of ["--help", "-h"]) {
+        expect(await runAsync([command, flag]), `${command} ${flag}`).toEqual({ code: 0, out: usage, err: "" });
+      }
+    }
+  });
+
+  it("REQ-051 validateOntologies: help wins over other arguments, and nothing runs", async () => {
+    const usage = (await runAsync(["--help"])).out;
+    for (const args of [
+      ["validate", "error.oont.yaml", "--help"],
+      ["validate", "--no-such-option", "-h"],
+      ["export", "tools", "clean.oont.yaml", "-o", "help.json", "--help"],
+    ]) {
+      expect(await runAsync(args), args.join(" ")).toEqual({ code: 0, out: usage, err: "" });
+    }
+    expect(existsSync(join(dir, "help.json"))).toBe(false);
+  });
+
+  it("REQ-051 validateOntologies: after -- it is a path, and an unknown command is still an error", async () => {
+    expect((await runAsync(["validate", "--", "--help"])).code).toBe(2);
+    expect((await runAsync(["no-such-command", "--help"])).code).toBe(2);
+  });
+});

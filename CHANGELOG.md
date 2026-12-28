@@ -4,6 +4,12 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **`oont <command> --help` works.** Every subcommand now prints the usage on standard output and exits with code 0, without running. Before, only `oont --help` did, and `oont validate --help` was a usage error.
+- **`oont coverage` says what it did not check.** It always reports how many action types have validations but no test file that names them (the last line of the text output, `summary.uncheckedActionTypes` in the JSON). This is not a warning and does not change the exit code.
+- **Docs**: the format reference explained `cardinality` the wrong way round. It is how many objects of the *other* side one object of this side links to, as the tools have always read it. Nothing in the tools changes.
+
 ## [0.10.2] — Cards that keep their distance
 
 Core and the CLI are unchanged apart from the version.

@@ -8,6 +8,7 @@ import {
   OBJECT_ONTOLOGY_FILE_PATTERN,
   parseObjectOntology,
   traceElements,
+  uncheckedActionTypes,
   type CodeFile,
   type ObjectOntology,
   type OoSeverity,
@@ -95,18 +96,28 @@ function count(problems: readonly Problem[], severity: OoSeverity): number {
   return problems.filter((p) => p.severity === severity).length;
 }
 
-function finish(io: CliIo, inputs: Inputs, files: readonly CheckedFile[], code: readonly CodeProblem[], extra: Record<string, unknown>): number {
+interface Extras {
+  /** More top-level fields of the json report. */
+  report?: Record<string, unknown>;
+  /** More fields of the json summary. */
+  summary?: Record<string, number>;
+  /** More lines after the summary line of the text report. */
+  lines?: readonly string[];
+}
+
+function finish(io: CliIo, inputs: Inputs, files: readonly CheckedFile[], code: readonly CodeProblem[], extras: Extras): number {
   const all = [...files.flatMap((f) => f.problems), ...code];
   const errors = count(all, "error");
   const warnings = count(all, "warning");
   if (inputs.format === "json") {
-    const summary = { files: files.length, codeFiles: inputs.code.length, errors, warnings };
-    io.stdout(`${JSON.stringify({ files, ...extra, summary }, null, 2)}\n`);
+    const summary = { files: files.length, codeFiles: inputs.code.length, errors, warnings, ...extras.summary };
+    io.stdout(`${JSON.stringify({ files, ...extras.report, summary }, null, 2)}\n`);
   } else {
     const lines = [
       ...files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`)),
       ...code.map((p) => `${p.path ?? ""}:${p.line ?? 0}: ${p.severity}: ${p.message}`),
       `${plural(files.length, "file")} checked against ${plural(inputs.code.length, "code file")}: ${plural(errors, "error")}, ${plural(warnings, "warning")}`,
+      ...(extras.lines ?? []),
     ];
     io.stdout(`${lines.join("\n")}\n`);
   }
@@ -122,12 +133,14 @@ export function traceCommand(args: readonly string[], io: CliIo): number {
     inputs.code,
   );
   const elements = Object.fromEntries(traceElements(inputs.code));
-  return finish(io, inputs, files, code, { code, elements });
+  return finish(io, inputs, files, code, { report: { code, elements } });
 }
 
 // Ontology: actionTypes.checkCoverage (REQ-054, REQ-051)
 export function coverageCommand(args: readonly string[], io: CliIo): number {
   const inputs = readInputs("coverage", args, io);
   const files = inputs.ontologies.map(({ path, ontology }) => ({ path, problems: checkCoverage(ontology, inputs.code) }));
-  return finish(io, inputs, files, [], {});
+  const unchecked = inputs.ontologies.reduce((sum, { ontology }) => sum + uncheckedActionTypes(ontology, inputs.code).length, 0);
+  const line = `${plural(unchecked, "action type")} with validations not checked (no test file names ${unchecked === 1 ? "it" : "them"})`;
+  return finish(io, inputs, files, [], { summary: { uncheckedActionTypes: unchecked }, lines: [line] });
 }
