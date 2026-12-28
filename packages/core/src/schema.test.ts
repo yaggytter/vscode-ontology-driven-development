@@ -111,6 +111,13 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     }
   });
 
+  it("REQ-074 diagnoseDocument: accepts cel as the exprLanguage, and nothing else", () => {
+    expect(validate({ objectOntology: 1, exprLanguage: "cel" })).toBe(true);
+    for (const exprLanguage of ["sql", "", null, ["cel"]]) {
+      expect(validate({ objectOntology: 1, exprLanguage }), String(exprLanguage)).toBe(false);
+    }
+  });
+
   it("REQ-008 diagnoseDocument: accepts a rule with a non-empty description, and rejects an empty one", () => {
     const withRule = (rule: unknown) => ({
       objectOntology: 1,

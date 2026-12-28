@@ -22,6 +22,7 @@ The same rules apply in the VS Code extension and in the [`oont` CLI](cli.md). B
 | `name` | string | No | Name of the ontology. Used in exports. |
 | `description` | string | No | What the ontology covers. |
 | `namespace` | string | No | IRI used for the RDF projection. Must end in `#`, `/` or `:`. When omitted, the tools use `urn:object-ontology:<slug>#`, where `<slug>` is made from the ASCII letters and digits of `name`. Write it when `name` is in another script: "会議室予約" and "人事" would both get `urn:object-ontology:ontology#`. |
+| `exprLanguage` | `cel` | No | The language of the `expr` of every validation. See [Expressions](#expressions). |
 | `requirements` | mapping | No | The requirements registry: requirement ID → title. See [Requirements](#requirements). |
 | `objectTypes` | mapping | No | Object types, keyed by API name. |
 | `interfaces` | mapping | No | Interfaces, keyed by API name. |
@@ -244,11 +245,27 @@ validations:
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `description` | string | Yes | The rule in plain language. This is what agents and reviewers read. |
-| `expr` | string | No | The same rule as an expression. It is documentation for people and AI agents; the tools do **not** evaluate it. It appears in the Actions panel, on an `expr:` line in the LLM context summary, and as `oont:expr` in Turtle. The agent tool descriptions have only the `description`. |
+| `expr` | string | No | The same rule as an expression. The tools do **not** evaluate it; with [`exprLanguage: cel`](#expressions) they check that it is written correctly. It appears in the Actions panel, on an `expr:` line in the LLM context summary, and as `oont:expr` in Turtle. The agent tool descriptions have only the `description`. |
 | `requirements` | list of IDs | No | Requirements this validation realizes. Counted on its own, not inherited from the action. |
 | `x-*` | any | No | Extension fields. |
 
 The string form cannot carry `requirements` or `x-` fields. Use the mapping form when you need them.
+
+### Expressions
+
+Write `exprLanguage: cel` at the top level to have the tools check every `expr` as [CEL](https://cel.dev/) (Common Expression Language), a small language for conditions that Kubernetes and others use.
+
+```yaml
+objectOntology: 1
+exprLanguage: cel
+name: Meeting Room Booking
+```
+
+- It applies to the whole file. `cel` is the only value.
+- Without it, the tools do not read the expressions, and nothing tells you so. `expr` is never required: when a condition cannot be written in CEL, write only its `description`.
+- An expression that is not valid is an error, and an error blocks exports and edits from the diagram.
+- The tools never evaluate an expression. They do not notice `attendees > room.capacity` where `<=` was meant.
+- The summary says `Expressions are written in CEL.`, Turtle has `oont:exprLanguage "cel"`, and the Actions panel marks the expressions with `CEL`.
 
 ### Trigger
 

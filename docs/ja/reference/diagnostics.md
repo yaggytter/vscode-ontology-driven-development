@@ -56,6 +56,8 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`requirement-duplicate-reference`](#requirement-duplicate-reference) | 警告 |
 | [`requirement-id-invalid`](#requirement-id-invalid) | エラー |
 | [`requirement-title-missing`](#requirement-title-missing) | エラー |
+| [`expr-language-unknown`](#expr-language-unknown) | エラー |
+| [`expr-syntax`](#expr-syntax) | エラー |
 | [`enum-value-unreachable`](#enum-value-unreachable) | お知らせ |
 | [`action-no-rules`](#action-no-rules) | お知らせ |
 | [`validation-no-expr`](#validation-no-expr) | お知らせ |
@@ -1026,6 +1028,42 @@ objectTypes:
 ```
 
 直し方：短い `title` を書きます。
+
+## 式
+
+### `expr-language-unknown`
+
+`exprLanguage` の値が `cel` でないか、値がありません。
+
+```yaml
+exprLanguage: javascript
+```
+
+直し方：`exprLanguage: cel` と書くか、行を消します。この行がなければ、ツールは式を読みません。
+
+### `expr-syntax`
+
+`exprLanguage: cel` と書いてあるのに、式が CEL として読めません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Room R-1 stays open.
+        expr: room.roomId = 'R-1'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：示された場所を直します。式でなくメモなら、`description` に移して `expr` を消します。`expr` は必須ではありません。
 
 ## 使われていないもの
 

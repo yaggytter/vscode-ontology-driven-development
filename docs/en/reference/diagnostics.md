@@ -56,6 +56,8 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`requirement-duplicate-reference`](#requirement-duplicate-reference) | warning |
 | [`requirement-id-invalid`](#requirement-id-invalid) | error |
 | [`requirement-title-missing`](#requirement-title-missing) | error |
+| [`expr-language-unknown`](#expr-language-unknown) | error |
+| [`expr-syntax`](#expr-syntax) | error |
 | [`enum-value-unreachable`](#enum-value-unreachable) | info |
 | [`action-no-rules`](#action-no-rules) | info |
 | [`validation-no-expr`](#validation-no-expr) | info |
@@ -1026,6 +1028,42 @@ objectTypes:
 ```
 
 Fix: Add a short `title`.
+
+## Expressions
+
+### `expr-language-unknown`
+
+`exprLanguage` has another value than `cel`, or none.
+
+```yaml
+exprLanguage: javascript
+```
+
+Fix: Write `exprLanguage: cel`, or remove the line. Without it, the tools do not read the expressions.
+
+### `expr-syntax`
+
+The file says `exprLanguage: cel`, but the expression is not valid CEL.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Room R-1 stays open.
+        expr: room.roomId = 'R-1'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Fix the expression at the position shown. If it is a note, move it to `description` and remove `expr`, which is not required.
 
 ## Not used
 

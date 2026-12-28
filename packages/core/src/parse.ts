@@ -6,6 +6,7 @@ import {
   RULE_OPS,
   APPROVERS,
   CALLERS,
+  EXPR_LANGUAGES,
   TRIGGER_KINDS,
   type ObjectOntology,
   type OoActionType,
@@ -27,6 +28,7 @@ import {
   type OoSeverity,
   type OoApproval,
   type OoCaller,
+  type OoExprLanguage,
   type OoTrigger,
   type OoTriggerKind,
   type SourceRange,
@@ -88,6 +90,8 @@ class Reader {
   readonly diagnostics: OoDiagnostic[] = [];
   /** Every valid requirement reference, in reading order (for the registry checks). */
   readonly requirementSites: RequirementSite[] = [];
+  /** The node of each expression, to point into it. */
+  readonly exprNodes = new Map<OoValidation, Node>();
   private visits = 0;
 
   constructor(private readonly doc: Document.Parsed) {}
@@ -662,14 +666,17 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
         reader.report(item, "A validation needs a description.", "field-missing");
         return [];
       }
-      return [
-        {
-          description,
-          expr: reader.string(v.get("expr"), "expr"),
-          requirements: reader.requirementRefs(v.get("requirements"), `a validation of ${entry.key}`),
-          ...withExtensions(reader, v),
-        },
-      ];
+      const validation = {
+        description,
+        expr: reader.string(v.get("expr"), "expr"),
+        requirements: reader.requirementRefs(v.get("requirements"), `a validation of ${entry.key}`),
+        ...withExtensions(reader, v),
+      };
+      const exprNode = reader.resolve(v.get("expr")?.value);
+      if (exprNode) {
+        reader.exprNodes.set(validation, exprNode);
+      }
+      return [validation];
     });
     out.push({
       apiName: entry.key,
@@ -839,6 +846,7 @@ const TOP_LEVEL_FIELDS = [
   "name",
   "description",
   "namespace",
+  "exprLanguage",
   "objectTypes",
   "interfaces",
   "linkTypes",
@@ -846,6 +854,24 @@ const TOP_LEVEL_FIELDS = [
   "objects",
   "requirements",
 ];
+
+/** Unlike other fields, one without a value is an error: whoever wrote it expects the expressions to be checked. */
+// Ontology: actionTypes.diagnoseDocument (REQ-074)
+function readExprLanguage(reader: Reader, entry: Entry | undefined): OoExprLanguage | undefined {
+  if (!entry) {
+    return undefined;
+  }
+  const node = reader.resolve(entry.value);
+  if (node !== null && !isScalar(node)) {
+    reader.string(entry, "exprLanguage");
+    return undefined;
+  }
+  const language = EXPR_LANGUAGES.find((name) => name === node?.value);
+  if (!language) {
+    reader.report(node, `exprLanguage must be ${EXPR_LANGUAGES.join(" or ")}.`, "expr-language-unknown");
+  }
+  return language;
+}
 
 /**
  * Parses and validates an Object Ontology document. Never throws: YAML
@@ -934,6 +960,7 @@ function readDocument(document: Document.Parsed, { fileExists }: ParseOptions): 
     checkDefaultNamespace(reader, name, top.get("name")?.value);
   }
 
+  const exprLanguage = readExprLanguage(reader, top.get("exprLanguage"));
   const objects = readObjects(reader, top.get("objects")?.value ?? null);
   const registryEntry = top.get("requirements");
   const registry = registryEntry ? readRequirementRegistry(reader, registryEntry.value) : undefined;
@@ -942,6 +969,7 @@ function readDocument(document: Document.Parsed, { fileExists }: ParseOptions): 
     name,
     description: reader.string(top.get("description"), "description"),
     namespace: namespace ?? defaultNamespace(name),
+    ...(exprLanguage ? { exprLanguage } : {}),
     objectTypes: readObjectTypes(reader, top.get("objectTypes")?.value ?? null),
     interfaces: readInterfaces(reader, top.get("interfaces")?.value ?? null),
     linkTypes: readLinkTypes(reader, top.get("linkTypes")?.value ?? null),
@@ -952,6 +980,6 @@ function readDocument(document: Document.Parsed, { fileExists }: ParseOptions): 
   };
   checkRequirementReferences(reader, registry);
 
-  diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, { objectNodes: objects.nodes, readDiagnostics: reader.diagnostics, fileExists }));
+  diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, { objectNodes: objects.nodes, exprNodes: reader.exprNodes, readDiagnostics: reader.diagnostics, fileExists }));
   return { ontology, diagnostics, document };
 }

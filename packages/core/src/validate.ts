@@ -1,6 +1,7 @@
 import type { Document, Node } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
-import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, SourceRange } from "./model";
+import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, OoValidation, SourceRange } from "./model";
+import { checkExpressions } from "./checks/expressions";
 import { checkObjects } from "./checks/objects";
 import type { Report as CheckReport } from "./checks/report";
 import { checkRuleTargets } from "./checks/ruleTargets";
@@ -11,6 +12,8 @@ import { keyRangeAt, nodeAt, type YamlPath } from "./locate";
 export interface ValidationInputs {
   /** The nodes of the example objects, in the order of `ontology.objects`. */
   objectNodes: readonly Node[];
+  /** The node of each expression that is written. */
+  exprNodes: ReadonlyMap<OoValidation, Node>;
   /** What was wrong with the shape of the file: what these are about may be missing from the model. */
   readDiagnostics: readonly OoDiagnostic[];
   fileExists?: FileExists;
@@ -27,7 +30,7 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
  * parser; this only sees well-formed elements.
  */
 // Ontology: actionTypes.diagnoseDocument (REQ-002, REQ-003, REQ-004, REQ-044)
-export function validateOntology(ontology: ObjectOntology, document: Document, { objectNodes, readDiagnostics, fileExists }: ValidationInputs): OoDiagnostic[] {
+export function validateOntology(ontology: ObjectOntology, document: Document, { objectNodes, exprNodes, readDiagnostics, fileExists }: ValidationInputs): OoDiagnostic[] {
   const diagnostics: OoDiagnostic[] = [];
   const at: Report = (path, message, code, severity = "error") => {
     diagnostics.push({ message, code, severity, range: keyRangeAt(document, path) ?? valueRange(document, path) });
@@ -146,6 +149,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
   checkRuleTargets(ontology, atValue);
   checkSetValues(ontology, atValue);
   diagnostics.push(...checkObjects(ontology, document, objectNodes));
+  diagnostics.push(...checkExpressions(ontology, exprNodes));
   const errors = [...readDiagnostics, ...diagnostics].filter((d) => d.severity === "error");
   const hasErrorIn = (path: YamlPath): boolean => {
     const range = nodeAt(document, path)?.range;

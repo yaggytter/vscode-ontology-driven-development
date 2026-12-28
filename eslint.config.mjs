@@ -2,6 +2,28 @@
 import tseslint from "@typescript-eslint/eslint-plugin";
 import tsparser from "@typescript-eslint/parser";
 
+/** What packages/core may import; the CEL library only in checks/cel.ts, so that it stays replaceable. */
+function coreImports(allowed) {
+  return {
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [{ name: "vscode", message: "packages/core must not depend on the VS Code API." }],
+        patterns: [
+          {
+            regex: `^(?!\\.{1,2}/)(?!(?:${allowed.join("|")})$)`,
+            message: `This file may import only modules of packages/core and ${allowed.join(", ")}.`,
+          },
+          {
+            regex: "\\.\\./(?:vscode|cli)/",
+            message: "packages/core must not reach into another package.",
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export default [
   {
     ignores: ["**/dist/**", "**/out/**", "**/out-test/**", "**/node_modules/**", "**/coverage/**", "examples/**", "**/*.js", "**/*.mjs"],
@@ -30,24 +52,11 @@ export default [
     // imports may not climb out of the package into another one.
     files: ["packages/core/src/**/*.ts"],
     ignores: ["packages/core/src/**/*.test.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [{ name: "vscode", message: "packages/core must not depend on the VS Code API." }],
-          patterns: [
-            {
-              regex: "^(?!\\.{1,2}/)(?!(?:yaml|n3)$)",
-              message: "packages/core may import only its own modules, yaml and n3.",
-            },
-            {
-              regex: "\\.\\./(?:vscode|cli)/",
-              message: "packages/core must not reach into another package.",
-            },
-          ],
-        },
-      ],
-    },
+    rules: coreImports(["yaml", "n3"]),
+  },
+  {
+    files: ["packages/core/src/checks/cel.ts"],
+    rules: coreImports(["@marcbachmann/cel-js"]),
   },
   {
     // packages/cli may depend only on packages/core and Node built-ins

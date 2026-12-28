@@ -218,11 +218,16 @@ export interface OoRequirement {
   extensions?: Record<string, unknown>;
 }
 
+export const EXPR_LANGUAGES = ["cel"] as const;
+export type OoExprLanguage = (typeof EXPR_LANGUAGES)[number];
+
 export interface ObjectOntology {
   version: number;
   name: string;
   description?: string;
   namespace: string;
+  /** The language of the `expr` of every validation. Absent when the file does not say; then nothing reads them. */
+  exprLanguage?: OoExprLanguage;
   objectTypes: OoObjectType[];
   interfaces: OoInterface[];
   linkTypes: OoLinkType[];
