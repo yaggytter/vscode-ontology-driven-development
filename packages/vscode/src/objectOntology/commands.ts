@@ -26,24 +26,19 @@ async function targetDocument(uri: vscode.Uri | undefined): Promise<vscode.TextD
   return document;
 }
 
+/** The ontology to export, or undefined when it has errors: the same rule as `oont export` (REQ-043). */
 async function loadOntology(uri: vscode.Uri | undefined): Promise<ObjectOntology | undefined> {
   const document = await targetDocument(uri);
   if (!document) {
     return undefined;
   }
   const parsed = parseObjectOntology(document.getText());
-  const syntaxError = parsed.document.errors[0];
-  if (!parsed.ontology || syntaxError) {
+  const errorCount = parsed.diagnostics.filter((d) => d.severity === "error").length;
+  if (!parsed.ontology || errorCount > 0) {
     void vscode.window.showErrorMessage(
-      vscode.l10n.t("Could not read the ontology: {0}", syntaxError?.message.split("\n")[0] ?? parsed.diagnostics[0]?.message ?? ""),
+      vscode.l10n.t("Nothing was exported because the ontology has errors ({0}). Fix them first; the Problems panel lists them.", String(errorCount)),
     );
     return undefined;
-  }
-  const errorCount = parsed.diagnostics.filter((d) => d.severity === "error").length;
-  if (errorCount > 0) {
-    void vscode.window.showWarningMessage(
-      vscode.l10n.t("The ontology has {0} problems (see the Problems panel); the export may be incomplete.", String(errorCount)),
-    );
   }
   return parsed.ontology;
 }

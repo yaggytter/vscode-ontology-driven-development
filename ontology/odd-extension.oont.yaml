@@ -463,6 +463,9 @@ actionTypes:
       - description: 書き出し元が Object Ontology であること。CLI では、そうでないファイルは終了コード 2。
         requirements: [REQ-040, REQ-041, REQ-042, REQ-051]
         expr: "document.style == 'objectOntology'"
+      - description: 書き出し元に、エラーの診断がないこと（警告はあってよい）。CLI では、エラーがあれば終了コード 1。
+        requirements: [REQ-043, REQ-051]
+        expr: "count(filter(document.diagnostics, d => d.severity == 'error')) == 0"
       - description: actions を指定できるのはツール定義だけで、指定した名前がすべて、callers に agent を含むアクション型であること。満たさなければ終了コード 2。
         requirements: [REQ-040, REQ-009, REQ-051]
         expr: "actions == null || (kind == 'agentTools' && count(actions) > 0 && all(actions, a => isActionType(document, a) && 'agent' in callersOf(document, a)))"

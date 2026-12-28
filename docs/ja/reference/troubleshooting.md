@@ -98,9 +98,11 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 
 `oont validate` は、コマンドラインで直接指定したファイルのうち、名前が `.oont.yaml`、`.oont.yml`、`.oont.json` で終わるもの、または最初のキーが `objectOntology` のものだけを検証します。ファイル名を変える（`notes.yaml` を `notes.oont.yaml` にするなど）か、1行目を `objectOntology: 1` にしてください。ディレクトリを指定したときは、中身にかかわらず `*.oont.*` のファイルだけを探し、`node_modules` と `.` で始まるディレクトリは探しません。
 
-### `oont export` が診断を表示して何も出力しない
+### エラーがあってエクスポートできない
 
 `export` は、ファイルにエラーがあると何も出力せず、終了コード 1 で終わります。標準エラーに表示されたエラー（`oont validate` と同じもの）を直して、もう一度実行してください。警告だけならエクスポートは止まりません。Object Ontology ではないファイルを指定した場合は、ここに来る前に終了コード 2 と「is not an Object Ontology file」で止まります。
+
+拡張機能のエクスポートのコマンドも同じです。エラーがあると何も開かず、「問題」パネルを案内します。
 
 ## それでも解決しない場合
 

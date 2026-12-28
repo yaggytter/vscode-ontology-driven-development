@@ -208,14 +208,14 @@ describe("oont export (A8)", () => {
     expect(readFileSync(join(dir, "out.md"), "utf8")).toBe(buildContextSummary(parseObjectOntology(CLEAN).ontology!));
   });
 
-  it("writes nothing and exits 1 when the input has errors, reporting them on stderr", async () => {
+  it("REQ-043, REQ-051 exportOntology: writes nothing and exits 1 when the input has errors, reporting them on stderr", async () => {
     const result = await runAsync(["export", "summary", "error.oont.yaml"]);
     expect(result.code).toBe(1);
     expect(result.out).toBe("");
     expect(result.err).toContain("[requirement-undefined]");
   });
 
-  it("still exports with warnings, reporting them on stderr", async () => {
+  it("REQ-043, REQ-051 exportOntology: still exports with warnings, reporting them on stderr", async () => {
     const result = await runAsync(["export", "tools", "warning.oont.yaml"]);
     expect(result.code).toBe(0);
     expect(result.out).toBe(agentToolsJson(parseObjectOntology(WARNING_ONLY).ontology!));

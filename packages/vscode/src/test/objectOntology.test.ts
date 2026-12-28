@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 import { parseObjectOntology } from "@yaggytter/object-ontology-core";
 import { planAddObjectType, planAddProperty, planSetPropertyType } from "../objectOntology/edit/operations";
 
-// Ontology: actionTypes.openPreview, actionTypes.convertForEditing
+// Ontology: actionTypes.openPreview, actionTypes.convertForEditing, actionTypes.exportOntology
 
 const EXTENSION_ID = "AkihiroYAGASAKI.ontology-driven-development";
 const SAMPLES_DIR = path.join(__dirname, "..", "..", "..", "samples");
@@ -149,4 +149,30 @@ suite("Ontology-Driven Development — Object Ontology", () => {
       ["placeOrder", "markServed", "restockIngredient"],
     );
   });
+
+  const EXPORTS = ["exportAgentTools", "exportContextSummary", "exportObjectOntologyTurtle"];
+  const EXPORTABLE =
+    "objectOntology: 1\nname: Fleet\nobjectTypes:\n  Truck: { primaryKey: id, properties: { id: string } }\nactionTypes:\n  addTruck:\n    parameters: { id: { type: string } }\n    rules:\n      - { op: createObject, objectType: Truck, set: { id: $id } }\n";
+
+  async function untitledDocumentsAfterExport(command: string, content: string): Promise<number> {
+    const source = await vscode.workspace.openTextDocument({ language: "yaml", content });
+    await vscode.window.showTextDocument(source);
+    const before = new Set(vscode.workspace.textDocuments);
+    await vscode.commands.executeCommand(`ontologyDrivenDevelopment.${command}`);
+    return vscode.workspace.textDocuments.filter((d) => d.isUntitled && !before.has(d)).length;
+  }
+
+  for (const command of EXPORTS) {
+    test(`REQ-043 exportOntology: ${command} opens nothing when the ontology has errors`, async () => {
+      assert.strictEqual(await untitledDocumentsAfterExport(command, EXPORTABLE.replace("objectType: Truck, set", "objectType: Trukc, set")), 0);
+    });
+
+    test(`REQ-043 exportOntology: ${command} opens nothing when the YAML has a syntax error`, async () => {
+      assert.strictEqual(await untitledDocumentsAfterExport(command, `${EXPORTABLE}name: Twice\n`), 0);
+    });
+
+    test(`REQ-043 exportOntology: ${command} still exports when there are only warnings`, async () => {
+      assert.strictEqual(await untitledDocumentsAfterExport(command, `${EXPORTABLE}requirements:\n  REQ-001: Not referenced\n`), 1);
+    });
+  }
 });
