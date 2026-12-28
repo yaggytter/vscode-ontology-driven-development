@@ -15,6 +15,7 @@ requirements:
   REQ-006: { title: Turtle のテキスト編集を補助する, source: requirements.md }
   REQ-007: { title: アクション型に、利用者以外が実行するきっかけを書ける, source: requirements.md }
   REQ-008: { title: ルールに、その意味を平文で書ける, source: requirements.md }
+  REQ-009: { title: アクション型に、呼べる相手を書ける, source: requirements.md }
   REQ-010: { title: オントロジーを図でプレビューする, source: requirements.md }
   REQ-011: { title: Inspector に要素の詳細と要件を表示する, source: requirements.md }
   REQ-012: { title: アクションパネルにアクション型の定義を表示する, source: requirements.md }
@@ -201,8 +202,8 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。
-    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -324,8 +325,8 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger と、ルールの description も表示する。
-    requirements: [REQ-011, REQ-012, REQ-007, REQ-008]
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger と callers、ルールの description も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
+    requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
@@ -442,13 +443,14 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, NFR-001]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
       kind: { type: string, required: true, enum: [agentTools, contextSummary, turtle] }
       producedBy: { type: string, required: true, enum: [extension, cli] }
+      actions: { type: "string[]", description: ツール定義に出すアクション型の API 名（CLI の --actions）。省略時は、エージェントが呼べるものすべて。出す順番はオントロジーに書いた順。 }
     rules:
       - op: createObject
         objectType: ExportArtifact
@@ -458,8 +460,11 @@ actionTypes:
       - description: 書き出し元が Object Ontology であること。CLI では、そうでないファイルは終了コード 2。
         requirements: [REQ-040, REQ-041, REQ-042, REQ-051]
         expr: "document.style == 'objectOntology'"
+      - description: actions を指定できるのはツール定義だけで、指定した名前がすべて、callers に agent を含むアクション型であること。満たさなければ終了コード 2。
+        requirements: [REQ-040, REQ-009, REQ-051]
+        expr: "actions == null || (kind == 'agentTools' && count(actions) > 0 && all(actions, a => isActionType(document, a) && 'agent' in callersOf(document, a)))"
     sideEffects:
-      - 拡張機能では、結果を確認しやすいよう無題の文書として開く。
+      - 拡張機能では、結果を確認しやすいよう無題の文書として開く。ツール定義に出すアクション型が1つもなければ、文書を作らずに、そのことを知らせる（CLI は空の一覧を書く）。
       - CLI では、標準出力か -o で指定したファイルに書く。
 
   validateOntologies:
