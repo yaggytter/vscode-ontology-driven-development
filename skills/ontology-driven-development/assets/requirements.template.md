@@ -22,6 +22,12 @@ Source: …
 
 ## Open questions
 
-Questions without answers yet. When one is answered, update the ontology or the requirements and delete the question here.
+Questions without answers yet. When one is answered, update the ontology or the requirements, and move the question to "Decisions".
 
-- **Q-001** The question. (Related: REQ-…, element names)
+- **Q-002** The question. (Related: REQ-…, element names)
+
+## Decisions
+
+Answered questions, with the reason. An answer that shaped an object type, link type or action type is also in the ontology's `requirements:` registry under the same ID, referenced by that element. An answer that became a rejection condition or new behavior is a `REQ-…` too. An answer with no element, such as "we will not build this", is only here.
+
+- **Q-001** The question? **The answer.** Reason: why. (Decided YYYY-MM-DD by whom. Recorded in: element names, REQ-…, or here only)

@@ -66,13 +66,13 @@ Work through the requirements in this order:
 | Notifications and other effects outside the data | `sideEffects` |
 | Concrete examples | `objects` |
 
-In an existing project, confirm each validation in the code before writing it. For each action type, add `// Ontology: actionTypes.<apiName>` comments to the entry points and test files that exist today, and check them with `oont trace`. Put anything you could not confirm in the open questions.
+In an existing project, confirm each validation in the code before writing it. For each action type, add `// Ontology: actionTypes.<apiName>` comments to the entry points and test files that exist today, and check them with `oont trace`. Put anything you could not confirm in the open questions. Record each answer as a decision, as workflow step 2 in SKILL.md describes.
 
 Then run the check command until it reports 0 errors and 0 warnings. Export the summary (`oont export summary <file>`) and read it as the agent will; descriptions that read badly there should be rewritten.
 
 ## 5. Review with the user
 
-Walk the user through the object types, the action types and the open questions. The diagram in the VS Code extension helps when people from the business side join the review. After the review, follow the workflow in SKILL.md for every change.
+Walk the user through the object types, the action types and the open questions, and record what they decide with the reason. The diagram in the VS Code extension helps when people from the business side join the review. After the review, follow the workflow in SKILL.md for every change.
 
 ## Installing this skill
 
