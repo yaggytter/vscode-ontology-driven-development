@@ -76,3 +76,19 @@ linkTypes:
     expect(reserve.validations.some((v) => /\[REQ-\d{3}(, REQ-\d{3})*\]$/.test(v))).toBe(true);
   });
 });
+
+it("REQ-070 selectElement: marks generated properties in the Inspector and names created objects in the Actions panel", () => {
+  const generated = parseObjectOntology(`objectOntology: 1
+name: Tickets
+objectTypes:
+  Ticket: { primaryKey: id, properties: { id: { type: string, generated: true }, note: string } }
+actionTypes:
+  open: { rules: [{ op: createObject, objectType: Ticket, as: made, set: { note: new } }] }
+`).ontology!;
+  const generatedSchema = objectOntologyToSchemaModel(generated);
+  const container = document.createElement("div");
+  renderEntitySelection(container, strings, generatedSchema, generatedSchema.entities[0], callbacks, true);
+  const badges = Array.from(container.querySelectorAll(".inspector-property-row")).map((row) => row.textContent?.includes("generatedLabel"));
+  expect(badges).toEqual([true, false]);
+  expect(buildActionViews(generated)[0].rules).toEqual(["createObject Ticket as made · set: note = new"]);
+});

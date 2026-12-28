@@ -293,7 +293,7 @@ function parseTypeName(raw: string): { base: string; isArray: boolean } {
   return { base: match[1], isArray: match[2] !== undefined };
 }
 
-const PROPERTY_FIELDS = ["type", "displayName", "description", "unit", "enum", "required"];
+const PROPERTY_FIELDS = ["type", "displayName", "description", "unit", "enum", "required", "generated"];
 
 function invalidRequirementIdMessage(id: string): string {
   return `Invalid requirement ID "${id}". Use letters, digits, "_", "-" or ".", starting with a letter.`;
@@ -394,6 +394,7 @@ function readProperties(reader: Reader, node: Node | null, owner: string): OoPro
       unit: reader.string(fields.get("unit"), "unit"),
       enumValues,
       required: reader.boolean(fields.get("required"), "required") ?? false,
+      ...(!isEmpty(fields.get("generated")) && reader.boolean(fields.get("generated"), "generated") ? { generated: true as const } : {}),
       ...withExtensions(reader, fields),
     });
   }
@@ -595,7 +596,7 @@ function readRuleDescription(reader: Reader, entry: Entry | undefined, actionNam
 function readRules(reader: Reader, entry: Entry | undefined, actionName: string): OoRule[] {
   const out: OoRule[] = [];
   for (const node of reader.sequence(entry, `rules of ${actionName}`)) {
-    const fields = reader.fields(node, `a rule of ${actionName}`, ["op", "objectType", "linkType", "object", "from", "to", "set", "description"]);
+    const fields = reader.fields(node, `a rule of ${actionName}`, ["op", "objectType", "linkType", "as", "object", "from", "to", "set", "description"]);
     const op = reader.string(fields.get("op"), "op");
     if (op === undefined || !(RULE_OPS as readonly string[]).includes(op)) {
       reader.report(fields.get("op")?.value ?? node, `A rule needs op: one of ${RULE_OPS.join(", ")}.`, missingOr(fields.get("op"), "field-value-invalid"));
@@ -608,6 +609,7 @@ function readRules(reader: Reader, entry: Entry | undefined, actionName: string)
         set[setEntry.key] = value;
       }
     }
+    const as = isEmpty(fields.get("as")) ? undefined : reader.string(fields.get("as"), "as");
     const description = readRuleDescription(reader, fields.get("description"), actionName);
     out.push({
       op: op as OoRuleOp,
@@ -617,6 +619,7 @@ function readRules(reader: Reader, entry: Entry | undefined, actionName: string)
       from: reader.string(fields.get("from"), "from"),
       to: reader.string(fields.get("to"), "to"),
       set,
+      ...(as !== undefined ? { as } : {}),
       ...(description !== undefined ? { description } : {}),
       ...withExtensions(reader, fields),
     });

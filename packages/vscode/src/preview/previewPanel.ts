@@ -188,6 +188,8 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionApprovalRequester: vscode.l10n.t("The person who asks confirms first"),
     actionApprovalReviewer: vscode.l10n.t("Another person approves first"),
     actionRequiredLabel: vscode.l10n.t("required"),
+    generatedLabel: vscode.l10n.t("generated"),
+    generatedHint: vscode.l10n.t("The system makes this value when the object is created."),
     actionExportToolsLabel: vscode.l10n.t("Export as agent tools"),
   };
   if (kind !== "objectOntology") {

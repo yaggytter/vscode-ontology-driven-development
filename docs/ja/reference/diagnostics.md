@@ -29,6 +29,14 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`interface-property-missing`](#interface-property-missing) | 警告 |
 | [`reversed-by-invalid`](#reversed-by-invalid) | エラー |
 | [`approval-with-trigger`](#approval-with-trigger) | 警告 |
+| [`rule-alias-invalid`](#rule-alias-invalid) | エラー |
+| [`generated-property-set`](#generated-property-set) | 警告 |
+| [`rule-reference-type`](#rule-reference-type) | お知らせ |
+| [`rule-object-missing`](#rule-object-missing) | お知らせ |
+| [`rule-end-missing`](#rule-end-missing) | お知らせ |
+| [`create-key-unset`](#create-key-unset) | お知らせ |
+| [`create-required-unset`](#create-required-unset) | お知らせ |
+| [`foreign-key-type`](#foreign-key-type) | お知らせ |
 | [`object-key-missing`](#object-key-missing) | エラー |
 | [`object-key-duplicate`](#object-key-duplicate) | エラー |
 | [`object-field-unknown`](#object-field-unknown) | 警告 |
@@ -370,6 +378,246 @@ actionTypes:
 ```
 
 直し方：どちらかを消すか、申請する操作と、人が承認する操作の2つに分けます。
+
+## ルール
+
+### `rule-alias-invalid`
+
+`as` は、`createObject` のルールが作るモノに名前を付け、後のルールから指すためのものです。別の `op` に書いた、名前の形が違う、パラメーターやほかの `as` と同じ名前、作る前に使った、のどれかです。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createLink, linkType: bookingRoom, from: newBooking, to: room }
+      - { op: createObject, objectType: Booking, as: newBooking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+```
+
+直し方：`as` を `createObject` のルールに書き、ほかと重ならない名前にして、使うルールをその後ろに置きます。
+
+### `generated-property-set`
+
+`generated: true`（システムが値を決める）のプロパティを、`set` に書いています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: { type: string, generated: true }
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+```
+
+直し方：`set` からプロパティを消すか、`generated: true` を消します。
+
+### `rule-reference-type`
+
+`object`・`from`・`to` が、ルールやリンクに合わない型のモノを指しています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+      - { op: createLink, linkType: bookingRoom, from: room, to: room }
+```
+
+直し方：正しい型のパラメーターを書きます。このアクションが作るモノなら、`createObject` のルールに `as: newBooking` を足し、`newBooking` と書きます。
+
+### `rule-object-missing`
+
+`modifyObject` か `deleteObject` のルールに、どのモノを変えるかが書かれていません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, set: { status: suspended } }
+```
+
+直し方：`object:` にパラメーターを書きます。まとめて変えるなら、型が `objectRef[]` のパラメーターで受け取ります。
+
+### `rule-end-missing`
+
+リンクのルールに、どのモノをつなぐかが書かれていません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+      - { op: createLink, linkType: bookingRoom, from: bookingId }
+```
+
+直し方：`from` と `to` の両方を書きます。
+
+### `create-key-unset`
+
+作るモノの主キーが、`set` にありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { startsAt: $startsAt } }
+```
+
+直し方：主キーを `set` に書きます。システムが採番するなら、代わりにプロパティに `generated: true` を足します。
+
+### `create-required-unset`
+
+作るモノの `required: true` のプロパティが、`set` にありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId } }
+```
+
+直し方：`set` に書きます。システムが決める値なら `generated: true` を足し、なくてもよい値なら `required: true` を消します。
+
+### `foreign-key-type`
+
+リンクを入れておくプロパティの型が、相手の主キーの型と違います。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      floor: integer
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      roomNumber: integer
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+    foreignKey: Booking.roomNumber
+```
+
+直し方：2つのプロパティの型をそろえます。
 
 ## 例のデータ
 

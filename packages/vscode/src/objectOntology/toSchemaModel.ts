@@ -37,6 +37,7 @@ function toSchemaProperty(ns: string, owner: string, property: OoProperty, prima
     type: property.enumValues && property.enumValues.length > 0 ? "enum" : property.isArray ? "other" : SCHEMA_TYPE[property.type],
     datatypeIri: XSD_DATATYPE[property.type],
     isIdentifier: property.apiName === primaryKey ? true : undefined,
+    ...(property.generated ? { isGenerated: true } : {}),
     unit: property.unit,
     enumValues: property.enumValues,
     description: property.description,

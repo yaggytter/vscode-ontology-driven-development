@@ -39,6 +39,17 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     });
   }
 
+  it("REQ-070 diagnoseDocument: accepts as and generated, and rejects a name that is not an API name", () => {
+    const file = (as: string) => ({
+      objectOntology: 1,
+      name: "Tickets",
+      objectTypes: { Ticket: { primaryKey: "id", properties: { id: { type: "string", generated: true } } } },
+      actionTypes: { open: { rules: [{ op: "createObject", objectType: "Ticket", as }] } },
+    });
+    expect(validate(file("newTicket"))).toBe(true);
+    expect(validate(file("new-ticket"))).toBe(false);
+  });
+
   it("rejects an invalid requirement ID and an unknown non-x field", () => {
     const bad = {
       objectOntology: 1,

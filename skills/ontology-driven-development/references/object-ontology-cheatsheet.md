@@ -88,7 +88,7 @@ objects:                             # examples, not real data
 | --- | --- |
 | Top level | `objectOntology` (required), `name`, `description`, `namespace`, `requirements`, `objectTypes`, `interfaces`, `linkTypes`, `actionTypes`, `objects` |
 | Object type | `primaryKey` (required), `titleProperty`, `displayName`, `pluralDisplayName`, `description`, `icon`, `color`, `implements`, `properties`, `requirements` |
-| Property | `type` (required): `string`, `integer`, `decimal`, `double`, `boolean`, `date`, `timestamp`, `geopoint`, or a list such as `string[]`. Also `displayName`, `description`, `unit`, `enum` (strings only), `required` |
+| Property | `type` (required): `string`, `integer`, `decimal`, `double`, `boolean`, `date`, `timestamp`, `geopoint`, or a list such as `string[]`. Also `displayName`, `description`, `unit`, `enum` (strings only), `required`, `generated` (`true`: the system makes the value when the object is created, so rules do not set it) |
 | Interface | `displayName`, `description`, `extends`, `properties`, `requirements`. Implementing types must have all its properties. |
 | Link type | `from`, `to` (required), `displayName`, `description`, `foreignKey` (`Type.property`), `requirements` |
 | Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `callers`, `reversible`, `reversedBy`, `approval`, `requirements` |
@@ -98,7 +98,7 @@ objects:                             # examples, not real data
 | Undoing | `reversible`: `true` or `false`; `reversedBy`: the action types that undo it (only with `reversible: true`). Omitted says nothing, not "can be undone". |
 | Approval | `by` (required): `requester` (the person who asked confirms) or `reviewer` (another person approves); `description` (required): what they check. With a `trigger` too, a warning. |
 | Parameter | `type` (required): a property type or `objectRef`; `objectType` (for `objectRef`), `required`, `displayName`, `description`, `enum` |
-| Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. `description` (optional, non-empty) says in one line what `op` and `set` cannot: a condition on this one effect, a computed value, an upsert, a cascade. A condition that rejects the whole action is a validation, not a rule description. |
+| Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. `createObject` may take `as: newBooking`, a name that later rules use in `object`, `from`, `to` and `set`; a parameter that was set as the primary key also names the new object. `description` (optional, non-empty) says in one line what `op` and `set` cannot: a condition on this one effect, a computed value, an upsert, a cascade. A condition that rejects the whole action is a validation, not a rule description. |
 | Validation | A plain string, or `{ description (required), expr, requirements }`. The tools do not evaluate `expr`; the summary and Turtle show it, the agent tools do not. |
 | Requirement entry | A string title, or `{ title (required), description, source }`. IDs match `^[A-Za-z][A-Za-z0-9_.-]*$`, up to 64 characters. |
 
@@ -107,6 +107,10 @@ objects:                             # examples, not real data
 ## Info
 
 `namespace-ambiguous` (`namespace` left out, and `name` has non-ASCII characters) and `namespace-shared` (files checked together have the same namespace) never fail a check. Write `namespace` when `name` is not in ASCII, or when the project has more than one ontology.
+
+## Rule diagnostics
+
+`rule-alias-invalid` (error) and `generated-property-set` (warning) are about `as` and `generated`. The others are info for now and will become errors or warnings: `rule-reference-type` (an object of the wrong type), `rule-object-missing`, `rule-end-missing`, `create-key-unset`, `create-required-unset`, `foreign-key-type`. Fix them; do not leave them because they pass.
 
 ## Requirement diagnostics
 

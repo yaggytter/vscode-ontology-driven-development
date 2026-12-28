@@ -97,6 +97,8 @@ export interface SchemaProperty {
   type: PropertyType;
   datatypeIri?: string;
   isIdentifier?: boolean;
+  /** The system makes the value (Object Ontology `generated: true`). */
+  isGenerated?: boolean;
   unit?: string;
   enumValues?: string[];
   description?: string;
