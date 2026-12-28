@@ -4,6 +4,12 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
+## [Unreleased]
+
+- **警告より軽い「お知らせ」（info）を設けました。** 直さなくても使えるものの、知っておいたほうがよいことに使います。`oont validate` は `--strict` を付けても失敗にせず、「問題」パネルでは「情報」として出ます。集計にはお知らせがあるときだけ件数を足すので、お知らせのないファイルの出力は変わりません。
+- **`namespace-ambiguous`（お知らせ）**：`namespace` を省いていて、`name` に ASCII 以外の文字があるときに出ます。省略時の namespace は ASCII の英数字だけから作るので、「会議室予約」も「人事」も `urn:object-ontology:ontology#` になっていました。`namespace` を書くと区別できます。省略時の作り方は変わりません。
+- **`namespace-shared`（お知らせ）**：`oont validate` に渡したファイルのうち2つ以上の namespace が同じとき、相手のファイル名と一緒に知らせます。
+
 ## [0.10.2] — 重ならないカード
 
 core と CLI は、版のほかに変更はありません。

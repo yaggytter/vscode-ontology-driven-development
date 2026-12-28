@@ -100,6 +100,10 @@ objects:                             # examples, not real data
 
 `requirements: [ID, …]` may appear on object types, interfaces, link types, action types and mapping-form validations. It cannot appear on properties, parameters, rules or link ends.
 
+## Info
+
+`namespace-ambiguous` (`namespace` left out, and `name` has non-ASCII characters) and `namespace-shared` (files checked together have the same namespace) never fail a check. Write `namespace` when `name` is not in ASCII, or when the project has more than one ontology.
+
 ## Requirement diagnostics
 
 | Code | Severity | When |

@@ -21,7 +21,7 @@ VS Code 拡張機能と [`oont` CLI](cli.md) は同じコアライブラリを�
 | `objectOntology` | `1` | はい | 形式の版。1 以外はエラーです。 |
 | `name` | 文字列 | いいえ | オントロジーの名前。エクスポートに使います。 |
 | `description` | 文字列 | いいえ | 何を扱うオントロジーか。 |
-| `namespace` | 文字列 | いいえ | RDF に変換するときの IRI。末尾は `#`、`/`、`:` のいずれか。省略すると、`name` から作った文字列で `urn:object-ontology:<slug>#` を使います。 |
+| `namespace` | 文字列 | いいえ | RDF に変換するときの IRI。末尾は `#`、`/`、`:` のいずれか。省略すると、`name` の ASCII の英数字から作った文字列で `urn:object-ontology:<slug>#` を使います。`name` が日本語などのときは書いてください。省略すると、「会議室予約」も「人事」も `urn:object-ontology:ontology#` になります。 |
 | `requirements` | マッピング | いいえ | 要件台帳（要件 ID → 見出し）。[要件](#要件)を参照。 |
 | `objectTypes` | マッピング | いいえ | オブジェクト型。キーは API 名。 |
 | `interfaces` | マッピング | いいえ | インターフェース。キーは API 名。 |
@@ -326,6 +326,15 @@ requirements:
 | `requirement-title-missing` | エラー | マッピング形式の台帳項目に `title` がない | `Requirement "REQ-001" needs a title.` |
 
 参照切れ、未知のフィールド、サンプルオブジェクトのキー重複など、ほかの診断にはコードがありません。
+
+## お知らせ
+
+お知らせ（info）は、直さなくても使えるものの、知っておいたほうがよいことです。`oont validate` の終了コードは、`--strict` を付けても変わりません。「問題」パネルでは「情報」として出ます。必ずコードが付きます。
+
+| コード | 出るとき | メッセージの例 |
+| --- | --- | --- |
+| `namespace-ambiguous` | `namespace` を省いていて、`name` に ASCII 以外の文字がある。ほかのオントロジーと同じ namespace になることがあり、そのときは名前が同じ要素が、Turtle と SPARQL で同じ IRI になる。 | `Only the ASCII letters and digits of name make the namespace "urn:object-ontology:ontology#", so another ontology may get the same one. Write namespace to keep them apart.` |
+| `namespace-shared` | 一緒に検証したファイルのうち、2つ以上の namespace が同じ。`oont validate` だけが、ファイルごとに1件出す（拡張機能は文書を1つずつ診断するため）。オントロジーの写しがあるときにも出る。 | `The namespace "urn:object-ontology:ontology#" is also used by hr.oont.yaml. Elements with the same name get the same IRI.` |
 
 ## `x-` 拡張フィールド
 

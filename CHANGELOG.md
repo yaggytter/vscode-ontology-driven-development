@@ -4,6 +4,12 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 [日本語](CHANGELOG.ja.md)
 
+## [Unreleased]
+
+- **Info, a severity below warnings.** It is for things worth knowing that need no fix. It never fails `oont validate`, not even with `--strict`; the Problems panel shows it as information. The summary counts it only when there is some, so the output of files without info does not change.
+- **`namespace-ambiguous` (info)**: `namespace` is left out and `name` has characters outside ASCII. The default namespace keeps only ASCII letters and digits, so ontologies named 会議室予約 and 人事 both got `urn:object-ontology:ontology#`. Write `namespace` to keep them apart. How the default is made does not change.
+- **`namespace-shared` (info)**: `oont validate` tells you when two or more of the files it checks have the same namespace, with the names of the others.
+
 ## [0.10.2] — Cards that keep their distance
 
 Core and the CLI are unchanged apart from the version.

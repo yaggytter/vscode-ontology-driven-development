@@ -1,6 +1,6 @@
 # CLI リファレンス（`oont`）
 
-`oont` は、Object Ontology のファイルを VS Code の外で検証・エクスポートするコマンドです。ターミナル、CI、Claude Code などの AI コーディングエージェントから使えます。拡張機能と同じコアライブラリを使うので、診断もエクスポートの内容も拡張機能と同じです。
+`oont` は、Object Ontology のファイルを VS Code の外で検証・エクスポートするコマンドです。ターミナル、CI、Claude Code などの AI コーディングエージェントから使えます。拡張機能と同じコアライブラリを使うので、診断もエクスポートの内容も拡張機能と同じです。例外は、複数のファイルを比べる [`namespace-shared`](object-ontology-format.md#お知らせ) だけで、これは `oont validate` だけが出します。
 
 `oont` はローカルのファイルだけを扱います。ネットワークには接続せず、テレメトリも送りません。
 
@@ -53,7 +53,7 @@ oont --version
 | --- | --- | --- |
 | `--format text` | 既定 | 診断を1行ずつ表示し、最後に集計を1行表示します。 |
 | `--format json` | | JSON のレポートを標準出力に書きます。 |
-| `--strict` | オフ | 警告も失敗として扱います（終了コード 1）。 |
+| `--strict` | オフ | 警告も失敗として扱います（終了コード 1）。お知らせでは失敗にしません。 |
 
 ### 検証するファイル
 
@@ -65,28 +65,28 @@ oont --version
 
 ### text 形式の出力
 
-診断は1件1行で、`パス:行:列: 重大度: メッセージ [コード]` の形です。行と列は 1 から数えるので、VS Code のターミナルではクリックして該当箇所に移動できます。コードのない診断には `[...]` が付きません。最後の行は、検証したファイル数とエラー・警告の件数です。このページの例では、[ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md)のファイルの参照を1か所打ち間違えた（`REQ-04`）ものを使っています。
+診断は1件1行で、`パス:行:列: 重大度: メッセージ [コード]` の形です。行と列は 1 から数えるので、VS Code のターミナルではクリックして該当箇所に移動できます。コードのない診断には `[...]` が付きません。最後の行は、検証したファイル数とエラー・警告の件数です。お知らせがあれば、その件数も付きます（`, 1 info`）。このページの例では、[ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md)のファイルの参照を1か所打ち間違えた（`REQ-04`）ものを使っています。
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:85:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:86:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 1 error, 2 warnings
 ```
 
 問題がなければ集計の行だけが出ます。
 
 ```text
-$ oont validate packages/vscode/samples examples
-7 files checked: 0 errors, 0 warnings
+$ oont validate packages/vscode/samples
+5 files checked: 0 errors, 0 warnings
 ```
 
 診断のメッセージは英語です。
 
 ### json 形式の出力
 
-`--format json` を付けると、レポートを1つ出力します。`code` は診断にコードがあるときだけ入ります。`range` は開始と終了の位置で、行と列は 1 から数えます。
+`--format json` を付けると、レポートを1つ出力します。`code` は診断にコードがあるときだけ入ります。`range` は開始と終了の位置で、行と列は 1 から数えます。`summary.info` は、お知らせがあるときだけ入ります。
 
 ```text
 $ oont validate room-booking.oont.yaml --format json
@@ -104,11 +104,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-04\" is not defined in requirements.",
           "range": {
             "start": {
-              "line": 85,
+              "line": 86,
               "column": 20
             },
             "end": {
-              "line": 85,
+              "line": 86,
               "column": 26
             }
           }
@@ -119,11 +119,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-005\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 10,
+              "line": 11,
               "column": 3
             },
             "end": {
-              "line": 10,
+              "line": 11,
               "column": 10
             }
           }
@@ -134,11 +134,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-006\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 11,
+              "line": 12,
               "column": 3
             },
             "end": {
-              "line": 11,
+              "line": 12,
               "column": 10
             }
           }
@@ -313,9 +313,9 @@ oont export tools room-booking.oont.yaml -o tools.json
 
 ```text
 $ oont export summary room-booking.oont.yaml
-room-booking.oont.yaml:85:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:86:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 ```
 
 名前が `*.oont.yaml|yml|json` でなく、先頭のキーも `objectOntology` でないファイルは、中身を読む前に終了コード 2 で止まります（`validate` と同じ判定です）。

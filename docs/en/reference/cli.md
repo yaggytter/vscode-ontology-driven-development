@@ -1,6 +1,6 @@
 # CLI Reference (`oont`)
 
-`oont` checks and exports Object Ontology files outside VS Code: in a terminal, in CI, or from an AI coding agent such as Claude Code. It uses the same core library as the extension, so it reports the same diagnostics and writes the same exports.
+`oont` checks and exports Object Ontology files outside VS Code: in a terminal, in CI, or from an AI coding agent such as Claude Code. It uses the same core library as the extension, so it reports the same diagnostics and writes the same exports. The one exception is [`namespace-shared`](object-ontology-format.md#info), which compares several files and comes only from `oont validate`.
 
 `oont` works on local files only. It makes no network requests and sends no telemetry.
 
@@ -53,7 +53,7 @@ oont --version
 | --- | --- | --- |
 | `--format text` | yes | One line per diagnostic, then a summary line. |
 | `--format json` | | A JSON report on standard output. |
-| `--strict` | off | Treat warnings as failures (exit code 1). |
+| `--strict` | off | Treat warnings as failures (exit code 1). Info never fails. |
 
 ### Which files are checked
 
@@ -65,7 +65,7 @@ oont --version
 
 ### Text output
 
-Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines and columns start at 1, so VS Code's terminal turns them into clickable links. Diagnostics without a code have no `[...]` part. The last line counts files, errors and warnings. The examples on this page use the file from the [ODD tutorial](../odd/tutorial-requirements-to-ontology.md) with a typo (`REQ-04`) in one reference.
+Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines and columns start at 1, so VS Code's terminal turns them into clickable links. Diagnostics without a code have no `[...]` part. The last line counts files, errors and warnings, and info when there is some (`, 1 info`). The examples on this page use the file from the [ODD tutorial](../odd/tutorial-requirements-to-ontology.md) with a typo (`REQ-04`) in one reference.
 
 ```text
 $ oont validate room-booking.oont.yaml
@@ -78,13 +78,13 @@ room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by
 A clean run prints only the summary:
 
 ```text
-$ oont validate packages/vscode/samples examples
-7 files checked: 0 errors, 0 warnings
+$ oont validate packages/vscode/samples
+5 files checked: 0 errors, 0 warnings
 ```
 
 ### JSON output
 
-`--format json` prints one report. `code` is present only when the diagnostic has one. `range` gives 1-based start and end positions.
+`--format json` prints one report. `code` is present only when the diagnostic has one. `range` gives 1-based start and end positions. `summary.info` is present only when there is info.
 
 ```text
 $ oont validate room-booking.oont.yaml --format json

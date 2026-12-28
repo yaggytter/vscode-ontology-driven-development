@@ -21,7 +21,7 @@ The same rules apply in the VS Code extension and in the [`oont` CLI](cli.md). B
 | `objectOntology` | `1` | Yes | Format version marker. Any other value is an error. |
 | `name` | string | No | Name of the ontology. Used in exports. |
 | `description` | string | No | What the ontology covers. |
-| `namespace` | string | No | IRI used for the RDF projection. Must end in `#`, `/` or `:`. When omitted, the tools use `urn:object-ontology:<slug>#`, where `<slug>` is made from `name`. |
+| `namespace` | string | No | IRI used for the RDF projection. Must end in `#`, `/` or `:`. When omitted, the tools use `urn:object-ontology:<slug>#`, where `<slug>` is made from the ASCII letters and digits of `name`. Write it when `name` is in another script: "会議室予約" and "人事" would both get `urn:object-ontology:ontology#`. |
 | `requirements` | mapping | No | The requirements registry: requirement ID → title. See [Requirements](#requirements). |
 | `objectTypes` | mapping | No | Object types, keyed by API name. |
 | `interfaces` | mapping | No | Interfaces, keyed by API name. |
@@ -326,6 +326,15 @@ These diagnostics carry a code. The CLI prints it in brackets, and the JSON outp
 | `requirement-title-missing` | error | A registry entry in mapping form has no `title`. | `Requirement "REQ-001" needs a title.` |
 
 Other diagnostics, such as broken references, unknown fields and duplicate example keys, have no code.
+
+## Info
+
+Info is worth knowing but needs no fix. It never changes the exit code of `oont validate`, not even with `--strict`. The Problems panel shows it as information. It always has a code.
+
+| Code | When | Example message |
+| --- | --- | --- |
+| `namespace-ambiguous` | `namespace` is left out, and `name` has characters outside ASCII. Another ontology may get the same namespace, so elements with the same name would get the same IRI in Turtle and SPARQL. | `Only the ASCII letters and digits of name make the namespace "urn:object-ontology:ontology#", so another ontology may get the same one. Write namespace to keep them apart.` |
+| `namespace-shared` | Two or more files checked together have the same namespace. Only `oont validate` reports it, once per file; the extension reads one document at a time. A copy of an ontology is reported too. | `The namespace "urn:object-ontology:ontology#" is also used by hr.oont.yaml. Elements with the same name get the same IRI.` |
 
 ## `x-` extension fields
 

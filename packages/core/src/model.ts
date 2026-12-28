@@ -205,13 +205,14 @@ export interface ObjectOntology {
   extensions?: Record<string, unknown>;
 }
 
-export type OoSeverity = "error" | "warning";
+/** `info` never fails a check, not even with --strict, and always has a code (REQ-002). */
+export type OoSeverity = "error" | "warning" | "info";
 
 export interface OoDiagnostic {
   message: string;
   severity: OoSeverity;
   range: SourceRange;
-  /** Stable identifier for diagnostics added in P1 (e.g. `requirement-undefined`). Older diagnostics have none. */
+  /** Stable identifier for diagnostics added in P1 (e.g. `requirement-undefined`) and for info. Older diagnostics have none. */
   code?: string;
 }
 
