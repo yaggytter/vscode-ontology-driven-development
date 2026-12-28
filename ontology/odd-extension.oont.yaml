@@ -604,7 +604,7 @@ actionTypes:
 
   createSample:
     displayName: サンプルオントロジーを作成する
-    description: 同梱のサンプルを選び、無題の文書として開く。保存しなくても図と診断が使える。
+    description: 同梱のサンプルを選び、無題の文書として開く。保存しなくても図と診断が使える。カフェ、設備保全、会議室予約のサンプルの式は CEL で書いてあり、式の診断は出ない。
     requirements: [REQ-060]
     parameters:
       sample: { type: objectRef, objectType: SampleOntology, required: true }
