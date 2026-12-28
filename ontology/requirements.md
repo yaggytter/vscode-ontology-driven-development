@@ -273,6 +273,17 @@ Git のコミット範囲 `<base>..<head>` について、オントロジーに�
 - 「どのアクションも変えないプロパティ」は知らせない（名前や定員のように、ほかで決まるものが多いため）。
 出典：`docs/ja/reference/diagnostics.md`
 
+### REQ-074 式を CEL で書くと宣言し、構文を検査する
+validation の式（`expr`）は、今まで人が読むだけのものだった。トップレベルに `exprLanguage: cel` と書いたファイルだけ、式を [CEL](https://cel.dev/) として検査する。
+- 書けるのは `cel` だけ。ほかの値と、値なしはエラー（`expr-language-unknown`）。範囲はファイル全体で、式ごとには選べない。
+- 書いていないファイルの式は検査せず、お知らせも出さない。`expr` は必須にしない。
+- 読めない式はエラー（`expr-syntax`）。場所は式の中の誤った部分。YAML で折り返しやエスケープのある式は、位置がずれるので式全体を指す。
+- 要約に `Expressions are written in CEL.` の1行、Turtle に `oont:exprLanguage "cel"`、アクションパネルの式に `CEL` の印を出す。ツール定義には出さない（式も出さない）。
+- 式は実行しない。`<=` と `>=` の書き間違いのような、意味の間違いは見つからない。
+- 式を読むライブラリ（`@marcbachmann/cel-js`、版は固定）は、core の1つのファイルからだけ使い、core の公開する型には出さない。通信もファイルの読み書きもしない（NFR-001）。
+- ライブラリが ES モジュールだけなので、CLI には Node.js 22.12 以上が要る。
+出典：`docs/ja/reference/object-ontology-format.md`、`docs/ja/reference/diagnostics.md`
+
 ## 横断的な要件
 
 ### NFR-001 ローカルで処理し、外部に送らない

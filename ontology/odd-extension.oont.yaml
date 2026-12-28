@@ -45,6 +45,7 @@ requirements:
   REQ-071: { title: 変更の対象とリンクの両端を検査する, source: requirements.md }
   REQ-072: { title: set の値と例のデータを、書いてある型と突き合わせる, source: requirements.md }
   REQ-073: { title: 使われていないものを知らせる, source: requirements.md }
+  REQ-074: { title: 式を CEL で書くと宣言し、構文を検査する, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
   NFR-003: { title: テーマ、キーボード、狭い幅で使える, source: requirements.md }
@@ -209,8 +210,8 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。ルールの as は createObject だけに書け、後のルールからだけ指せる（違えばエラー）。generated のプロパティを set に書いたら警告にする。変更・削除の対象、リンクの両端、作るときの主キーと必須のプロパティ、外部キーの型の食い違いや書き忘れは、お知らせで出す。set の値と例のデータが、プロパティの型や enum に合わないこと、例に必須のプロパティがないこと、例のリンク先がないこと、cardinality が one の端に2つ以上の相手があることも、お知らせで出す。どの操作でもならない enum の値、rules のないアクション型、式のない validation、source のファイルがない要件も、お知らせで出す（source の URL と絶対パスは調べない）。
-    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, REQ-071, REQ-072, REQ-073]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。ルールの as は createObject だけに書け、後のルールからだけ指せる（違えばエラー）。generated のプロパティを set に書いたら警告にする。変更・削除の対象、リンクの両端、作るときの主キーと必須のプロパティ、外部キーの型の食い違いや書き忘れは、お知らせで出す。set の値と例のデータが、プロパティの型や enum に合わないこと、例に必須のプロパティがないこと、例のリンク先がないこと、cardinality が one の端に2つ以上の相手があることも、お知らせで出す。どの操作でもならない enum の値、rules のないアクション型、式のない validation、source のファイルがない要件も、お知らせで出す（source の URL と絶対パスは調べない）。exprLanguage は cel だけを書け、書いたファイルでは validation の式の構文を CEL として検査し、読めなければエラーにする。式は実行しない。書いていないファイルの式は検査しない。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, REQ-071, REQ-072, REQ-073, REQ-074]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -333,8 +334,8 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では、変更内容（set の値も）、trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description、作ったモノの名前（as）も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
-    requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070]
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では、変更内容（set の値も）、trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description、作ったモノの名前（as）、式の言語（exprLanguage）も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
+    requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, REQ-074]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
@@ -451,8 +452,8 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。trigger、ルールの description、set の値は、ツール定義・要約・Turtle のすべてに含める。set の値は「項目 = 値」と書き、パラメーターの値は $名前 と書く。リンクを作る・消すルールは、ツール定義と要約では、つなぐパラメーターも書く。作ったモノの名前（as）は、ツール定義・要約・Turtle に含める。システムが決める値の印（generated）は、要約と Turtle に含め、ツール定義には含めない。validation の式は、要約と Turtle に含め、ツール定義には含めない。Turtle には、要件のない validation も含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, NFR-001, REQ-051]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。trigger、ルールの description、set の値は、ツール定義・要約・Turtle のすべてに含める。set の値は「項目 = 値」と書き、パラメーターの値は $名前 と書く。リンクを作る・消すルールは、ツール定義と要約では、つなぐパラメーターも書く。作ったモノの名前（as）は、ツール定義・要約・Turtle に含める。システムが決める値の印（generated）は、要約と Turtle に含め、ツール定義には含めない。validation の式と、式の言語（exprLanguage）は、要約と Turtle に含め、ツール定義には含めない。Turtle には、要件のない validation も含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, REQ-074, NFR-001, REQ-051]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
