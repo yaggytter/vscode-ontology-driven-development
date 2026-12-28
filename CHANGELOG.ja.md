@@ -4,6 +4,12 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 [English](CHANGELOG.md)
 
+## [Unreleased]
+
+- **`oont <コマンド> --help` が使えるようになりました。** どのサブコマンドでも、実行はせず、使い方を標準出力に出して終了コード 0 で終わります。これまで使えたのは `oont --help` だけで、`oont validate --help` は使い方のエラーでした。
+- **`oont coverage` が、調べなかったものの数を出すようになりました。** validation があるのに、名指しするテストのファイルがないアクション型の数を必ず出します（text の最後の行と、JSON の `summary.uncheckedActionTypes`）。警告ではなく、終了コードも変わりません。
+- **文書**：形式リファレンスの `cardinality` の説明が逆でした。正しくは「この端のオブジェクト1つが、もう一方の端のオブジェクトをいくつ持つか」です。ツールは以前からこの意味で読んでおり、動きは変わりません。
+
 ## [0.10.2] — 重ならないカード
 
 core と CLI は、版のほかに変更はありません。

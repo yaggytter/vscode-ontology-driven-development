@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
+import { asksForHelp, EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
 import { commitsCommand } from "./commits";
 import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
 import { coverageCommand, traceCommand } from "./rootChecks";
@@ -32,7 +32,7 @@ const USAGE = `Usage:
   oont export tools   <file> [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
-  oont --help
+  oont [<command>] --help
   oont --version
 
 validate  Checks *.oont.yaml, *.oont.yml and *.oont.json files. A directory is
@@ -71,22 +71,30 @@ const defaultIo: CliIo = {
   stderr: (text) => process.stderr.write(text),
 };
 
+type Command = (args: readonly string[], io: CliIo) => number | Promise<number>;
+
+const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+  ["validate", validateCommand],
+  ["trace", traceCommand],
+  ["coverage", coverageCommand],
+  ["commits", commitsCommand],
+  ["review-context", reviewContextCommand],
+  ["export", exportCommand],
+]);
+
+// Ontology: objectTypes.ValidationRun, actionTypes.exportOntology, actionTypes.exportReviewContext (REQ-051)
 export async function main(argv: readonly string[], io: CliIo = defaultIo): Promise<number> {
   try {
     const [command, ...rest] = argv;
+    const run = command === undefined ? undefined : COMMANDS.get(command);
+    if (run) {
+      if (asksForHelp(rest)) {
+        io.stdout(USAGE);
+        return EXIT_OK;
+      }
+      return await run(rest, io);
+    }
     switch (command) {
-      case "validate":
-        return validateCommand(rest, io);
-      case "trace":
-        return traceCommand(rest, io);
-      case "coverage":
-        return coverageCommand(rest, io);
-      case "commits":
-        return commitsCommand(rest, io);
-      case "review-context":
-        return reviewContextCommand(rest, io);
-      case "export":
-        return await exportCommand(rest, io);
       case "--help":
       case "-h":
         io.stdout(USAGE);

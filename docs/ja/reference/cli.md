@@ -28,7 +28,7 @@ oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since
 oont export tools   <file> [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
-oont --help
+oont [<command>] --help
 oont --version
 ```
 
@@ -42,7 +42,7 @@ oont --version
 | `export tools` | アクション型を AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
-| `--help`、`-h` | 使い方を表示します。 |
+| `--help`、`-h` | 使い方を表示し、終了コード 0 で終わります。コマンドの後ろ（`oont validate --help`）でも同じで、コマンドは実行しません。 |
 | `--version`、`-v` | CLI の版を表示します。 |
 
 ## `oont validate`
@@ -223,15 +223,16 @@ oont coverage --strict ontology --code src
 | アクション型のテストのファイルのどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
 | validation に `requirements` がない。 | 警告 |
 
-どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
+どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。そのうち validation があるものの数を、text の最後の行と JSON の `summary.uncheckedActionTypes` に必ず出します。テストが見つからなかった実行を、問題なしと見間違えないためです。警告ではなく、終了コードも変わりません。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
 
 ```text
 $ oont coverage ontology --code src
 ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has no test that names REQ-002 with borrowItem.
 1 file checked against 24 code files: 0 errors, 1 warning
+0 action types with validations not checked (no test file names them)
 ```
 
-JSON のレポートには、`severity`、`element`、`validation`（番号）、`requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ `summary` が入ります。
+JSON のレポートには、`severity`、`element`、`validation`（番号）、`requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ項目に `uncheckedActionTypes` を足した `summary` が入ります。
 
 ## `oont commits`
 
