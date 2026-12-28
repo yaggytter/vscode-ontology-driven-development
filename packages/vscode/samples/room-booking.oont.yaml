@@ -13,6 +13,7 @@ requirements:
   REQ-005: 開始時刻の前後15分以内にチェックインする
   REQ-006: 15分チェックインがなければ自動解放し通知する
   REQ-007: 総務は会議室を利用停止にできる
+  REQ-008: 会議室の利用停止には、頼んだ人とは別の管理者の承認が要る
 
 objectTypes:
   Member:
@@ -67,6 +68,8 @@ linkTypes:
 actionTypes:
   reserveRoom:
     displayName: Reserve room
+    reversible: true
+    reversedBy: [cancelBooking]
     description: Book a room for a time range.
     requirements: [REQ-001, REQ-002, REQ-003, REQ-007]
     parameters:
@@ -103,6 +106,7 @@ actionTypes:
 
   cancelBooking:
     displayName: Cancel booking
+    reversible: false
     description: The organizer cancels a booking before it starts.
     requirements: [REQ-004]
     parameters:
@@ -120,6 +124,7 @@ actionTypes:
 
   checkIn:
     displayName: Check in
+    reversible: false
     description: Start using a booked room within 15 minutes of the start time.
     requirements: [REQ-005]
     parameters:
@@ -141,6 +146,7 @@ actionTypes:
   releaseNoShow:
     displayName: Release no-show booking
     callers: [system]
+    reversible: false
     description: >-
       Run by the system. Releases a booking with no check-in 15 minutes after
       the start time.
@@ -162,7 +168,11 @@ actionTypes:
   suspendRoom:
     displayName: Suspend room
     description: An admin takes a room out of service.
-    requirements: [REQ-007]
+    requirements: [REQ-007, REQ-008]
+    reversible: false
+    approval:
+      by: reviewer
+      description: Another admin agrees, because future bookings of the room stay but cannot be used.
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
       requestedBy: { type: objectRef, objectType: Member, required: true }

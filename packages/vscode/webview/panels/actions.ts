@@ -30,11 +30,28 @@ function section(title: string, items: readonly string[]): HTMLElement | undefin
   });
 }
 
+function undoLines(action: ActionView, strings: UiStrings): string[] {
+  if (!action.reversible) {
+    return [];
+  }
+  const { value, by } = action.reversible;
+  const text = value ? strings.actionReversibleYes : strings.actionReversibleNo;
+  return [by.length > 0 ? `${text} (${by.join(", ")})` : text];
+}
+
+function approvalLines(action: ActionView, strings: UiStrings): string[] {
+  if (!action.approval) {
+    return [];
+  }
+  const who = action.approval.by === "requester" ? strings.actionApprovalRequester : strings.actionApprovalReviewer;
+  return [`${who} — ${action.approval.description}`];
+}
+
 /**
  * Renders one action's details. Everything shown comes from the document and
  * goes through `h()`/textContent — never markup (see webview/dom.ts).
  */
-// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009)
+// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009, REQ-044)
 export function renderActionDetails(action: ActionView, strings: UiStrings): HTMLDivElement {
   const parameters = action.parameters.map(
     (p) => `${p.name}: ${p.objectTypeName ?? p.type}${p.required ? ` (${strings.actionRequiredLabel})` : ""}${p.description ? ` — ${p.description}` : ""}`,
@@ -51,6 +68,8 @@ export function renderActionDetails(action: ActionView, strings: UiStrings): HTM
         section(strings.actionRulesLabel, action.rules),
         section(strings.actionValidationsLabel, action.validations),
         section(strings.actionSideEffectsLabel, action.sideEffects),
+        section(strings.actionReversibleLabel, undoLines(action, strings)),
+        section(strings.actionApprovalLabel, approvalLines(action, strings)),
         section(strings.actionTriggerLabel, action.trigger ? [action.trigger] : []),
         section(strings.actionCallersLabel, callers),
         section(strings.requirementsLabel, action.requirements ?? []),

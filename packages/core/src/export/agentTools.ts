@@ -1,4 +1,4 @@
-import { actionCallers, type ObjectOntology, type OoActionType, type OoParameter, type OoPropertyType, type OoRule } from "../model";
+import { actionCallers, type ObjectOntology, type OoApproval, type OoActionType, type OoParameter, type OoPropertyType, type OoRule } from "../model";
 
 /**
  * Converts action types into tool definitions an LLM agent can call.
@@ -27,6 +27,8 @@ export interface AgentToolDefinition {
   name: string;
   description: string;
   inputSchema: JsonSchema;
+  /** MCP tool annotations; only for actions that state `reversible` or `approval`. */
+  annotations?: { destructiveHint: boolean };
 }
 
 export interface AgentToolsDocument {
@@ -88,6 +90,26 @@ function describeEffect(ontology: ObjectOntology, rule: OoRule): string {
   return `${rule.op} ${rule.objectType ?? ""}${sets.length ? ` setting ${sets.join(", ")}` : ""}`;
 }
 
+function describeApproval(approval: OoApproval): string {
+  return approval.by === "requester"
+    ? `Requires confirmation before it is called: ${approval.description} Ask the user to confirm first.`
+    : `Requires approval by another person before it is called: ${approval.description} The user's own confirmation is not enough.`;
+}
+
+/**
+ * MCP's `destructiveHint` says whether a tool changes or removes what is
+ * there (true) or only adds to it (false), so it follows from the rules; it
+ * does not say whether the action can be undone.
+ */
+// Ontology: actionTypes.exportOntology (REQ-044)
+function annotationsOf(action: OoActionType): Pick<AgentToolDefinition, "annotations"> {
+  if ((action.reversible === undefined && !action.approval) || action.rules.length === 0) {
+    return {};
+  }
+  return { annotations: { destructiveHint: action.rules.some((rule) => rule.op !== "createObject" && rule.op !== "createLink") } };
+}
+
+// Ontology: actionTypes.exportOntology (REQ-040, REQ-007, REQ-044)
 function describeAction(ontology: ObjectOntology, action: OoActionType): string {
   const lines = [action.displayName ?? action.apiName];
   if (action.description) {
@@ -102,6 +124,15 @@ function describeAction(ontology: ObjectOntology, action: OoActionType): string 
   }
   if (action.sideEffects.length > 0) {
     lines.push(`Side effects: ${action.sideEffects.join(" ")}`);
+  }
+  if (action.reversible === false) {
+    lines.push("Irreversible: this action cannot be undone by any action in this ontology.");
+  }
+  if (action.reversedBy) {
+    lines.push(`Reversible by: ${action.reversedBy.join(", ")}.`);
+  }
+  if (action.approval) {
+    lines.push(describeApproval(action.approval));
   }
   if (action.trigger) {
     lines.push(`Trigger (${action.trigger.kind}): ${action.trigger.description}`);
@@ -151,6 +182,7 @@ export function buildAgentTools(ontology: ObjectOntology, options: AgentToolsOpt
           required: action.parameters.filter((p) => p.required).map((p) => p.id),
           additionalProperties: false,
         },
+        ...annotationsOf(action),
       };
     }),
   };

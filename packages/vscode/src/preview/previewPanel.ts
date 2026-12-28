@@ -181,6 +181,12 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionTriggerLabel: vscode.l10n.t("Trigger"),
     actionCallersLabel: vscode.l10n.t("Callers"),
     actionNotAgentTool: vscode.l10n.t("Not exported as an agent tool"),
+    actionReversibleLabel: vscode.l10n.t("Undo"),
+    actionReversibleYes: vscode.l10n.t("Can be undone"),
+    actionReversibleNo: vscode.l10n.t("Cannot be undone by any action"),
+    actionApprovalLabel: vscode.l10n.t("Approval"),
+    actionApprovalRequester: vscode.l10n.t("The person who asks confirms first"),
+    actionApprovalReviewer: vscode.l10n.t("Another person approves first"),
     actionRequiredLabel: vscode.l10n.t("required"),
     actionExportToolsLabel: vscode.l10n.t("Export as agent tools"),
   };

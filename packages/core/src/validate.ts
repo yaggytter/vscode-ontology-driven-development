@@ -1,5 +1,5 @@
 import type { Document, Node } from "yaml";
-import type { ObjectOntology, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, SourceRange } from "./model";
+import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, SourceRange } from "./model";
 import { keyRangeAt, nodeAt, type YamlPath } from "./locate";
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -10,7 +10,7 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
  * and example objects must fit their types. Shape errors are reported by the
  * parser; this only sees well-formed elements.
  */
-// Ontology: actionTypes.diagnoseDocument (REQ-002, REQ-003, REQ-004)
+// Ontology: actionTypes.diagnoseDocument (REQ-002, REQ-003, REQ-004, REQ-044)
 export function validateOntology(ontology: ObjectOntology, document: Document, objectNodes: readonly Node[]): OoDiagnostic[] {
   const diagnostics: OoDiagnostic[] = [];
   const at = (path: YamlPath, message: string, severity: OoSeverity = "error"): void => {
@@ -69,7 +69,9 @@ export function validateOntology(ontology: ObjectOntology, document: Document, o
     }
   }
 
+  const actionNames = new Set(ontology.actionTypes.map((a) => a.apiName));
   for (const action of ontology.actionTypes) {
+    validateUndoAndApproval(action, actionNames, at);
     const base = ["actionTypes", action.apiName];
     const parameterIds = new Set(action.parameters.map((p) => p.id));
     for (const parameter of action.parameters) {
@@ -133,6 +135,28 @@ function valueRange(document: Document, path: YamlPath): SourceRange {
     }
   }
   return { start: 0, end: 0 };
+}
+
+function validateUndoAndApproval(
+  action: OoActionType,
+  actionNames: ReadonlySet<string>,
+  at: (path: YamlPath, message: string, severity?: OoSeverity) => void,
+): void {
+  const base = ["actionTypes", action.apiName];
+  const undoPath = [...base, "reversedBy"];
+  if (action.reversedBy && action.reversible !== true) {
+    at(undoPath, `reversedBy of ${action.apiName} needs reversible: true.`);
+  }
+  for (const name of action.reversedBy ?? []) {
+    if (name === action.apiName) {
+      at(undoPath, `${action.apiName} cannot be in its own reversedBy.`);
+    } else if (!actionNames.has(name)) {
+      at(undoPath, `reversedBy of ${action.apiName} names unknown action type "${name}".`);
+    }
+  }
+  if (action.approval && action.trigger) {
+    at([...base, "approval"], `${action.apiName} has both approval and trigger: the system would wait for a person's approval.`, "warning");
+  }
 }
 
 function validateObjectType(

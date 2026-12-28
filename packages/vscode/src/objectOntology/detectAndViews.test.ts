@@ -95,6 +95,16 @@ describe("buildActionViews", () => {
     expect(buildActionViews(parseObjectOntology(DOC).ontology!)[0].callers).toBeUndefined();
   });
 
+  it("REQ-044 selectElement: carries reversible, reversedBy and approval only when the action states them", () => {
+    const fields = "    reversible: false\n    approval: { by: reviewer, description: The dispatcher agrees. }\n";
+    const [view] = buildActionViews(parseObjectOntology(DOC.replace("    sideEffects: [Driver is notified]\n", `    sideEffects: [Driver is notified]\n${fields}`)).ontology!);
+    expect(view.reversible).toEqual({ value: false, by: [] });
+    expect(view.approval).toEqual({ by: "reviewer", description: "The dispatcher agrees." });
+    const [plain] = buildActionViews(parseObjectOntology(DOC).ontology!);
+    expect(plain.reversible).toBeUndefined();
+    expect(plain.approval).toBeUndefined();
+  });
+
   it("REQ-008 selectElement: shows a rule's description after the rule", () => {
     const ontology = parseObjectOntology(DOC.replace("set: { shipmentId: $note }", "set: { shipmentId: $note }, description: Only when the vehicle is free")).ontology!;
     expect(buildActionViews(ontology)[0].rules[1]).toBe("modifyObject Shipment · set: shipmentId — Only when the vehicle is free");

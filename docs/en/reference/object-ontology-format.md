@@ -178,6 +178,9 @@ actionTypes:
 | `sideEffects` | list of strings | No | Effects outside the ontology, such as notifications. |
 | `trigger` | mapping | No | What runs the action when no user does. See [Trigger](#trigger). |
 | `callers` | list | No | Who may call the action. See [Callers](#callers). |
+| `reversible` | boolean | No | Whether an action type can undo it. See [Undoing and approval](#undoing-and-approval). |
+| `reversedBy` | list of API names | No | The action types that undo it. Only with `reversible: true`. |
+| `approval` | mapping | No | Whose approval it needs before it runs. |
 | `requirements` | list of IDs | No | Requirements this action realizes. |
 | `x-*` | any | No | Extension fields. |
 
@@ -270,6 +273,39 @@ Without `callers`, users and agents may call the action, even when it has a `tri
 - **The summary, the Actions panel and Turtle** (`oont:callers`) show the callers of the action types that state them. The Actions panel also says when an action is not exported as an agent tool.
 
 `callers` declares the intent; the tools do not stop a call. Your server must refuse the actions it does not offer. Business permissions, such as "only admins", are not callers: write them as validations.
+
+### Undoing and approval
+
+Say which actions cannot be undone, and which need a person's approval first:
+
+```yaml
+reserveRoom:
+  reversible: true
+  reversedBy: [cancelBooking]
+
+suspendRoom:
+  reversible: false
+  approval:
+    by: reviewer
+    description: Another admin agrees, because future bookings of the room cannot be used.
+```
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `reversible` | boolean | No | `false`: no action type in this ontology can undo it. `true`: it can be undone. |
+| `reversedBy` | list of API names | No | The action types that undo it. Needs `reversible: true`. |
+| `approval.by` | string | Yes, in `approval` | `requester`: the person who asked confirms first. `reviewer`: someone other than that person approves first. |
+| `approval.description` | string | Yes, in `approval` | What the approver checks, in one line. |
+
+Leaving a field out says nothing. It does not mean "can be undone" or "needs no approval". A field with no value counts as left out.
+
+These are errors: `reversedBy` without `reversible: true`, an empty `reversedBy`, a name in it that is not an action type or is the action itself, an unknown `by`, and a missing or empty `description`. An action type with both `approval` and `trigger` gets a warning, because the system would wait for a person. The tools do not check that the actions in `reversedBy` really restore the earlier state.
+
+- **Agent tools** say it in the description: `Irreversible: …`, `Reversible by: …`, `Requires confirmation …` (`requester`) or `Requires approval by another person …` (`reviewer`).
+- **Agent tools also get MCP's `annotations.destructiveHint`** when the action type states `reversible` or `approval`. MCP defines it as "changes or removes what is there" against "only adds", which is a different question from "can it be undone", so it follows from the rules: `true` with any `modifyObject`, `deleteObject` or `deleteLink`, `false` with only `createObject` and `createLink`, and no annotation without rules. A `createObject` whose `description` says that it overwrites still counts as adding; use `modifyObject` for that part.
+- **The summary, the Actions panel and Turtle** (`oont:reversible`, `oont:reversedBy`, `oont:approvalBy`, `oont:approvalDescription`) show them too.
+
+This tells agents and developers what to respect. It does not stop a call: your server must ask for the approval.
 
 ## Example objects
 

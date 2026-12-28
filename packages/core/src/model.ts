@@ -156,6 +156,18 @@ export interface OoTrigger {
   extensions?: Record<string, unknown>;
 }
 
+export const APPROVERS = ["requester", "reviewer"] as const;
+/** The person who asked for the action, or someone else. */
+export type OoApprover = (typeof APPROVERS)[number];
+
+/** An approval that an action type needs before it runs (REQ-044). */
+export interface OoApproval {
+  by: OoApprover;
+  /** One line: what the approver checks. */
+  description: string;
+  extensions?: Record<string, unknown>;
+}
+
 export const CALLERS = ["user", "agent", "system"] as const;
 /** Who may call an action type (REQ-009): a person, an AI agent through a tool, or the system itself. */
 export type OoCaller = (typeof CALLERS)[number];
@@ -173,6 +185,11 @@ export interface OoActionType {
   trigger?: OoTrigger;
   /** As written; absent when the file does not say. Read it with `actionCallers`. */
   callers?: OoCaller[];
+  /** Whether an action type can undo it (REQ-044). Absent when the file does not say, which is not the same as true. */
+  reversible?: boolean;
+  /** API names of the action types that undo it. */
+  reversedBy?: string[];
+  approval?: OoApproval;
   /** `x-` extension fields (P1 F2), keyed as written. Absent when there are none. */
   extensions?: Record<string, unknown>;
   /** Requirement IDs this element realizes (P1 F1); empty when none are written. */

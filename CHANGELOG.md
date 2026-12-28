@@ -8,7 +8,8 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 - **Say who may call an action with `callers`.** An action type takes an optional list of `user`, `agent` and `system`. Only action types that list `agent` are exported as agent tools; without `callers`, users and agents may call the action, as before. The summary, the Actions panel and Turtle (`oont:callers`) show it. Files without `callers` export exactly what they did.
 - **`oont export tools --actions a,b`** writes only the named action types, so that each agent gets just the tools it needs. A name that does not exist, or that agents may not call, is an error with exit code 2.
-- **The meeting room sample** now has `callers: [system]` on `releaseNoShow`, which the system runs. It is no longer offered to agents as a tool.
+- **Mark the actions that cannot be undone, and those that need approval.** Action types take `reversible`, `reversedBy` (the actions that undo it) and `approval` (`by: requester` when the person who asked confirms, `by: reviewer` when someone else approves, and a `description`). The agent tools, the summary, the Actions panel and Turtle show them. Tools of actions that state `reversible` or `approval` also get MCP's `annotations.destructiveHint`, set from the rules. Files without these fields export exactly what they did.
+- **The meeting room sample** now has `callers: [system]` on `releaseNoShow`, which the system runs, so it is no longer offered to agents as a tool. Its actions state whether they can be undone, and `suspendRoom` needs another admin's approval (REQ-008 in the sample).
 
 ## [0.10.2] — Cards that keep their distance
 

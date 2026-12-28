@@ -76,6 +76,30 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     }
   });
 
+  it("REQ-044 diagnoseDocument: accepts reversible, reversedBy and approval, and rejects other shapes", () => {
+    const withFields = (fields: object) => ({
+      objectOntology: 1,
+      name: "Booking",
+      actionTypes: { reserveRoom: { parameters: { bookingId: { type: "string" } }, ...fields } },
+    });
+    const approval = { by: "reviewer", description: "Another admin agrees." };
+    for (const good of [{ reversible: false }, { reversible: true, reversedBy: ["cancelBooking"] }, { approval }, { approval: { ...approval, by: "requester", "x-note": 1 } }]) {
+      expect(validate(withFields(good)), JSON.stringify(good)).toBe(true);
+    }
+    for (const bad of [
+      { reversible: "no" },
+      { reversible: true, reversedBy: [] },
+      { reversible: true, reversedBy: "cancelBooking" },
+      { approval: { ...approval, by: "human" } },
+      { approval: { by: "reviewer" } },
+      { approval: { by: "reviewer", description: " " } },
+      { approval: { ...approval, role: "admin" } },
+      { approval: "reviewer" },
+    ]) {
+      expect(validate(withFields(bad)), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
   it("REQ-008 diagnoseDocument: accepts a rule with a non-empty description, and rejects an empty one", () => {
     const withRule = (rule: unknown) => ({
       objectOntology: 1,

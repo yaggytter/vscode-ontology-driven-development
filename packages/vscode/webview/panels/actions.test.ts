@@ -58,6 +58,24 @@ describe("renderActionDetails", () => {
   });
 });
 
+describe("renderActionDetails: undoing and approval", () => {
+  const text = (extra: Partial<ActionView>): string => renderActionDetails({ ...ACTION, ...extra }, strings).textContent ?? "";
+
+  it("REQ-044 selectElement: says whether the action can be undone, and by what", () => {
+    expect(text({})).not.toContain("actionReversibleLabel");
+    expect(text({ reversible: { value: false, by: [] } })).toContain("actionReversibleNo");
+    const undone = text({ reversible: { value: true, by: ["reopenOrder", "cancelOrder"] } });
+    expect(undone).toContain("actionReversibleYes");
+    expect(undone).toContain("reopenOrder, cancelOrder");
+  });
+
+  it("REQ-044 selectElement: says who approves the action, and what they check", () => {
+    expect(text({})).not.toContain("actionApprovalLabel");
+    expect(text({ approval: { by: "requester", description: "Check the date." } })).toContain("actionApprovalRequester — Check the date.");
+    expect(text({ approval: { by: "reviewer", description: "Another admin." } })).toContain("actionApprovalReviewer — Another admin.");
+  });
+});
+
 describe("createActionsPanel", () => {
   it("selects and deselects an action, reporting it to the caller", () => {
     const onSelect = vi.fn();

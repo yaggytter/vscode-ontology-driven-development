@@ -404,3 +404,19 @@ describe("oont export tools --actions", () => {
     }
   });
 });
+
+describe("oont and approvals", () => {
+  it("REQ-044 validateOntologies: an approval next to a trigger fails only with --strict", async () => {
+    const action = "actionTypes:\n  purgeRoom:\n    approval: { by: reviewer, description: X }\n    trigger: { kind: event, description: Y }\n";
+    writeFileSync(join(dir, "approval.oont.yaml"), CLEAN + action);
+    expect((await runAsync(["validate", "approval.oont.yaml"])).code).toBe(0);
+    expect((await runAsync(["validate", "--strict", "approval.oont.yaml"])).code).toBe(1);
+  });
+
+  it("REQ-044 exportOntology: writes nothing when reversedBy names an unknown action type", async () => {
+    writeFileSync(join(dir, "undo.oont.yaml"), `${CLEAN}actionTypes:\n  closeRoom: { reversible: true, reversedBy: [openRoom] }\n`);
+    const result = await runAsync(["export", "tools", "undo.oont.yaml"]);
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+  });
+});
