@@ -14,6 +14,9 @@
 
 ### REQ-002 Object Ontology の誤りを入力中に「問題」パネルへ出す
 参照切れ、未知のフィールド、サンプルオブジェクトの主キー重複などを、文書を開いたときと編集したときに診断する。未知のフィールドがあっても読み込みは続ける。
+- 診断の重さは、エラー、警告、お知らせ（`info`）の3つ。お知らせは、直さなくても使えるが知っておいたほうがよいことで、必ずコードを付ける。「問題」パネルでは「情報」として出す。
+- `namespace-ambiguous`（お知らせ）：`namespace` を省いていて、`name` に ASCII 以外の文字があるとき。省略時の namespace は `name` の英数字だけから作るので、「会議室予約」と「人事」のような別のオントロジーが同じ IRI になる。`namespace` を書くよう伝える。namespace の作り方は変えない（今の Turtle と SPARQL の IRI が変わるため）。
+- 同じ文書からは、拡張機能と CLI が同じ診断を出す。例外は、複数のファイルを比べる `namespace-shared`（REQ-050）で、文書を1つずつ診断する拡張機能は出さない。
 出典：`docs/ja/reference/object-ontology-format.md`
 
 ### REQ-003 要件台帳と要件参照を検査する
@@ -157,7 +160,9 @@ Markdown の要約。要件台帳があるときは `## Requirements` 節を付�
 ## CLI
 
 ### REQ-050 `oont validate` でファイルとディレクトリをまとめて検証する
-ディレクトリは再帰的に探して `*.oont.*` を検証する（`node_modules` とドットで始まるディレクトリは除く）。出力は text と json を選べ、`--strict` では警告も失敗にする。診断は拡張機能と同じ。
+ディレクトリは再帰的に探して `*.oont.*` を検証する（`node_modules` とドットで始まるディレクトリは除く）。出力は text と json を選べ、`--strict` では警告も失敗にする。診断は拡張機能と同じ（`namespace-shared` を除く）。
+- お知らせ（`info`）は、text では `info:`、json では `"severity": "info"` で出す。`--strict` でも終了コードには影響しない。集計には、お知らせがあるときだけ件数を足し（text は `1 info`、json は `summary.info`）、ないときの出力は変えない。
+- `namespace-shared`（お知らせ）：検証したファイルのうち2つ以上の `namespace` が同じとき（省略時に作った値も含む）。該当するファイルごとに1件、相手のファイル名と一緒に出す。相手が4つ以上なら、3つと残りの数を出す。YAML か JSON として解析できないファイルは比べない（`namespace` の行が読めていないことがあるため）。
 出典：`docs/ja/reference/cli.md`
 
 ### REQ-051 `oont` の終了コードを 0・1・2 に分ける

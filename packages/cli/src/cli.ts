@@ -11,8 +11,10 @@ import {
   buildContextSummary,
   objectOntologyToTurtle,
   parseObjectOntology,
+  sharedNamespaceInfo,
   type ObjectOntology,
   type OoDiagnostic,
+  type ParsedObjectOntology,
 } from "@yaggytter/object-ontology-core";
 
 /**
@@ -40,6 +42,7 @@ validate  Checks *.oont.yaml, *.oont.yml and *.oont.json files. A directory is
           searched recursively, skipping node_modules and dot directories.
           Exit code 0: no errors (with --strict: no warnings either),
           1: errors (with --strict: or warnings), 2: usage or file problems.
+          Info, such as a namespace that two files share, never fails.
 trace     Checks the ontologies against the Ontology: comments in the code
           under --code (e.g. "// Ontology: actionTypes.borrowItem"). Every
           action type needs a comment in its code and one in a test file
@@ -132,6 +135,7 @@ interface CheckedFile {
   /** As shown to the user: relative to cwd when the file is under it. */
   path: string;
   text: string;
+  parsed: ParsedObjectOntology;
   diagnostics: OoDiagnostic[];
 }
 
@@ -139,11 +143,17 @@ interface CheckedFile {
 function validateCommand(args: readonly string[], io: CliIo): number {
   const { values, positionals } = parse(args, REPORT_OPTIONS);
   const format = reportFormat(values.format);
-  const checked = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
+  const read = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
+  const shared = sharedNamespaceInfo(read);
+  const checked = read.map((file) => {
+    const info = shared.get(file.path);
+    return info ? { ...file, diagnostics: [...file.diagnostics, info] } : file;
+  });
 
   const errors = count(checked, "error");
   const warnings = count(checked, "warning");
-  io.stdout(format === "json" ? jsonReport(checked, errors, warnings) : textReport(checked, errors, warnings));
+  const counts = { errors, warnings, info: count(checked, "info") };
+  io.stdout(format === "json" ? jsonReport(checked, counts) : textReport(checked, counts));
   const failed = errors > 0 || (values.strict === true && warnings > 0);
   return failed ? EXIT_FAILED : EXIT_OK;
 }
@@ -151,7 +161,8 @@ function validateCommand(args: readonly string[], io: CliIo): number {
 function checkFile(absolute: string, io: CliIo): CheckedFile {
   const path = displayPath(absolute, io);
   const text = readOrThrow(absolute, path);
-  return { path, text, diagnostics: parseObjectOntology(text).diagnostics };
+  const parsed = parseObjectOntology(text);
+  return { path, text, parsed, diagnostics: parsed.diagnostics };
 }
 
 function count(files: readonly CheckedFile[], severity: OoDiagnostic["severity"]): number {
@@ -177,13 +188,20 @@ function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {
   return `${file.path}:${line}:${column}: ${diagnostic.severity}: ${diagnostic.message}${code}`;
 }
 
-function textReport(files: readonly CheckedFile[], errors: number, warnings: number): string {
+interface Counts {
+  errors: number;
+  warnings: number;
+  /** Reported only when there is some. */
+  info: number;
+}
+
+function textReport(files: readonly CheckedFile[], { errors, warnings, info }: Counts): string {
   const lines = files.flatMap((file) => file.diagnostics.map((d) => diagnosticLine(file, d)));
-  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}`);
+  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}${info > 0 ? `, ${info} info` : ""}`);
   return `${lines.join("\n")}\n`;
 }
 
-function jsonReport(files: readonly CheckedFile[], errors: number, warnings: number): string {
+function jsonReport(files: readonly CheckedFile[], { errors, warnings, info }: Counts): string {
   const report = {
     files: files.map((file) => ({
       path: file.path,
@@ -194,7 +212,7 @@ function jsonReport(files: readonly CheckedFile[], errors: number, warnings: num
         range: { start: position(file.text, d.range.start), end: position(file.text, d.range.end) },
       })),
     })),
-    summary: { files: files.length, errors, warnings },
+    summary: { files: files.length, errors, warnings, ...(info > 0 ? { info } : {}) },
   };
   return `${JSON.stringify(report, null, 2)}\n`;
 }
@@ -247,7 +265,7 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
   for (const diagnostic of checked.diagnostics) {
     io.stderr(`${diagnosticLine(checked, diagnostic)}\n`);
   }
-  const parsed = parseObjectOntology(checked.text);
+  const { parsed } = checked;
   if (!parsed.ontology || checked.diagnostics.some((d) => d.severity === "error")) {
     return EXIT_FAILED;
   }

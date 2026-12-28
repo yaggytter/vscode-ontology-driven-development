@@ -67,14 +67,14 @@ objectTypes:
 
   Diagnostic:
     displayName: 診断
-    description: 文書の誤りや注意点。拡張機能では「問題」パネルに、CLI では1件1行で出る。同じ入力からは、拡張機能と CLI が同じ診断を出す。
-    requirements: [REQ-002, REQ-003, REQ-004]
+    description: 文書の誤りや注意点。拡張機能では「問題」パネルに、CLI では1件1行で出る。同じ文書からは、拡張機能と CLI が同じ診断を出す。例外は、複数のファイルを比べる namespace-shared で、CLI の validate だけが出す。お知らせ（info）は、直さなくても使えるが知っておいたほうがよいことで、終了コードに影響しない。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-050]
     primaryKey: diagnosticId
     titleProperty: message
     properties:
       diagnosticId: { type: string }
-      severity: { type: string, enum: [error, warning] }
-      code: { type: string, description: 要件の診断（requirement-undefined など）だけが持つ。 }
+      severity: { type: string, enum: [error, warning, info] }
+      code: { type: string, description: 要件の診断（requirement-undefined など）と、お知らせ（namespace-ambiguous、namespace-shared）が持つ。お知らせには必ず付ける。 }
       message: { type: string, description: 拡張機能でも CLI でも英語。 }
       line: { type: integer, description: 1 から数える。 }
       column: { type: integer, description: 1 から数える。 }
@@ -155,6 +155,7 @@ objectTypes:
       filesChecked: { type: integer }
       errorCount: { type: integer }
       warningCount: { type: integer }
+      infoCount: { type: integer, description: validate だけが持つ。お知らせの件数。1件以上のときだけ出し、終了コードには影響しない。 }
       uncheckedActionTypeCount: { type: integer, description: coverage だけが持つ。バリデーションがあるのに、テストのファイルが見つからず調べなかったアクション型の数。0 のときも出す。終了コードには影響しない。 }
       exitCode: { type: integer, description: "0：エラーなし、1：エラーあり（--strict なら警告も）、2：使い方やファイルの問題。" }
 
@@ -204,13 +205,13 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。
     requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       diagnosticId: { type: string, required: true }
-      severity: { type: string, required: true, enum: [error, warning] }
+      severity: { type: string, required: true, enum: [error, warning, info] }
       message: { type: string, required: true }
     rules:
       - op: createObject
@@ -471,7 +472,7 @@ actionTypes:
 
   validateOntologies:
     displayName: CLI で検証する
-    description: oont validate。指定したファイルとディレクトリの Object Ontology を検証し、診断を出す。ディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。ファイルだけを読み、ネットワークに接続しない。
+    description: oont validate。指定したファイルとディレクトリの Object Ontology を検証し、診断を出す。ディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。2つ以上のファイルの namespace が同じなら（省略時に作った値も含む）、該当するファイルごとにお知らせ（namespace-shared）を相手のファイル名と一緒に出す。ファイルだけを読み、ネットワークに接続しない。
     requirements: [REQ-050, REQ-051, REQ-002, REQ-003, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
@@ -490,7 +491,7 @@ actionTypes:
         requirements: [REQ-050, REQ-051]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
     sideEffects:
-      - 診断を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。
+      - 診断を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。お知らせは終了コードを変えず、1件以上のときだけ集計に件数を足す。
 
   checkTrace:
     displayName: CLI でトレースを検査する

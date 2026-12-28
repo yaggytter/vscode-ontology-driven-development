@@ -62,7 +62,7 @@ Two optional additions to version 1 need no change to existing files:
 - **Requirement IDs**: a top-level `requirements:` registry (ID → title) and `requirements: [ID, ...]` references on object types, interfaces, link types, action types and validations. Six diagnostics with codes, such as `requirement-undefined` (error) and `requirement-unreferenced` (warning), check them. The Inspector and the Actions panel show each element's requirements. In the RDF projection, requirements become `oont:Requirement` resources that elements point to with `oont:satisfies`, so SPARQL can trace them.
 - **`x-` extension fields**: keys starting with `x-` are allowed in every mapping with fixed fields. They raise no warnings, are kept by diagram edits, and are left out of the exports and the RDF projection.
 
-The [`oont` CLI](cli.md) reads the same files and reports the same diagnostics outside VS Code.
+The [`oont` CLI](cli.md) reads the same files and reports the same diagnostics outside VS Code, plus [`namespace-shared`](object-ontology-format.md#info) when several files have the same namespace.
 
 Editing from the diagram works on YAML files only. JSON files are view-only; use **Convert Object Ontology JSON to YAML for Editing...** (or the link in the diagram banner). Diagram edits follow the same safety rule as Turtle: the change is a minimal text replacement at the exact YAML location, the proposed text is re-parsed, and the edit is applied only if the intended change is present. When an edit cannot be placed safely (for example, while the YAML has a syntax error, or when deleting a primary key that the type still names), it is refused with an explanation instead of rewriting the file.
 

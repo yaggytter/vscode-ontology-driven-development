@@ -6,6 +6,9 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **Info, a severity below warnings.** It is for things worth knowing that need no fix. It never fails `oont validate`, not even with `--strict`; the Problems panel shows it as information. The summary counts it only when there is some, so the output of files without info does not change.
+- **`namespace-ambiguous` (info)**: `namespace` is left out and `name` has characters outside ASCII. The default namespace keeps only ASCII letters and digits, so ontologies named 会議室予約 and 人事 both got `urn:object-ontology:ontology#`. Write `namespace` to keep them apart. How the default is made does not change.
+- **`namespace-shared` (info)**: `oont validate` tells you when two or more of the files it checks have the same namespace, with the names of the others.
 - **Skill: keep the answers to open questions.** The agent skill used to say only to delete an answered question. It now records the decision and its reason: in the ontology's `requirements:` registry as `Q-…` when it shaped an element, as a `REQ-…` when it became a rejection condition, and in the requirements list's new "Decisions" section. The format and the tools are unchanged.
 - **Say who may call an action with `callers`.** An action type takes an optional list of `user`, `agent` and `system`. Only action types that list `agent` are exported as agent tools; without `callers`, users and agents may call the action, as before. The summary, the Actions panel and Turtle (`oont:callers`) show it. Files without `callers` export exactly what they did.
 - **`oont export tools --actions a,b`** writes only the named action types, so that each agent gets just the tools it needs. A name that does not exist, or that agents may not call, is an error with exit code 2.

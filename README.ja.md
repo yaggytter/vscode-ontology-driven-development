@@ -35,6 +35,7 @@
 ```yaml
 objectOntology: 1
 name: 会議室予約
+namespace: "urn:example:room-booking#"
 requirements:
   REQ-001: { title: 社員は会議室を時間指定で予約できる, source: requirements.md }
   REQ-002: 同じ会議室で時間帯が重なる予約はできない

@@ -96,6 +96,11 @@ class Reader {
     this.diagnostics.push({ message, severity, range: rangeOf(node), ...(code ? { code } : {}) });
   }
 
+  /** Something worth knowing that needs no fix; always with a code. */
+  info(node: Node | null | undefined, message: string, code: string): void {
+    this.report(node, message, "info", code);
+  }
+
   /**
    * An element's `requirements:` list (P1 spec 4.2). Invalid and repeated IDs
    * are reported here; the result keeps each valid ID once.
@@ -795,6 +800,20 @@ function readTrigger(reader: Reader, entry: Entry | undefined, action: string): 
   return { kind: kind as OoTriggerKind, description, ...withExtensions(reader, fields) };
 }
 
+const NON_ASCII = /\P{ASCII}/u;
+
+/** The default namespace keeps only ASCII letters and digits, so names in other scripts easily end up with the same one. */
+// Ontology: actionTypes.diagnoseDocument (REQ-002)
+function checkDefaultNamespace(reader: Reader, name: string, nameNode: Node | null | undefined): void {
+  if (NON_ASCII.test(name)) {
+    reader.info(
+      nameNode,
+      `Only the ASCII letters and digits of name make the namespace "${defaultNamespace(name)}", so another ontology may get the same one. Write namespace to keep them apart.`,
+      "namespace-ambiguous",
+    );
+  }
+}
+
 function readObjects(reader: Reader, node: Node | null): { records: OoObjectRecord[]; nodes: Node[] } {
   const records: OoObjectRecord[] = [];
   const nodes: Node[] = [];
@@ -906,6 +925,8 @@ function readDocument(document: Document.Parsed): ParsedObjectOntology {
   if (namespace !== undefined && !/^[A-Za-z][A-Za-z0-9+.-]*:\S*[#/:]$/.test(namespace)) {
     reader.report(top.get("namespace")?.value, "namespace must be an absolute IRI ending in #, / or :.");
     namespace = undefined;
+  } else if (!top.has("namespace")) {
+    checkDefaultNamespace(reader, name, top.get("name")?.value);
   }
 
   const objects = readObjects(reader, top.get("objects")?.value ?? null);

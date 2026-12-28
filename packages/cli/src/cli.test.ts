@@ -28,8 +28,9 @@ objectTypes:
     properties:
       id: string
 `;
-const WARNING_ONLY = CLEAN.replace("  REQ-001: Book a room\n", "  REQ-001: Book a room\n  REQ-008: Nobody uses this\n");
-const WITH_ERROR = CLEAN.replace("requirements: [REQ-001]", "requirements: [REQ-001, REQ-010]");
+// Each file has its own name, so that no namespace-shared info is reported.
+const WARNING_ONLY = CLEAN.replace("name: Clean", "name: Warning only").replace("  REQ-001: Book a room\n", "  REQ-001: Book a room\n  REQ-008: Nobody uses this\n");
+const WITH_ERROR = CLEAN.replace("name: Clean", "name: With error").replace("requirements: [REQ-001]", "requirements: [REQ-001, REQ-010]");
 
 let dir: string;
 
@@ -368,6 +369,53 @@ describe("oont --help and --version", () => {
     const version = await runAsync(["--version"]);
     expect(version.code).toBe(0);
     expect(version.out).toBe(`${JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")).version}\n`);
+  });
+});
+
+describe("oont validate: info", () => {
+  const JAPANESE = CLEAN.replace("name: Clean", "name: 会議室予約");
+  const OTHER = CLEAN.replace("name: Clean", "name: 人事");
+
+  beforeAll(() => {
+    mkdirSync(join(dir, "japanese"), { recursive: true });
+    writeFileSync(join(dir, "japanese", "hr.oont.yaml"), OTHER);
+    writeFileSync(join(dir, "japanese", "rooms.oont.yaml"), JAPANESE);
+  });
+
+  it("REQ-050 validateOntologies: prints info with its code and count, and exits 0 even with --strict", async () => {
+    const result = await runAsync(["validate", "--strict", "japanese/rooms.oont.yaml"]);
+    expect(result.code).toBe(0);
+    const [line, summary] = result.out.trimEnd().split("\n");
+    expect(line).toMatch(/^japanese\/rooms\.oont\.yaml:2:7: info: .* \[namespace-ambiguous\]$/);
+    expect(summary).toBe("1 file checked: 0 errors, 0 warnings, 1 info");
+  });
+
+  it("REQ-050 validateOntologies: tells which files share a namespace", async () => {
+    const { code, out } = await runAsync(["validate", "--strict", "japanese"]);
+    expect(code).toBe(0);
+    expect(out).toContain(`also used by ${join("japanese", "rooms.oont.yaml")}. Elements with the same name get the same IRI. [namespace-shared]`);
+    expect(out.trimEnd().split("\n").pop()).toBe("2 files checked: 0 errors, 0 warnings, 4 info");
+    const report = JSON.parse((await runAsync(["validate", "--format", "json", "japanese"])).out);
+    expect(report.summary).toEqual({ files: 2, errors: 0, warnings: 0, info: 4 });
+    expect(report.files[0].diagnostics.map((d: { severity: string; code: string }) => [d.severity, d.code])).toEqual([
+      ["info", "namespace-ambiguous"],
+      ["info", "namespace-shared"],
+    ]);
+  });
+
+  it("REQ-050 validateOntologies: leaves the count of info out when there is none", async () => {
+    expect((await runAsync(["validate", "clean.oont.yaml"])).out).toBe("1 file checked: 0 errors, 0 warnings\n");
+    expect(JSON.parse((await runAsync(["validate", "--format", "json", "clean.oont.yaml"])).out).summary).toEqual({ files: 1, errors: 0, warnings: 0 });
+  });
+
+  it("REQ-050 validateOntologies: does not compare a file with itself when it is given twice", async () => {
+    expect((await runAsync(["validate", "clean.oont.yaml", "./clean.oont.yaml"])).out).not.toContain("namespace-shared");
+  });
+
+  it("REQ-051 exportOntology: info does not stop an export", async () => {
+    const result = await runAsync(["export", "summary", "japanese/rooms.oont.yaml"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("# Ontology: 会議室予約");
   });
 });
 
