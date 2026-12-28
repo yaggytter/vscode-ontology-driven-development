@@ -263,9 +263,36 @@ name: Meeting Room Booking
 
 - It applies to the whole file. `cel` is the only value.
 - Without it, the tools do not read the expressions, and nothing tells you so. `expr` is never required: when a condition cannot be written in CEL, write only its `description`.
-- An expression that is not valid is an error, and an error blocks exports and edits from the diagram.
+- An expression that is not valid, uses an unknown name or compares values that do not go together is an error, and an error blocks exports and edits from the diagram.
 - The tools never evaluate an expression. They do not notice `attendees > room.capacity` where `<=` was meant.
 - The summary says `Expressions are written in CEL.`, Turtle has `oont:exprLanguage "cel"`, and the Actions panel marks the expressions with `CEL`.
+
+#### What an expression can use
+
+| Write | Meaning |
+| --- | --- |
+| `attendees` | A parameter of the action, without `$`. |
+| `now` | The time when the action runs. |
+| `room.capacity` | A property. |
+| `booking.organizer.role` | A link end with `cardinality: one`: the linked object. |
+| `room.bookings.exists(b, b.status == 'reserved')` | A link end with `cardinality: many`: a list. CEL has `all`, `exists`, `exists_one`, `filter`, `map` and `size`. |
+| `booking.organizer == requestedBy` | The same object: the primary keys are equal. |
+| `has(booking.checkedInAt)` | The object has a value there. Check this before using a value that may be missing; the tools do not notice when you forget. |
+| `now - booking.startsAt >= duration('15m')` | A length of time. The units are `h`, `m` and `s`; there are no days. |
+| `startsAt.getHours('Asia/Tokyo') >= 9` | Name the time zone. Without it, hours are in UTC. |
+
+An `integer` is an `int` in CEL, and a `decimal` or `double` is a `double`: write `price == 1.0`, not `price == 1`. For a parameter whose type is an interface, only the properties of the interface can be used. A `geopoint` is not checked. The items of a list, and the two results of `? :`, must have the same type.
+
+Four functions are added to those of CEL:
+
+| Function | Meaning |
+| --- | --- |
+| `date('2026-12-01')` | A fixed date. |
+| `dateIn(now, 'Asia/Tokyo')` | The date of a time in a time zone. |
+| `daysBetween(order.placedOn, dateIn(now, 'Asia/Tokyo')) <= 30` | The number of days from the first date to the second. |
+| `abs(planned - actual) <= 5` | The absolute value. |
+
+A `date` cannot be compared with a `timestamp`: the day changes at another moment in every time zone.
 
 ### Trigger
 

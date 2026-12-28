@@ -149,12 +149,12 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
   checkRuleTargets(ontology, atValue);
   checkSetValues(ontology, atValue);
   diagnostics.push(...checkObjects(ontology, document, objectNodes));
-  diagnostics.push(...checkExpressions(ontology, exprNodes));
   const errors = [...readDiagnostics, ...diagnostics].filter((d) => d.severity === "error");
   const hasErrorIn = (path: YamlPath): boolean => {
     const range = nodeAt(document, path)?.range;
     return range != null && errors.some((d) => d.range.start >= range[0] && d.range.end <= range[2]);
   };
+  diagnostics.push(...checkExpressions(ontology, { nodes: exprNodes, hasErrorIn, atKey: at, atValue }));
   checkUnused(ontology, { atValue, atKey: at, hasErrorIn }, fileExists);
   return diagnostics;
 }

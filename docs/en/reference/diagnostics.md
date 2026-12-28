@@ -58,6 +58,14 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`requirement-title-missing`](#requirement-title-missing) | error |
 | [`expr-language-unknown`](#expr-language-unknown) | error |
 | [`expr-syntax`](#expr-syntax) | error |
+| [`expr-unknown-name`](#expr-unknown-name) | error |
+| [`expr-unknown-function`](#expr-unknown-function) | error |
+| [`expr-type`](#expr-type) | error |
+| [`expr-not-boolean`](#expr-not-boolean) | error |
+| [`expr-enum-value`](#expr-enum-value) | error |
+| [`expr-literal-invalid`](#expr-literal-invalid) | error |
+| [`expr-constant`](#expr-constant) | warning |
+| [`expr-reserved-name`](#expr-reserved-name) | warning |
 | [`enum-value-unreachable`](#enum-value-unreachable) | info |
 | [`action-no-rules`](#action-no-rules) | info |
 | [`validation-no-expr`](#validation-no-expr) | info |
@@ -1064,6 +1072,197 @@ actionTypes:
 ```
 
 Fix: Fix the expression at the position shown. If it is a note, move it to `description` and remove `expr`, which is not required.
+
+### `expr-unknown-name`
+
+The expression uses a name that is not a parameter of the action, or not a property or a link of the object before the dot. A name that `as` gives is not available either: the condition is checked before the rules run.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: room.roomID == 'R-1'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Fix the name; the message gives the nearest one.
+
+### `expr-unknown-function`
+
+There is no such function, or it does not take these arguments.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: count(room.roomId) > 3
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Use a function of CEL, or `date`, `dateIn`, `daysBetween` or `abs`. See [Expressions](object-ontology-format.md#expressions).
+
+### `expr-type`
+
+The expression compares or combines values of types that do not go together. An `integer` is `int`, a `decimal` is `double`, and `double == int` means that a decimal is compared with a whole number.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: room == 'R-1'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Compare values of one type: `room.roomId == 'R-1'`, `price == 1.0`.
+
+### `expr-not-boolean`
+
+The result of the expression is not true or false.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: room.roomId
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Write a condition, such as a comparison.
+
+### `expr-enum-value`
+
+The expression compares a property or a parameter with a text that its `enum` does not have, so the result never changes.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: The room is open.
+        expr: room.status == 'open'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Use one of the values in the message, or add the value to the `enum`.
+
+### `expr-literal-invalid`
+
+The text given to `timestamp()`, `duration()` or `date()` cannot be read. Durations have no days: 30 days are `720h`.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: now < timestamp('2026-12-29')
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Write `timestamp('2026-12-29T10:00:00+09:00')`, `duration('1h30m')` or `date('2026-12-29')`.
+
+### `expr-constant`
+
+The expression uses no parameter and not `now`, so its result is always the same.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: 1 == 1
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Write the condition, or remove `expr`.
+
+### `expr-reserved-name`
+
+A parameter, a property or a link end has a name that expressions cannot use, such as `package`, `in` or `now`. Reported only in files with `exprLanguage: cel`.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      package: { type: string }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Rename it. If no expression needs it, you can leave it.
 
 ## Not used
 

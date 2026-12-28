@@ -58,6 +58,14 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`requirement-title-missing`](#requirement-title-missing) | エラー |
 | [`expr-language-unknown`](#expr-language-unknown) | エラー |
 | [`expr-syntax`](#expr-syntax) | エラー |
+| [`expr-unknown-name`](#expr-unknown-name) | エラー |
+| [`expr-unknown-function`](#expr-unknown-function) | エラー |
+| [`expr-type`](#expr-type) | エラー |
+| [`expr-not-boolean`](#expr-not-boolean) | エラー |
+| [`expr-enum-value`](#expr-enum-value) | エラー |
+| [`expr-literal-invalid`](#expr-literal-invalid) | エラー |
+| [`expr-constant`](#expr-constant) | 警告 |
+| [`expr-reserved-name`](#expr-reserved-name) | 警告 |
 | [`enum-value-unreachable`](#enum-value-unreachable) | お知らせ |
 | [`action-no-rules`](#action-no-rules) | お知らせ |
 | [`validation-no-expr`](#validation-no-expr) | お知らせ |
@@ -1064,6 +1072,197 @@ actionTypes:
 ```
 
 直し方：示された場所を直します。式でなくメモなら、`description` に移して `expr` を消します。`expr` は必須ではありません。
+
+### `expr-unknown-name`
+
+式の中の名前が、アクションのパラメーターにも、点の前にあるモノのプロパティやリンクにもありません。`as` で付けた名前も使えません。条件は、ルールを実行する前に確かめるものだからです。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: room.roomID == 'R-1'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：名前を直します。近い名前があれば、メッセージに出ます。
+
+### `expr-unknown-function`
+
+その名前の関数がないか、渡している値の数や型が違います。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: count(room.roomId) > 3
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：CEL の関数か、`date`・`dateIn`・`daysBetween`・`abs` を使います。[式](object-ontology-format.md#式)を参照してください。
+
+### `expr-type`
+
+一緒に使えない型の値を、比べるか計算しています。`integer` は `int`、`decimal` は `double` です。`double == int` は、小数と整数を比べているという意味です。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: room == 'R-1'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：同じ型の値にそろえます。`room.roomId == 'R-1'`、`price == 1.0` のように書きます。
+
+### `expr-not-boolean`
+
+式の結果が、真か偽になりません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: room.roomId
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：比較などの条件にします。
+
+### `expr-enum-value`
+
+`enum` にない文字と比べています。結果はいつも同じになります。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: The room is open.
+        expr: room.status == 'open'
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：メッセージに並んでいる値のどれかを書くか、`enum` に値を足します。
+
+### `expr-literal-invalid`
+
+`timestamp()`・`duration()`・`date()` に渡した文字が読めません。長さの単位に「日」はありません。30日は `720h` です。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: now < timestamp('2026-12-29')
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：`timestamp('2026-12-29T10:00:00+09:00')`、`duration('1h30m')`、`date('2026-12-29')` のように書きます。
+
+### `expr-constant`
+
+パラメーターも `now` も使っていない式です。結果はいつも同じになります。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - description: Only this room.
+        expr: 1 == 1
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：条件を書くか、`expr` を消します。
+
+### `expr-reserved-name`
+
+パラメーター、プロパティ、リンクの端の名前が、`package`・`in`・`now` のように、式の中で使えないものです。`exprLanguage: cel` と書いたファイルでだけ出ます。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      package: { type: string }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：名前を変えます。式で使わないなら、そのままでもかまいません。
 
 ## 使われていないもの
 

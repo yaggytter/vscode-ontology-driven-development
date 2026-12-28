@@ -263,9 +263,36 @@ name: Meeting Room Booking
 
 - ファイル全体に効きます。書ける値は `cel` だけです。
 - 書かなければ、ツールは式を読みません。お知らせも出しません。`expr` は必須ではないので、CEL で書けない条件は `description` だけを書きます。
-- 正しくない式はエラーになります。エラーがあると、書き出しと図からの編集が止まります。
+- 読めない式、知らない名前を使った式、型の合わない式はエラーになります。エラーがあると、書き出しと図からの編集が止まります。
 - ツールは式を評価しません。`<=` のつもりで `attendees > room.capacity` と書いても、気付きません。
 - 要約に `Expressions are written in CEL.`、Turtle に `oont:exprLanguage "cel"` が出ます。アクションパネルの式には `CEL` と付きます。
+
+#### 式の中で使えるもの
+
+| 書き方 | 意味 |
+| --- | --- |
+| `attendees` | アクションのパラメーター。`$` は付けません。 |
+| `now` | アクションを実行するときの日時。 |
+| `room.capacity` | プロパティ。 |
+| `booking.organizer.role` | `cardinality: one` のリンクの端。つながっているモノになります。 |
+| `room.bookings.exists(b, b.status == 'reserved')` | `cardinality: many` のリンクの端。一覧になります。CEL の `all`・`exists`・`exists_one`・`filter`・`map`・`size` を使えます。 |
+| `booking.organizer == requestedBy` | 同じモノか。主キーが同じなら同じです。 |
+| `has(booking.checkedInAt)` | 値があるか。ないかもしれない値は、これで確かめてから使います。忘れても、ツールは気付きません。 |
+| `now - booking.startsAt >= duration('15m')` | 時間の長さ。単位は `h`・`m`・`s` で、「日」はありません。 |
+| `startsAt.getHours('Asia/Tokyo') >= 9` | 時間帯を書きます。書かないと UTC の時刻になります。 |
+
+CEL では `integer` は `int`、`decimal` と `double` は `double` です。`price == 1` ではなく `price == 1.0` と書きます。型がインターフェースのパラメーターでは、インターフェースのプロパティだけを使えます。`geopoint` の中は検査しません。一覧の中の値どうしと、`? :` の2つの結果は、同じ型にそろえます。
+
+CEL の関数のほかに、次の4つを使えます。
+
+| 関数 | 意味 |
+| --- | --- |
+| `date('2026-12-01')` | 決まった日付。 |
+| `dateIn(now, 'Asia/Tokyo')` | その時間帯での日付。 |
+| `daysBetween(order.placedOn, dateIn(now, 'Asia/Tokyo')) <= 30` | 1つ目の日付から2つ目の日付までの日数。 |
+| `abs(planned - actual) <= 5` | 絶対値。 |
+
+`date` と `timestamp` は比べられません。日付の変わる瞬間が、時間帯ごとに違うためです。
 
 ### trigger
 

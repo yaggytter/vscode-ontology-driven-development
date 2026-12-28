@@ -346,6 +346,27 @@ actionTypes:
     rmSync(file);
   });
 
+  it("REQ-075 validateOntologies: reports an unknown name in an expression at its place in the file", async () => {
+    const file = join(dir, "expr.oont.yaml");
+    const lines = [
+      "objectOntology: 1",
+      "exprLanguage: cel",
+      "name: Notes",
+      "objectTypes:",
+      "  Note: { primaryKey: id, properties: { id: string, pages: integer } }",
+      "actionTypes:",
+      "  drop:",
+      "    parameters: { note: { type: objectRef, objectType: Note } }",
+      "    rules: [{ op: deleteObject, objectType: Note, object: note }]",
+      "    validations: [{ description: Short notes only., expr: 'note.page < 3' }]",
+    ];
+    writeFileSync(file, `${lines.join("\n")}\n`);
+    const result = await runAsync(["validate", "expr.oont.yaml"]);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('expr.oont.yaml:10:65: error: Note has no property or link "page". Did you mean "pages"? [expr-unknown-name]\n');
+    rmSync(file);
+  });
+
   it("REQ-073 validateOntologies: looks for the source of a requirement next to the ontology, not in the current directory", async () => {
     const text = (source: string) => `${"objectOntology: 1\nname: Notes\nrequirements:\n  REQ-001: { title: Notes, source: "}${source} }\nobjectTypes:\n  Note: { requirements: [REQ-001], primaryKey: id, properties: { id: string } }\n`;
     mkdirSync(join(dir, "sources"));
