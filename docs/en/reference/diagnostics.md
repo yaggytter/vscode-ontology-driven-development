@@ -34,6 +34,7 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`actor-optional`](#actor-optional) | error |
 | [`actor-duplicate`](#actor-duplicate) | error |
 | [`actor-without-person`](#actor-without-person) | warning |
+| [`validation-id-invalid`](#validation-id-invalid) | error |
 | [`rule-alias-invalid`](#rule-alias-invalid) | error |
 | [`generated-property-set`](#generated-property-set) | warning |
 | [`rule-reference-type`](#rule-reference-type) | info |
@@ -528,6 +529,28 @@ actionTypes:
 ```
 
 Fix: Split the action in two, one for people and one for the system, or remove `from`.
+
+### `validation-id-invalid`
+
+The `id` of a validation has no value, has a character that names cannot have, or is used twice in the action.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: cap-1, description: Only an open room., expr: open }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Use letters, digits and `_`, starting with a letter, such as `capacity`. Give each validation of the action its own.
 
 ## Rules
 

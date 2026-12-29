@@ -84,7 +84,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     })),
     rules: action.rules.map(describeRule),
     validations: action.validations.map(
-      (v) => `${v.expr ? `${v.description} (${language}${v.expr})` : v.description}${v.requirements.length ? ` [${v.requirements.join(", ")}]` : ""}`,
+      (v) => `${v.id ? `[${v.id}] ` : ""}${v.expr ? `${v.description} (${language}${v.expr})` : v.description}${v.requirements.length ? ` [${v.requirements.join(", ")}]` : ""}`,
     ),
     sideEffects: action.sideEffects,
     ...(action.trigger ? { trigger: `${action.trigger.kind} · ${action.trigger.description}` } : {}),

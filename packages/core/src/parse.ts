@@ -651,6 +651,33 @@ function readRules(reader: Reader, entry: Entry | undefined, actionName: string)
   return out;
 }
 
+/** The id, or undefined when there is none that can be used. Adds it to `taken`. */
+// Ontology: actionTypes.diagnoseDocument (REQ-076)
+function readValidationId(reader: Reader, entry: Entry | undefined, actionName: string, taken: Set<string>): string | undefined {
+  if (!entry) {
+    return undefined;
+  }
+  if (isEmpty(entry)) {
+    reader.report(entry.keyNode, `A validation of ${actionName} has an id without a value.`, "validation-id-invalid");
+    return undefined;
+  }
+  if (!isScalar(entry.value)) {
+    reader.string(entry, "id");
+    return undefined;
+  }
+  const id = entry.value.value;
+  if (typeof id !== "string" || !isValidApiName(id)) {
+    reader.report(entry.value, `"${String(id)}" is not a valid validation id. Use letters, digits and "_", starting with a letter.`, "validation-id-invalid");
+    return undefined;
+  }
+  if (taken.has(id)) {
+    reader.report(entry.value, `${actionName} already has a validation with the id "${id}".`, "validation-id-invalid");
+    return undefined;
+  }
+  taken.add(id);
+  return id;
+}
+
 function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
   const out: OoActionType[] = [];
   for (const entry of reader.entries(node, "actionTypes")) {
@@ -677,17 +704,20 @@ function readActionTypes(reader: Reader, node: Node | null): OoActionType[] {
     const reversible = isEmpty(fields.get("reversible")) ? undefined : reader.boolean(fields.get("reversible"), "reversible");
     const reversedBy = readReversedBy(reader, fields.get("reversedBy"), entry.key);
     const approval = readApproval(reader, fields.get("approval"), entry.key);
+    const validationIds = new Set<string>();
     const validations = reader.sequence(fields.get("validations"), "validations").flatMap((item): OoValidation[] => {
       if (isScalar(item) && item.value !== null) {
         return [{ description: String(item.value), requirements: [] }];
       }
-      const v = reader.fields(item, "a validation", ["description", "expr", "requirements"]);
+      const v = reader.fields(item, "a validation", ["id", "description", "expr", "requirements"]);
+      const id = readValidationId(reader, v.get("id"), entry.key, validationIds);
       const description = reader.string(v.get("description"), "description");
       if (description === undefined) {
         reader.report(item, "A validation needs a description.", "field-missing");
         return [];
       }
       const validation = {
+        ...(id !== undefined ? { id } : {}),
         description,
         expr: reader.string(v.get("expr"), "expr"),
         requirements: reader.requirementRefs(v.get("requirements"), `a validation of ${entry.key}`),

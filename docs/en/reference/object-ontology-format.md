@@ -268,19 +268,21 @@ A validation is written as a string or as a mapping.
 ```yaml
 validations:
   - Only an active room can be booked.                  # string form
-  - description: Attendees must not exceed the capacity. # mapping form
+  - id: capacity                                         # mapping form
+    description: Attendees must not exceed the capacity.
     requirements: [REQ-003]
     expr: "attendees <= room.capacity"
 ```
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
+| `id` | name | No | A short name, unique in the action type: letters, digits and `_`, starting with a letter. Tests and tools point to the validation as `reserveRoom/capacity`. With it, [`oont coverage`](cli.md#oont-coverage) looks for that name in the tests instead of the requirement IDs, so two validations of one requirement need a test each. It appears in the summary (`[capacity]`), in Turtle (`oont:validationId`) and in the Actions panel, not in the agent tools. If you change it, change the names of the tests too. |
 | `description` | string | Yes | The rule in plain language. This is what agents and reviewers read. |
 | `expr` | string | No | The same rule as an expression. The tools do **not** evaluate it; with [`exprLanguage: cel`](#expressions) they check that it is written correctly. It appears in the Actions panel, on an `expr:` line in the LLM context summary, and as `oont:expr` in Turtle. The agent tool descriptions have only the `description`. |
 | `requirements` | list of IDs | No | Requirements this validation realizes. Counted on its own, not inherited from the action. |
 | `x-*` | any | No | Extension fields. |
 
-The string form cannot carry `requirements` or `x-` fields. Use the mapping form when you need them.
+The string form cannot carry `id`, `requirements` or `x-` fields. Use the mapping form when you need them.
 
 ### Expressions
 

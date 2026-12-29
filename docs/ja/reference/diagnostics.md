@@ -34,6 +34,7 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`actor-optional`](#actor-optional) | エラー |
 | [`actor-duplicate`](#actor-duplicate) | エラー |
 | [`actor-without-person`](#actor-without-person) | 警告 |
+| [`validation-id-invalid`](#validation-id-invalid) | エラー |
 | [`rule-alias-invalid`](#rule-alias-invalid) | エラー |
 | [`generated-property-set`](#generated-property-set) | 警告 |
 | [`rule-reference-type`](#rule-reference-type) | お知らせ |
@@ -528,6 +529,28 @@ actionTypes:
 ```
 
 直し方：人が実行する操作と、システムが実行する操作に分けるか、`from` を消します。
+
+### `validation-id-invalid`
+
+validation の `id` に値がないか、使えない文字があるか、同じアクションの中で重なっています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: cap-1, description: Only an open room., expr: open }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+直し方：`capacity` のように、英字で始まる英数字と `_` にします。同じアクションの中では、別々の `id` にします。
 
 ## ルール
 

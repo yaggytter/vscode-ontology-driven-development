@@ -209,6 +209,8 @@ The JSON report has `files[].problems[]` for the ontologies (`severity`, `kind`,
 
 Checks that each validation (rejection condition) of an action type has a test. A test counts when one line of a test file that names the action type in an `Ontology:` comment contains both the validation's requirement ID and the action type's API name, as whole words. Ontology-driven development names tests that way, for example `REQ-002 borrowItem: rejects an item that is already lent`.
 
+A validation with an [`id`](object-ontology-format.md#validations) is counted by its own name instead: a line has to contain `borrowItem/onLoan`. A test named `REQ-002 borrowItem/onLoan: …` fits both. Adding an `id` therefore gives a warning until the test has the new name.
+
 ```sh
 oont coverage --strict ontology --code src
 ```
@@ -220,7 +222,8 @@ The options (`--code`, `--format`, `--strict`), the way files are found and the 
 | Problem | Severity |
 | --- | --- |
 | No line of the action type's test files names a requirement of the validation together with the action type. One warning per requirement. | warning |
-| A validation has no `requirements`. | warning |
+| A validation has an `id`, and no line of the test files has the action type and the `id` as `borrowItem/onLoan`. | warning |
+| A validation has neither an `id` nor `requirements`. | warning |
 
 Action types that no test file names are skipped: `oont trace` reports those. The last line of the text output and `summary.uncheckedActionTypes` in the JSON always say how many of them have validations, so that a run that found no tests does not look like a clean one. The count is not a warning and does not change the exit code. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
 
@@ -231,7 +234,7 @@ ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("
 0 action types with validations not checked (no test file names them)
 ```
 
-The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace` plus `uncheckedActionTypes`.
+The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `id` or `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace` plus `uncheckedActionTypes`.
 
 ## `oont commits`
 

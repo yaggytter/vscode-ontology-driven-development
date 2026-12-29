@@ -474,6 +474,11 @@
                     "description"
                   ],
                   "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                      "description": "Names the validation inside its action type, as in reserveRoom/capacity (REQ-076). Unique in the action type."
+                    },
                     "description": {
                       "type": "string"
                     },
