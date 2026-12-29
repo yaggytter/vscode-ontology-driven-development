@@ -6,6 +6,7 @@ import { checkExamples } from "./checks/examples";
 import { checkExpressions } from "./checks/expressions";
 import { checkObjects } from "./checks/objects";
 import type { Report as CheckReport } from "./checks/report";
+import { checkRenames } from "./checks/renames";
 import { checkRuleTargets } from "./checks/ruleTargets";
 import { checkSetValues } from "./checks/setValues";
 import { checkUnused, type FileExists } from "./checks/unused";
@@ -151,6 +152,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
     diagnostics.push({ message, code, severity, range: valueRange(document, path) });
   };
   checkActors(ontology, atValue);
+  checkRenames(ontology, atValue);
   checkRuleTargets(ontology, atValue);
   checkSetValues(ontology, atValue);
   diagnostics.push(...checkObjects(ontology, document, objectNodes));

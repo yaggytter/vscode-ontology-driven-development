@@ -24,6 +24,8 @@ export interface ActionParameterView {
   /** The server fills it with the person who acts (REQ-045); absent for an input. */
   isActor?: true;
   description?: string;
+  /** The name before it was renamed (REQ-079). */
+  renamedFrom?: string;
   objectTypeId?: string;
   objectTypeName?: string;
 }
@@ -32,6 +34,8 @@ export interface ActionView {
   id: string;
   apiName: string;
   name: string;
+  /** The API name before it was renamed (REQ-079). */
+  renamedFrom?: string;
   description?: string;
   parameters: ActionParameterView[];
   /** One human-readable line per logic rule, e.g. "modifyObject Order · set: status = served", followed by the rule's description (REQ-008). */
@@ -74,6 +78,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     id: actionTypeIri(ns, action.apiName),
     apiName: action.apiName,
     name: action.displayName ?? action.apiName,
+    ...(action.renamedFrom === undefined ? {} : { renamedFrom: action.renamedFrom }),
     description: action.description,
     parameters: action.parameters.map((p) => ({
       id: p.id,
@@ -81,6 +86,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
       type: `${p.type === "objectRef" ? p.objectType ?? "objectRef" : p.type}${p.isArray ? "[]" : ""}`,
       required: p.required,
       ...(p.from === "actor" ? { isActor: true as const } : {}),
+      ...(p.renamedFrom === undefined ? {} : { renamedFrom: p.renamedFrom }),
       description: p.description,
       objectTypeId: p.objectType && nameOf(p.objectType) ? typeIri(ns, p.objectType) : undefined,
       objectTypeName: p.objectType ? nameOf(p.objectType) : undefined,

@@ -185,6 +185,8 @@ export interface UiStrings {
   /** Badge of a property whose value the system makes. */
   generatedLabel: string;
   generatedHint: string;
+  /** Before the name an element had until it was renamed. */
+  renamedFromLabel: string;
   actionExportToolsLabel: string;
 }
 

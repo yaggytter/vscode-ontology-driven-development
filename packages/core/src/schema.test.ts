@@ -50,6 +50,20 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     expect(validate(file("new-ticket"))).toBe(false);
   });
 
+  it("REQ-079 diagnoseDocument: accepts renamedFrom on everything that can be renamed, and rejects what is not an API name", () => {
+    const file = (renamedFrom: string | null) => ({
+      objectOntology: 1,
+      name: "Tickets",
+      interfaces: { Named: { renamedFrom, properties: {} } },
+      objectTypes: { Ticket: { renamedFrom, primaryKey: "id", properties: { id: { type: "string", renamedFrom } } } },
+      linkTypes: { next: { renamedFrom, from: { objectType: "Ticket", name: "next" }, to: { objectType: "Ticket", name: "previous" } } },
+      actionTypes: { open: { renamedFrom, parameters: { note: { type: "string", renamedFrom } } } },
+    });
+    expect(validate(file("old"))).toBe(true);
+    expect(validate(file(null))).toBe(true);
+    expect(validate(file("old-name"))).toBe(false);
+  });
+
   it("rejects an invalid requirement ID and an unknown non-x field", () => {
     const bad = {
       objectOntology: 1,

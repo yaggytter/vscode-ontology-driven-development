@@ -18,7 +18,7 @@ import {
   type OoValidation,
 } from "./model";
 import { readExampleDefaults, readExamples } from "./readExamples";
-import { isEmpty, missingOr, parseTypeName, withExtensions, type Entry, type Reader } from "./reader";
+import { isEmpty, missingOr, parseTypeName, readRenamedFrom, withExtensions, type Entry, type Reader } from "./reader";
 
 /** Reads `actionTypes:`. */
 
@@ -50,6 +50,7 @@ function readParameters(reader: Reader, node: Node | null, actionName: string): 
       "displayName",
       "description",
       "enum",
+      "renamedFrom",
     ]);
     const rawType = reader.string(fields.get("type"), "type");
     if (rawType === undefined) {
@@ -76,6 +77,7 @@ function readParameters(reader: Reader, node: Node | null, actionName: string): 
       displayName: reader.string(fields.get("displayName"), "displayName"),
       description: reader.string(fields.get("description"), "description"),
       enumValues: fields.has("enum") ? reader.stringList(fields.get("enum"), "enum") : undefined,
+      ...readRenamedFrom(reader, fields, `parameter ${actionName}.${entry.key}`),
       ...withExtensions(reader, fields),
     });
   }
@@ -181,6 +183,7 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       "exampleDefaults",
       "examples",
       "requirements",
+      "renamedFrom",
     ]);
     const requirements = reader.requirementRefs(fields.get("requirements"), `action type ${entry.key}`);
     const trigger = readTrigger(reader, fields.get("trigger"), entry.key);
@@ -231,6 +234,7 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       ...(exampleDefaults ? { exampleDefaults } : {}),
       ...(examples ? { examples } : {}),
       requirements,
+      ...readRenamedFrom(reader, fields, `action type ${entry.key}`),
       ...withExtensions(reader, fields),
     });
   }

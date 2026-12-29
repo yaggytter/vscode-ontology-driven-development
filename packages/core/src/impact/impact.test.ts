@@ -81,7 +81,7 @@ const LENDING_CEL = LENDING.replace("name: Lending\n", "name: Lending\nexprLangu
 
 describe("REQ-057 analyzeImpact: what changed", () => {
   it("REQ-057 analyzeImpact: finds nothing between a version and itself", () => {
-    expect(impactOf(BOOKING, BOOKING)).toEqual({ changed: [], affected: [], requirements: [], tools: [], isToolListReordered: false });
+    expect(impactOf(BOOKING, BOOKING)).toEqual({ changed: [], affected: [], requirements: [], tools: [], isToolListReordered: false, breaking: { data: 0, tools: 0 } });
   });
 
   it("REQ-057 analyzeImpact: names a changed expression by the id of the validation, and leaves the tools as they are", () => {
@@ -234,7 +234,7 @@ describe("REQ-057 analyzeImpact: the action types affected", () => {
   it("REQ-057 analyzeImpact: the primary key reaches those that take the object", () => {
     const impact = impactOf(LENDING, replaced(LENDING, ["shelfId: { type: string }", "shelfId: { type: integer }"]));
     expect(actions(impact).addItem).toBe("direct: takes Shelf");
-    expect(impact.tools).toEqual([{ name: "addItem", change: "modified", parts: ["inputSchema"] }]);
+    expect(impact.tools).toEqual([{ name: "addItem", change: "modified", parts: ["inputSchema"], breaks: true }]);
   });
 
   it("REQ-057 analyzeImpact: a requirement reaches the actions and conditions that name it", () => {
@@ -265,12 +265,12 @@ describe("REQ-057 analyzeImpact: code and tools", () => {
 
   it("REQ-057 analyzeImpact: says that a tool is gone because of callers, and that it came for the same reason", () => {
     const forUsers = replaced(LENDING, ["  lendItem:\n", "  lendItem:\n    callers: [user]\n"]);
-    expect(impactOf(LENDING, forUsers).tools).toEqual([{ name: "lendItem", change: "removed", parts: [], reason: "callers" }]);
-    expect(impactOf(forUsers, LENDING).tools).toEqual([{ name: "lendItem", change: "added", parts: [], reason: "callers" }]);
+    expect(impactOf(LENDING, forUsers).tools).toEqual([{ name: "lendItem", change: "removed", parts: [], reason: "callers", breaks: true }]);
+    expect(impactOf(forUsers, LENDING).tools).toEqual([{ name: "lendItem", change: "added", parts: [], reason: "callers", breaks: false }]);
   });
 
   it("REQ-057 analyzeImpact: compares the description, the inputs and the annotations of a tool", () => {
     const changed = replaced(LENDING, ["  lendItem:\n    parameters:\n", "  lendItem:\n    reversible: false\n    parameters:\n      note: { type: string }\n"]);
-    expect(impactOf(LENDING, changed).tools).toEqual([{ name: "lendItem", change: "modified", parts: ["description", "inputSchema", "annotations"] }]);
+    expect(impactOf(LENDING, changed).tools).toEqual([{ name: "lendItem", change: "modified", parts: ["description", "inputSchema", "annotations"], breaks: false }]);
   });
 });

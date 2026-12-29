@@ -14,7 +14,15 @@ function isShort(value: unknown): boolean {
   return text.length <= MAX_VALUE_LENGTH && !text.includes("\n");
 }
 
-function partText({ text, change, values, items }: Part): string {
+/** Text to add to an element or a part that came when another one with the same content went. */
+function hint(name: string | undefined): string {
+  return name === undefined ? "" : ` (looks renamed; write renamedFrom: ${name})`;
+}
+
+function partText({ text, change, values, items, looksRenamedFrom }: Part): string {
+  if (change === "renamed") {
+    return `${text} renamed from ${values?.old}`;
+  }
   if (items) {
     const list = (values: readonly string[]): string => (values.every(isShort) ? values.join(", ") : String(values.length));
     const added = items.added.length > 0 ? [`added ${list(items.added)}`] : [];
@@ -24,14 +32,21 @@ function partText({ text, change, values, items }: Part): string {
   if (values && isShort(values.old) && isShort(values.new)) {
     return `${text}: ${values.old} → ${values.new}`;
   }
-  return `${text} ${change === "modified" ? "changed" : change}`;
+  return `${text} ${change === "modified" ? "changed" : change}${hint(looksRenamedFrom)}`;
 }
 
-function toolText({ change, parts, reason }: ToolChange): string {
+function changedText({ change, renamedFrom, looksRenamedFrom, parts, breaks, isBehavior }: ChangedElement): string {
+  const differences = [...(renamedFrom === undefined ? [] : [`renamed from ${renamedFrom}`]), ...parts.map(partText)];
+  const marks = [...breaks.map((who) => ` [breaks ${who}]`), ...(isBehavior ? [" [behavior]"] : [])];
+  return `${change === "modified" ? differences.join("; ") : `${change}${hint(looksRenamedFrom)}`}${marks.join("")}`;
+}
+
+function toolText({ change, renamedFrom, parts, reason, breaks }: ToolChange): string {
   if (change === "reordered") {
     return "order only";
   }
-  return `${change === "modified" ? `${parts.join(", ")} changed` : change}${reason ? " (callers)" : ""}`;
+  const differences = [...(change === "renamed" ? [`renamed from ${renamedFrom}`] : []), ...(parts.length > 0 ? [`${parts.join(", ")} changed`] : [])];
+  return `${change === "added" || change === "removed" ? change : differences.join("; ")}${reason ? " (callers)" : ""}${breaks ? " [breaks tools]" : ""}`;
 }
 
 function withoutSection(element: string): string {
@@ -51,16 +66,23 @@ function section(title: string, rows: readonly Row[]): string[] {
   return rows.length === 0 ? [] : [[`${title} (${rows.length})`, ...rows.map(([name, text]) => `  ${name.padEnd(width)}   ${text}`)].join("\n")];
 }
 
-// Ontology: actionTypes.analyzeImpact (REQ-057)
+/** "2 breaking changes (1 data, 1 tools)" */
+export function breakingText({ data, tools }: Impact["breaking"]): string {
+  return `${plural(data + tools, "breaking change")} (${data} data, ${tools} tools)`;
+}
+
+// Ontology: actionTypes.analyzeImpact (REQ-057, REQ-058)
 export function impactText(impact: Impact, problems: readonly string[]): string {
-  const { changed, affected, requirements, tools, isToolListReordered } = impact;
+  const { changed, affected, requirements, tools, isToolListReordered, breaking } = impact;
   const sections = [
-    ...section("Changed", changed.map((c): Row => [c.element, c.change === "modified" ? c.parts.map(partText).join("; ") : c.change])),
+    ...section("Changed", changed.map((c): Row => [c.element, changedText(c)])),
     ...section("Affected action types", affected.map((a): Row => [withoutSection(a.element), `${CERTAINTY_TEXT[a.certainty]} (${a.reasons.join("; ")})`])),
     ...(requirements.length > 0 ? [`Requirements (${requirements.length})\n  ${requirements.join(", ")}`] : []),
     ...(impact.code ? section("Code", codeRows(impact)) : []),
     ...section("Agent tools", tools.map((t): Row => [t.name, toolText(t)])),
+    ...(changed.some((c) => c.element === "ontology" && c.parts.some((p) => p.text === "namespace")) ? ["The namespace changed, so every IRI in the Turtle export changes."] : []),
     ...(isToolListReordered ? ["The agent tools come in another order."] : []),
+    ...(breaking.data + breaking.tools > 0 ? [`${breakingText(breaking)}.`] : []),
   ];
   const body = sections.length > 0 ? sections : ["No changes."];
   const end = `${plural(problems.length, "problem")}${problems.length > 0 ? `: ${problems.join("; ")}` : ""}.`;

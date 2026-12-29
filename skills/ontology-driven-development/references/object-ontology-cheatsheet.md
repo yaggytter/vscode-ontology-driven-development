@@ -111,6 +111,8 @@ objects:                             # examples, not real data
 | Example | `name` (required, one line, unique in the action); `expect` (required): `accepted` or `{ rejectedBy: [validation ids] }`; `input` (an object is its primary key); `actor` (its key, required with `from: actor`); `now` (with offset, required when an `expr` uses `now`); `given: { Type: [objects] }`, put on top of `objects:` by primary key, where `null` takes a value away. `exampleDefaults` takes the last four for all examples of the action. |
 | Requirement entry | A string title, or `{ title (required), description, source }`. IDs match `^[A-Za-z][A-Za-z0-9_.-]*$`, up to 64 characters. |
 
+`renamedFrom: <earlier API name>` may appear on object types, interfaces, link types, action types, properties and parameters. Write it when you rename one, so that `oont impact` follows it. The earlier name must be gone from the same list, or `renamed-from-invalid` is an error. It does not migrate data or agents.
+
 `requirements: [ID, …]` may appear on object types, interfaces, link types, action types and mapping-form validations. It cannot appear on properties, parameters, rules or link ends.
 
 ## Info

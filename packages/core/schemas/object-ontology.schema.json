@@ -56,6 +56,14 @@
                 "null"
               ],
               "description": "true when the system makes the value as the object is created, such as a number it assigns (REQ-070)."
+            },
+            "renamedFrom": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+              "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
             }
           },
           "patternProperties": {
@@ -233,6 +241,14 @@
           },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
+          },
+          "renamedFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+            "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
           }
         },
         "patternProperties": {
@@ -273,6 +289,14 @@
           },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
+          },
+          "renamedFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+            "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
           }
         },
         "patternProperties": {
@@ -317,6 +341,14 @@
           },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
+          },
+          "renamedFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+            "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
           }
         },
         "patternProperties": {
@@ -381,6 +413,14 @@
                 },
                 "enum": {
                   "type": "array"
+                },
+                "renamedFrom": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                  "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
                 }
               },
               "patternProperties": {
@@ -715,6 +755,14 @@
           },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
+          },
+          "renamedFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+            "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
           }
         },
         "patternProperties": {

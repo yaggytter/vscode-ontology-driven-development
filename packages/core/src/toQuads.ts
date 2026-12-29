@@ -60,6 +60,7 @@ function emitProperty(sink: QuadSink, ns: string, owner: string, property: OoPro
   sink.text(iri, RDFS_LABEL, property.displayName ?? property.apiName);
   sink.text(iri, RDFS_COMMENT, property.description);
   sink.text(iri, `${OONT}apiName`, property.apiName);
+  sink.text(iri, `${OONT}renamedFrom`, property.renamedFrom);
   sink.text(iri, `${OONT}dataType`, property.isArray ? `${property.type}[]` : property.type);
   sink.text(iri, `${OONT}unit`, property.unit);
   for (const value of property.enumValues ?? []) {
@@ -80,6 +81,7 @@ function emitObjectType(sink: QuadSink, ns: string, type: OoObjectType): void {
   sink.text(iri, RDFS_LABEL, type.displayName ?? type.apiName);
   sink.text(iri, RDFS_COMMENT, type.description);
   sink.text(iri, `${OONT}apiName`, type.apiName);
+  sink.text(iri, `${OONT}renamedFrom`, type.renamedFrom);
   sink.text(iri, `${OONT}pluralDisplayName`, type.pluralDisplayName);
   if (type.primaryKey) {
     sink.iri(iri, `${OONT}primaryKey`, memberIri(ns, type.apiName, type.primaryKey));
@@ -119,6 +121,7 @@ function emitLinkType(sink: QuadSink, ns: string, link: OoLinkType): void {
   sink.text(iri, RDFS_LABEL, link.displayName ?? link.apiName);
   sink.text(iri, RDFS_COMMENT, link.description);
   sink.text(iri, `${OONT}apiName`, link.apiName);
+  sink.text(iri, `${OONT}renamedFrom`, link.renamedFrom);
   sink.iri(iri, `${OONT}fromType`, typeIri(ns, link.from.objectType));
   sink.iri(iri, `${OONT}toType`, typeIri(ns, link.to.objectType));
   sink.iri(iri, `${OONT}fromSide`, memberIri(ns, link.from.objectType, link.from.name));
@@ -200,6 +203,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
     sink.text(iri, RDFS_LABEL, action.displayName ?? action.apiName);
     sink.text(iri, RDFS_COMMENT, action.description);
     sink.text(iri, `${OONT}apiName`, action.apiName);
+    sink.text(iri, `${OONT}renamedFrom`, action.renamedFrom);
     for (const typeName of actionAffectedTypes(ontology, action)) {
       sink.iri(iri, `${OONT}affects`, typeIri(ns, typeName));
     }
@@ -210,6 +214,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       sink.text(p, RDFS_LABEL, parameter.displayName ?? parameter.id);
       sink.text(p, RDFS_COMMENT, parameter.description);
       sink.text(p, `${OONT}apiName`, parameter.id);
+      sink.text(p, `${OONT}renamedFrom`, parameter.renamedFrom);
       sink.text(p, `${OONT}dataType`, parameter.isArray ? `${parameter.type}[]` : parameter.type);
       sink.typed(p, `${OONT}required`, String(parameter.required), `${XSD}boolean`);
       sink.text(p, `${OONT}from`, parameter.from);
@@ -386,6 +391,7 @@ export function objectOntologyToQuads(ontology: ObjectOntology): Quad[] {
     sink.text(iri, RDFS_LABEL, iface.displayName ?? iface.apiName);
     sink.text(iri, RDFS_COMMENT, iface.description);
     sink.text(iri, `${OONT}apiName`, iface.apiName);
+    sink.text(iri, `${OONT}renamedFrom`, iface.renamedFrom);
     for (const parent of iface.extends) {
       sink.iri(iri, `${OONT}extends`, typeIri(ns, parent));
       sink.iri(iri, RDFS_SUBCLASS_OF, typeIri(ns, parent));

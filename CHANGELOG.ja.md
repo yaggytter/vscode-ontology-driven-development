@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **`oont impact` が、壊れる変更に印を付け、名前の変更をたどります。** `breaks data` はすでにあるデータが合わなくなるかもしれない変更、`breaks tools` は前のツール定義を使うエージェントが失敗するかもしれない変更、`behavior` はアクションの動きが変わる変更です。`--fail-on breaking` を付けると、はじめの2つで終了コード 1 になります。名前を変えたときは、前の名前を [`renamedFrom`](docs/ja/reference/object-ontology-format.md#名前を変える) に書くと、1つの変更として出ます。Inspector、アクションパネル、Turtle に出ます。0.10.2 以前では「知らない項目」の警告が出ます。くわしくは[壊れる変更](docs/ja/reference/cli.md#壊れる変更)をご覧ください。
 - **`oont impact` が、オントロジーの変更が何に響くかを一覧にします。** 影響を受けるアクション型とその理由、要件、名指ししているコードの場所、変わるエージェントのツールを出します。2つのファイルか、Git の範囲（`oont impact origin/main..HEAD --ontology <file> --code src`）を比べます。`exprLanguage: cel` のファイルでは、式を言葉の一致ではなく型でたどります。影響があっても終了コードは変わりません。変えたいときは `--fail-on` に `tools`・`untraced`・`requirements` を書きます。くわしくは [`oont impact`](docs/ja/reference/cli.md#oont-impact) をご覧ください。
 - **`oont commits` が、`Ontology: none` と申告したコミットを確かめます。** `Ontology:` コメントのあるファイルを変えていれば、ファイル、要素、申告の理由をお知らせで出します。終了コードは変わりません。`--fail-on none` か、`oont.config.yaml` の `commits` に `failOn: [none]` と書くと、エラーになります。JSON のレポートの問題には `severity` が付きます。
 - **省略できる入力が渡されたかを、式で聞けるようになりました**（`!has(params.reason) || reason.size() > 0`）。`params` には、渡された入力が入ります。`params` という名前のパラメーターがあるアクションでは、今までどおりそのパラメーターを指し、警告（`expr-reserved-name`）で知らせます。

@@ -7,8 +7,8 @@ import type { Scalar, Tree } from "./tree";
  * without a change here.
  */
 
-/** Notes for people and other tools, which `oont` never reads. */
-const IGNORED = new Set(["extensions"]);
+/** Notes that `oont` never reads, and the name that an element had before (see ./renames). */
+const IGNORED = new Set(["extensions", "renamedFrom"]);
 /** Lists whose items have a name, and the field with the name. */
 const NAMED_LISTS: Readonly<Record<string, string>> = { properties: "apiName", parameters: "id", examples: "name" };
 /** The names in the file, where the model has others. */

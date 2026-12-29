@@ -39,11 +39,12 @@ function undoLines(action: ActionView, strings: UiStrings): string[] {
   return [by.length > 0 ? `${text} (${by.join(", ")})` : text];
 }
 
-function parameterNote(parameter: ActionView["parameters"][number], strings: UiStrings): string {
-  if (parameter.isActor) {
-    return ` (${strings.actionActorLabel})`;
-  }
-  return parameter.required ? ` (${strings.actionRequiredLabel})` : "";
+function parameterNote({ isActor, required, renamedFrom }: ActionView["parameters"][number], strings: UiStrings): string {
+  const notes = [
+    ...(isActor ? [strings.actionActorLabel] : required ? [strings.actionRequiredLabel] : []),
+    ...(renamedFrom === undefined ? [] : [`${strings.renamedFromLabel}: ${renamedFrom}`]),
+  ];
+  return notes.length > 0 ? ` (${notes.join(", ")})` : "";
 }
 
 function approvalLines(action: ActionView, strings: UiStrings): string[] {
@@ -65,7 +66,7 @@ function exampleLines({ examples = [] }: ActionView, strings: UiStrings): string
  * Renders one action's details. Everything shown comes from the document and
  * goes through `h()`/textContent — never markup (see webview/dom.ts).
  */
-// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009, REQ-044, REQ-045, REQ-077)
+// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009, REQ-044, REQ-045, REQ-077, REQ-079)
 export function renderActionDetails(action: ActionView, strings: UiStrings): HTMLDivElement {
   const parameters = action.parameters.map(
     (p) => `${p.name}: ${p.objectTypeName ?? p.type}${parameterNote(p, strings)}${p.description ? ` — ${p.description}` : ""}`,
@@ -78,6 +79,7 @@ export function renderActionDetails(action: ActionView, strings: UiStrings): HTM
     children: [
       ...(action.description ? [h("p", { className: "action-description", text: action.description })] : []),
       ...[
+        section(strings.renamedFromLabel, action.renamedFrom === undefined ? [] : [action.renamedFrom]),
         section(strings.actionParametersLabel, parameters),
         section(strings.actionRulesLabel, action.rules),
         section(strings.actionValidationsLabel, action.validations),
