@@ -109,7 +109,7 @@ function insideOf(base: string, absolute: string): string | undefined {
 }
 
 /** Text files under the --code and --test paths, once each, skipping Object Ontology files and files with NUL bytes. */
-function readCode(codePaths: readonly string[], testPaths: readonly string[], io: CliIo): CodeFile[] {
+export function readCode(codePaths: readonly string[], testPaths: readonly string[], io: CliIo): CodeFile[] {
   const find = (path: string): FoundFile[] => {
     const absolute = resolve(io.cwd, path);
     const files = statOrThrow(absolute, path).isDirectory() ? walk(absolute, () => true) : [absolute];

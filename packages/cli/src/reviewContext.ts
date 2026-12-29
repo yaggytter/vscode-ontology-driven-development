@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildReviewContext } from "@yaggytter/object-ontology-core";
 import { EXIT_OK, parse, UsageError, type CliIo } from "./args";
-import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits } from "./git";
+import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits, splitRange } from "./git";
 
 /** The same history gives the same text: no colors, external diff tools, text conversion or abbreviation length from the user's config. */
 const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", `--abbrev=${ABBREV_LENGTH}`];
@@ -11,15 +11,6 @@ const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", `--abbrev=${
  * `oont review-context`: the material for an ontology-grounded review of a
  * Git range (gate G7). Deterministic Markdown from the local `git`; no LLM.
  */
-
-/** `base..head` with both ends; `...` and single revisions are refused. */
-function splitRange(range: string): { base: string; head: string } {
-  const match = /^([^.].*?)\.\.([^.].*)$/.exec(range);
-  if (!match || range.includes("...")) {
-    throw new UsageError(`review-context needs a range of the form <base>..<head>, not "${range}".`);
-  }
-  return { base: match[1], head: match[2] };
-}
 
 // Ontology: actionTypes.exportReviewContext (REQ-055, REQ-051)
 export function reviewContextCommand(args: readonly string[], io: CliIo): number {
@@ -37,7 +28,7 @@ export function reviewContextCommand(args: readonly string[], io: CliIo): number
     throw new UsageError("review-context needs --ontology <file>.");
   }
   const range = positionals[0];
-  const { base, head } = splitRange(range);
+  const { base, head } = splitRange("review-context", range);
   const git = new Git(io.cwd);
   const prefix = git.run(["rev-parse", "--show-prefix"]).trim();
   for (const revision of [base, head]) {

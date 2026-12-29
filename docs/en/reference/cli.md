@@ -25,6 +25,8 @@ oont trace    <path>... --code <path>... [--test <path>...] [--format text|json]
 oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont check    [--config <file>] [--commits <range>] [--format text|json]
+oont impact   <old-file> <new-file> [--code <path>...] [--fail-on tools|untraced|requirements]... [--format text|json]
+oont impact   <base>..<head> --ontology <file> [--code <path>...] [--fail-on ...]... [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
@@ -41,6 +43,7 @@ oont --version
 | `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
 | `check` | Runs the checks above as `oont.config.yaml` says. |
+| `impact` | Lists the action types, requirements, code and agent tools that a change of the ontology reaches. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
 | `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
@@ -381,6 +384,71 @@ commits   not run (no --commits <range>)
 
 The exit code is 2 when a check could not run, such as when a file in `results` is missing, else 1 when a check found problems (with `strict`, warnings count; an outdated export always does), else 0. `--format json` writes the report of each command under `checks`, and a `summary` with the names of the checks in `passed`, `failed`, `couldNotRun` and `notRun`.
 
+## `oont impact`
+
+Lists what a change of the ontology reaches, so that you know where to look: the action types, their requirements, the code and the agent tools. It does not judge the change, and it does not say whether a condition became stricter.
+
+```sh
+oont impact old.oont.yaml new.oont.yaml
+oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `<old-file> <new-file>` | | The two versions, as files. |
+| `<base>..<head>` | | The two versions, in Git. It compares `<head>` with the commit where it left `<base>`, so that what others did in `<base>` since then does not show up. When the file did not exist there, everything is added. |
+| `--ontology <file>` | (required with a range) | The ontology file in the repository. |
+| `--code <path>` | | Where to look for `Ontology:` comments, as for [`oont trace`](#which-comments-count). It reads the files as they are now. Repeat it for several. |
+| `--fail-on <kind>` | | Exit with code 1 when `tools` (a tool definition changed, even if only its order), `untraced` (no comment names an affected action type; needs `--code`) or `requirements` (an entry of the registry changed or is gone) applies. Repeat it for several. |
+| `--format text\|json` | `text` | Output format. |
+
+Impact alone never fails: without `--fail-on`, the exit code is 0. When one of the versions has errors, the exit code is 2; run `oont validate` on it first.
+
+```text
+$ oont impact old.oont.yaml new.oont.yaml --code src
+Changed (2)
+  objectTypes.Room            properties.status.enum: added closed
+  actionTypes.cancelBooking   validations.notStarted.description changed
+
+Affected action types (3)
+  reserveRoom     expression (expression uses Room.status)
+  cancelBooking   direct (changed itself)
+  suspendRoom     direct (sets Room.status)
+
+Requirements (6)
+  REQ-001, REQ-002, REQ-003, REQ-004, REQ-007, REQ-008
+
+Code (3)
+  actionTypes.cancelBooking   src/booking/cancel.ts:8; tests: src/booking/cancel.test.ts:3
+  actionTypes.reserveRoom     src/booking/reserve.ts:12; tests: src/booking/reserve.test.ts:3
+  actionTypes.suspendRoom     (no comment names it)
+
+Agent tools (1)
+  cancelBooking   description changed
+
+0 problems.
+```
+
+- **Changed** has every difference except `x-` fields, comments and layout. Another order is not a change, except for rules and for the values in a list property, whose order can matter. A validation is named by its `id`, or else by its number.
+- **Affected action types** say how certain the link is:
+
+  | Certainty | Meaning |
+  | --- | --- |
+  | direct | The action changed itself, takes, creates, changes or deletes the object, sets the property, makes or removes the link, or names the requirement. |
+  | indirect | The same, through an interface. |
+  | expression | An expression of a validation uses the property or the link. Needs [`exprLanguage: cel`](object-ontology-format.md#expressions). |
+  | text match | The file has no `exprLanguage`, and an expression has the same word, such as `.status`. It can belong to another object type. |
+
+- **Agent tools** compares each tool that `oont export tools` writes, but not the name of the ontology at the top of that file. `order only` means that a tool says the same in another order: an exported file is still out of date. `removed (callers)` means that the action is there, but agents may no longer call it.
+
+The JSON report has the same content: `old`, `new`, `changed`, `affected` (with `via`, what it was reached by), `requirements`, `code` and `untraced` (only with `--code`), `tools`, `toolListReordered` and `problems` (what `--fail-on` found). `old` is `null` when the file is new.
+
+In CI, check out with `fetch-depth: 0`:
+
+```sh
+oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src >> "$GITHUB_STEP_SUMMARY"
+```
+
 ## `oont review-context`
 
 Writes the material for reviewing a change against the ontology (the AI review of ontology-driven development). It is deterministic Markdown from the local `git`; `oont` does not call an LLM. An agent, or a person, reviews the change against it.
@@ -490,8 +558,8 @@ These tests find where your code differs from the examples. They say nothing abo
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `review-context`) a range that is not `<base>..<head>`, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
+| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `export`: the file has errors, so nothing was written. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `impact` and `review-context`) a range that is not `<base>..<head>`, (for `impact`) a version with errors or no common commit, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 

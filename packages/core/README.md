@@ -19,7 +19,7 @@ if (ontology) {
 }
 ```
 
-It also has the checks behind `oont trace`, `oont coverage`, `oont commits` and `oont review-context` (`checkTrace`, `checkCoverage`, `checkCommit`, `buildReviewContext`), and the JSON Schema at `@yaggytter/object-ontology-core/schemas/object-ontology.schema.json`.
+It also has the checks behind `oont trace`, `oont coverage`, `oont commits`, `oont impact` and `oont review-context` (`checkTrace`, `checkCoverage`, `checkCommit`, `analyzeImpact`, `buildReviewContext`), and the JSON Schema at `@yaggytter/object-ontology-core/schemas/object-ontology.schema.json`.
 
 The API follows the extension's version and may change before 1.0.
 

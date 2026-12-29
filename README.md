@@ -77,6 +77,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont trace <path>... --code <path>... [--strict]` | Checks that every action type is named by `// Ontology:` comments in its code and its tests, and that every element a comment names exists. Same exit codes. |
 | `oont coverage <path>... --code <path>... [--strict]` | Checks that each validation's requirement is named, together with its action, in a line of the action's test files. |
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | Checks that each code commit's `Ontology:` trailer names elements that were in the ontology before the commit, with `Requirements:` IDs from its registry. |
+| `oont impact <base>..<head> --ontology <file> [--code <path>...]` | Lists what a change of the ontology reaches: action types, requirements, code and agent tools. Also compares two files. |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, and the diffs. It calls no LLM. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
 

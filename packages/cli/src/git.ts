@@ -67,6 +67,15 @@ export function fromRepoRoot(prefix: string, path: string): string {
   return joined.replace(/\/+$/, "");
 }
 
+/** `base..head` with both ends; `...` and single revisions are refused. */
+export function splitRange(command: string, range: string): { base: string; head: string } {
+  const match = /^([^.].*?)\.\.([^.].*)$/.exec(range);
+  if (!match || range.includes("...")) {
+    throw new UsageError(`${command} needs a range of the form <base>..<head>, not "${range}".`);
+  }
+  return { base: match[1], head: match[2] };
+}
+
 /** Non-merge commits in the range, oldest first, without those before --since. */
 export function listCommits(git: Git, range: string, since: string | undefined): string[] {
   const exclude: string[] = [];

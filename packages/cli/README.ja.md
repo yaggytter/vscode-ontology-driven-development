@@ -25,6 +25,7 @@ oont --help
 | `oont trace <path>... --code <path>... [--strict]` | すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされ、コメントで名指しした要素が実在する。 |
 | `oont coverage <path>... --code <path>... [--strict]` | 各 validation の要件が、アクション名と一緒にそのアクションのテストに書かれている。 |
 | `oont commits <range> --ontology <file> --code <path>...` | コードを変えたコミットの `Ontology:`・`Requirements:` トレーラーが、すでにオントロジーにあるものを指している。 |
+| `oont impact <base>..<head> --ontology <file>` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツール。 |
 | `oont review-context <base>..<head> --ontology <file>` | 変更をオントロジーに照らしてレビューするための Markdown。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle。 |
 

@@ -19,7 +19,7 @@ if (ontology) {
 }
 ```
 
-`oont trace`・`oont coverage`・`oont commits`・`oont review-context` の検査の本体（`checkTrace`、`checkCoverage`、`checkCommit`、`buildReviewContext`）と、JSON Schema（`@yaggytter/object-ontology-core/schemas/object-ontology.schema.json`）もあります。
+`oont trace`・`oont coverage`・`oont commits`・`oont impact`・`oont review-context` の検査の本体（`checkTrace`、`checkCoverage`、`checkCommit`、`analyzeImpact`、`buildReviewContext`）と、JSON Schema（`@yaggytter/object-ontology-core/schemas/object-ontology.schema.json`）もあります。
 
 API は拡張機能と同じ版で、1.0 までは変わることがあります。
 
