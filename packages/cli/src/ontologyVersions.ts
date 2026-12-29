@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { checkObjectOntology, detectObjectOntology, type ObjectOntology } from "@yaggytter/object-ontology-core";
+import { checkObjectOntology, detectObjectOntology, type ObjectOntology, type ParsedObjectOntology } from "@yaggytter/object-ontology-core";
 import { UsageError, type CliIo } from "./args";
 import { displayPath, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
 import { ABBREV_LENGTH, fromRepoRoot, Git, mergeBase, splitRange } from "./git";
@@ -10,6 +10,7 @@ export interface Version {
   /** What the reports call it: a path, or `path@revision`. */
   label: string;
   ontology: ObjectOntology;
+  parsed: ParsedObjectOntology;
 }
 
 export interface Versions {
@@ -19,12 +20,13 @@ export interface Versions {
 }
 
 function readVersion(text: string, label: string): Version {
-  const { ontology, document, diagnostics } = checkObjectOntology(text);
+  const parsed = checkObjectOntology(text);
+  const { ontology, document, diagnostics } = parsed;
   const errors = diagnostics.filter((d) => d.severity === "error");
   if (!ontology || document.errors.length > 0 || errors.length > 0) {
     throw new UsageError(`${label} has errors, so it cannot be compared${errors.length > 0 ? `. The first is: ${errors[0].message}` : ""} Run oont validate on this version for details.`);
   }
-  return { label, ontology };
+  return { label, ontology, parsed };
 }
 
 /** The version of a file on the disk. */
@@ -53,11 +55,8 @@ function readAt(git: Git, commit: string, path: string, label: string): Version 
 }
 
 /** The file where the branch left `<base>`, and at `<head>`. */
-export function readRange(range: string, ontology: string | undefined, io: CliIo): Versions {
-  if (ontology === undefined) {
-    throw new UsageError("impact needs two files, or a range <base>..<head> with --ontology <file>.");
-  }
-  const { base, head } = splitRange("impact", range);
+export function readRange(command: string, range: string, ontology: string, io: CliIo): Versions {
+  const { base, head } = splitRange(command, range);
   const git = new Git(io.cwd);
   const path = fromRepoRoot(git.run(["rev-parse", "--show-prefix"]).trim(), ontology);
   const start = mergeBase(git, base, head);

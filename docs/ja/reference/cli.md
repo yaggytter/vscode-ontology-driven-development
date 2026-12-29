@@ -33,7 +33,7 @@ oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
 oont export states  <file> [--type <ObjectType.property>] [-o <out>]
 oont export cases   <file> [--actions <name>,...] [-o <out>]
-oont slice    <file> <name>... [--requirement <id>]... [--objects] [--format yaml|summary] [-o <out>]
+oont slice    <file> <name>... [--requirement <id>]... [--changed <base>..<head>] [--objects] [--format yaml|summary] [-o <out>]
 oont [<command>] --help
 oont --version
 ```
@@ -636,6 +636,7 @@ oont export cases room-booking.oont.yaml -o test/cases.json
 oont slice booking.oont.yaml reserveRoom                    # この操作に関係するもの
 oont slice booking.oont.yaml --requirement REQ-003          # この要件に関係するもの
 oont slice booking.oont.yaml Room Booking --objects         # 型を2つ。例のデータも
+oont slice booking.oont.yaml --changed main..HEAD           # ブランチで変えたもの
 oont slice booking.oont.yaml reserveRoom --format summary   # LLM のコンテキスト用の Markdown
 ```
 
@@ -658,6 +659,7 @@ oont slice booking.oont.yaml reserveRoom --format summary   # LLM のコンテ�
 | インターフェース | そのインターフェースと、実装する型。 |
 | リンク型 | そのリンク、両端の型、それを作る・消すアクション。 |
 | `--requirement <id>` | その要件を参照する要素（validation での参照も含む）のそれぞれに関係するもの。 |
+| `--changed <base>..<head>` | Git の範囲で変わった要素のそれぞれに関係するもの。`<head>` の時点のファイルから切り抜き、比べ方は [`oont impact`](#oont-impact) と同じです。消えた要素と、ほかの場所の変更（要件の見出し、例のデータ）は、先頭のコメントに名前だけ出ます。変わった要素がなければ、何も書かずに終了コード 0 で終わります。 |
 
 - **ほかの型は、一部だけが入ります。** 相手がだれかを示すためのもので、表示名、主キー、切り抜きの中のリンクや条件に要るプロパティだけを持ちます。どの型が一部だけかは、先頭のコメントに出ます。
 - 切り抜きの中で使っている要件とインターフェースも入ります。要素の説明、コメント、`x-` の項目は残ります。ファイル全体の説明と、いちばん外側の `x-` の項目は入りません。例のデータから落としたリンクの値は、先頭のコメントに端の名前が出ます。
@@ -674,7 +676,7 @@ oont slice booking.oont.yaml reserveRoom --format summary   # LLM のコンテ�
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
 | 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact` と `review-context` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`slice` では、ファイルにエラーがある、知らない名前を書いた、`-o` が元のファイルを指している。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context`・`slice --changed` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact`・`review-context`・`slice --changed` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`slice` では、ファイルにエラーがある、知らない名前を書いた、`-o` が元のファイルを指している。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 

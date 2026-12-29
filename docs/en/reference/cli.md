@@ -33,7 +33,7 @@ oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
 oont export states  <file> [--type <ObjectType.property>] [-o <out>]
 oont export cases   <file> [--actions <name>,...] [-o <out>]
-oont slice    <file> <name>... [--requirement <id>]... [--objects] [--format yaml|summary] [-o <out>]
+oont slice    <file> <name>... [--requirement <id>]... [--changed <base>..<head>] [--objects] [--format yaml|summary] [-o <out>]
 oont [<command>] --help
 oont --version
 ```
@@ -634,6 +634,7 @@ These tests find where your code differs from the examples. They say nothing abo
 oont slice booking.oont.yaml reserveRoom                    # what belongs to this action
 oont slice booking.oont.yaml --requirement REQ-003          # what belongs to this requirement
 oont slice booking.oont.yaml Room Booking --objects         # two types, with example objects
+oont slice booking.oont.yaml --changed main..HEAD           # what a branch changed
 oont slice booking.oont.yaml reserveRoom --format summary   # Markdown for an LLM's context
 ```
 
@@ -656,6 +657,7 @@ Name an object type, interface, link type or action type. When two elements have
 | An interface | The interface and the types that implement it. |
 | A link type | The link, the types at both ends, and the actions that create or delete it. |
 | `--requirement <id>` | What belongs to each element that names the requirement, also in a validation. |
+| `--changed <base>..<head>` | What belongs to each element that the Git range changed, read from the file at `<head>`. It compares as [`oont impact`](#oont-impact) does. What is gone, and changes elsewhere (requirement titles, example objects), are only named in the comment at the top. When no element changed, nothing is written and the exit code is 0. |
 
 - **Other types are there in part.** They show who the other side is: the display name, the primary key, and the properties that a link or a condition in the slice needs. The comment at the top names them.
 - Requirements and interfaces that the slice names are included. Descriptions, comments and `x-` fields of the elements stay. The description of the file and its own `x-` fields are left out. The comment at the top names link values that are not in the example objects.
@@ -672,7 +674,7 @@ The exit code is 2, and nothing is written, when a name is unknown, no element n
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
 | 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `impact` and `review-context`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, (for `slice`) a file with errors, an unknown name, or `-o` with the file itself, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact`, `review-context` and `slice --changed`) no Git repository, a range or commit that Git cannot resolve, (for `impact`, `review-context` and `slice --changed`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, (for `slice`) a file with errors, an unknown name, or `-o` with the file itself, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 
