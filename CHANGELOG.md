@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **`oont commits` looks at commits that claim `Ontology: none`.** When such a commit changes a file with an `Ontology:` comment, an info line names the file, the elements and the reason given. It does not change the exit code; `--fail-on none`, or `failOn: [none]` under `commits` in `oont.config.yaml`, makes it an error. The JSON report now has `severity` for each problem.
 - **Expressions can ask whether an optional input was passed**: `!has(params.reason) || reason.size() > 0`. `params` has the inputs of the call. In an action with a parameter named `params`, the name keeps its meaning, and a warning (`expr-reserved-name`) says so.
 - **All Object Ontology samples write their expressions in CEL**, now also Delivery Operations and Support Desk. The MCP server of [tutorial 8](docs/en/ai/tutorial-8-claude-code-object-ontology.md) evaluates them, so a changed condition takes effect without new code. A condition without an expression needs a function, and one with neither is refused. The 30 days for a refund are now calendar days in Japan, no longer 24-hour periods.
 - **The Meeting Room Booking sample has examples** of what each action accepts and refuses, and names for its conditions. The tutorial [From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md) shows how to write them, and the ODD skill asks for them.

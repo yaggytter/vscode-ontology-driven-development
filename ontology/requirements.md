@@ -228,7 +228,11 @@ Git のコミット範囲（例：`origin/main..HEAD`）の各コミットにつ
 - コードを変えないコミットでも、トレーラーがあれば検査する。このときは、そのコミット自身の時点のオントロジーで確かめる。
 - `Ontology:` に要素を書いたコミットには `Requirements:` が必要。書いた ID は、同じ時点のオントロジーの要件台帳にあること。
 - `--since <commit>` を付けると、そのコミットより前のコミットは検査しない（トレーラーを付け始める前の履歴のため）。
-- 問題はすべてエラー。出力は text と json を選べる。終了コードは REQ-051 に従い、Git が使えない、リポジトリでない、範囲やコミットが解決できないときは 2。
+- `Ontology: none` のコミットが、`Ontology:` コメントのある実装のファイルを変えていたら、お知らせで出す。ファイル、コメントが名指しする要素、トレーラーに書かれた理由を並べる。終了コードは変えない（正しい申告でも出るため）。
+- コメントは、そのコミットの1つ前と、そのコミットの両方で読む（コメントごと消したコミットも見つけるため）。`--code` のパスの外、テストのファイル（REQ-052 の判定。リポジトリの先頭からのパスで見る）、`*.oont.*` は見ない。
+- `--fail-on none` を付けると、このお知らせをエラーにする。
+- **何も出なくても、申告が正しいとは言えない。** コメントのないファイルで動きを変えても出ない。
+- ほかの問題はすべてエラー。出力は text と json を選べる。終了コードは REQ-051 に従い、Git が使えない、リポジトリでない、範囲やコミットが解決できないときは 2。
 - 検査の本体は `packages/core` に置き、CLI はローカルの `git` を呼ぶだけでネットワークには接続しない。
 出典：`docs/ja/reference/cli.md`（`oont commits`）。Q-003 から生まれた、ODD ガイドのゲート G3
 
@@ -259,7 +263,7 @@ Git のコミット範囲 `<base>..<head>` について、オントロジーに�
 
 ### REQ-056 `oont check` で検査をまとめて回す
 設定ファイル `oont.config.yaml` に書いたとおりに、`validate`（REQ-050・078）、`trace`（REQ-052）、`coverage`（REQ-054）、書き出しの差分、`commits`（REQ-053）を順に回す。
-- 設定の項目は、`oontConfig`（必須、`1` だけ）、`ontology`（必須）、`code`、`tests`、`results`、`strict`（省略すると `false`）、`exports`（`kind`・`ontology`・`file`・`actions`）、`commits`（`ontology`・`since`・`code`）。
+- 設定の項目は、`oontConfig`（必須、`1` だけ）、`ontology`（必須）、`code`、`tests`、`results`、`strict`（省略すると `false`）、`exports`（`kind`・`ontology`・`file`・`actions`）、`commits`（`ontology`・`since`・`code`・`failOn`）。
 - `commits` の `code` は、変えたらトレーラーが要るパス。省略すると、上の `code` を使う。`Ontology:` コメントを探す場所（`src`）より広く、`package.json` や JSON Schema の変更にもトレーラーを求めたいときに書く。
 - 設定は YAML だけ。カレントディレクトリの `oont.config.yaml` か、`--config` のファイルを読み、親のディレクトリは探さない。中のパスは、設定ファイルの場所から数える。
 - 知らない項目、型の違う値、必須の項目の不足は、何も回さずに終了コード 2。打ち間違いで検査が黙って消えるのを防ぐ。`code` のない `tests` と、どちらの `code` もない `commits` も、使われないのでエラーにする。

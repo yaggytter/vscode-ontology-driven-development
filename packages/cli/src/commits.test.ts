@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main, type CliIo } from "./cli";
@@ -115,7 +115,7 @@ describe("oont commits", () => {
         {
           sha: sha.bare,
           subject: "fix: borrow",
-          message: "Changes code but has no Ontology: trailer. Use Ontology: none for a change without behavior change.",
+          severity: "error", message: "Changes code but has no Ontology: trailer. Use Ontology: none for a change without behavior change.",
         },
       ],
       summary: { commits: 1, errors: 1 },
@@ -134,5 +134,77 @@ describe("oont commits", () => {
     ] as const) {
       expect((await run([...args], cwd)).code, `${args.join(" ")} in ${cwd}`).toBe(2);
     }
+  });
+
+  describe("Ontology: none", () => {
+    beforeAll(() => {
+      git("checkout", "-q", "-b", "none");
+      commit("silent", { "src/borrow.ts": "// Ontology: actionTypes.borrowItem (REQ-001)\nexport {};\n", "test/borrow.ts": "// Ontology: actionTypes.borrowItem\n" }, "refactor: name the element\n\nOntology: none (a comment)");
+      commit("onlyTest", { "test/borrow.ts": "// Ontology: actionTypes.borrowItem\nexport {};\n" }, "test: borrow\n\nOntology: none");
+      git("checkout", "-q", "main");
+    });
+
+    const only = (name: string, ...more: string[]) => run(["commits", `${sha[name]}^..${sha[name]}`, "--ontology", "ontology/app.oont.yaml", "--code", "src", "--code", "test", ...more]);
+    const message = () => `${sha.silent} refactor: name the element: info: Says Ontology: none, but changes code that implements the ontology: src/borrow.ts (actionTypes.borrowItem). Reason given: a comment.`;
+
+    it("REQ-053 checkCommits: tells when the commit changes a file with an Ontology: comment", async () => {
+      expect(await only("silent")).toMatchObject({ code: 0, out: `${message()}\n1 commit checked: 0 errors, 1 info\n` });
+      const json = JSON.parse((await only("silent", "--format", "json")).out);
+      expect(json.problems).toEqual([expect.objectContaining({ sha: sha.silent, severity: "info" })]);
+      expect(json.summary).toEqual({ commits: 1, errors: 0, info: 1 });
+    });
+
+    it("REQ-053 checkCommits: sees a comment that the commit removes, from a directory below the root too", async () => {
+      git("checkout", "-q", "-b", "gone", sha.silent);
+      commit("gone", { "src/borrow.ts": "export {};\n" }, "refactor: shorter\n\nOntology: none");
+      git("checkout", "-q", "main");
+      const result = await run(["commits", `${sha.gone}^..${sha.gone}`, "--ontology", "../ontology/app.oont.yaml", "--code", "."], join(repo, "src"));
+      expect(result.out).toContain("src/borrow.ts (actionTypes.borrowItem). No reason given.");
+    });
+
+    it("REQ-053 checkCommits: says nothing about tests and about files without a comment", async () => {
+      expect((await only("onlyTest")).out).toBe("1 commit checked: 0 errors\n");
+      expect((await only("refactor")).out).toBe("1 commit checked: 0 errors\n");
+    });
+
+    it.each([["color.grep", "always"], ["grep.lineNumber", "true"], ["grep.column", "true"]])("REQ-053 checkCommits: does not depend on %s in the configuration of Git", async (name, value) => {
+      git("config", name, value);
+      const result = await only("silent");
+      git("config", "--unset", name);
+      expect(result.out).toBe(`${message()}\n1 commit checked: 0 errors, 1 info\n`);
+    });
+
+    it("REQ-053 checkCommits: reads files that .gitattributes calls binary, as oont trace does", async () => {
+      mkdirSync(join(repo, ".git/info"), { recursive: true });
+      writeFileSync(join(repo, ".git/info/attributes"), "*.ts binary\n");
+      const result = await only("silent");
+      rmSync(join(repo, ".git/info/attributes"));
+      expect(result.out).toContain(message());
+    });
+
+    it("REQ-051, REQ-053 checkCommits: exits 2 when Git cannot read the files", async () => {
+      const blob = git("rev-parse", `${sha.silent}:src/borrow.ts`);
+      const path = join(repo, ".git/objects", blob.slice(0, 2), blob.slice(2));
+      const content = readFileSync(path);
+      rmSync(path, { force: true });
+      const result = await only("silent");
+      writeFileSync(path, content);
+      expect(result).toMatchObject({ code: 2, out: "" });
+      expect(result.err).toContain("git grep failed");
+    });
+
+    it("REQ-053 checkCommits: reads the first commit of a repository", async () => {
+      expect((await run(["commits", sha.ontology, "--ontology", "ontology/app.oont.yaml", "--code", "."])).code).toBe(1);
+      git("checkout", "-q", "--orphan", "other");
+      commit("root", { "src/borrow.ts": "// Ontology: actionTypes.borrowItem\n" }, "refactor: start\n\nOntology: none (moved)");
+      git("checkout", "-q", "main");
+      expect((await run(["commits", sha.root, "--ontology", "ontology/app.oont.yaml", "--code", "src"])).out).toContain("src/borrow.ts (actionTypes.borrowItem). Reason given: moved.");
+    });
+
+    it("REQ-053, REQ-051 checkCommits: --fail-on none makes it an error", async () => {
+      const result = await only("silent", "--fail-on", "none");
+      expect(result).toMatchObject({ code: 1, out: `${message().replace(": info:", ": error:")}\n1 commit checked: 1 error\n` });
+      expect((await only("silent", "--fail-on", "nome")).code).toBe(2);
+    });
   });
 });

@@ -178,6 +178,14 @@ describe("oont check", () => {
     expect((await run(["check", "--commits", "HEAD~1..HEAD"])).out).toContain("commits   1 commit checked: 0 errors");
     expect((await run(["check", "--commits", "nowhere..HEAD"])).code).toBe(2);
     write("oont.config.yaml", CONFIG);
+    write("src/named.ts", "// Ontology: actionTypes.borrow\n");
+    git("add", "-A");
+    git("-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "-q", "-m", "refactor: x\n\nOntology: none");
+    write("oont.config.yaml", `${CONFIG}code: [src]\ncommits: { ontology: ontology/app.oont.yaml }\n`);
+    expect((await run(["check", "--commits", "HEAD~1..HEAD"])).out).toContain("commits   1 commit checked: 0 errors, 1 info");
+    write("oont.config.yaml", `${CONFIG}code: [src]\ncommits: { ontology: ontology/app.oont.yaml, failOn: [none] }\n`);
+    expect((await run(["check", "--commits", "HEAD~1..HEAD"])).out).toContain("commits   1 commit checked: 1 error");
+    write("oont.config.yaml", CONFIG);
     const without = await run(["check", "--commits", "HEAD~1..HEAD"]);
     expect(without.code).toBe(2);
     expect(without.out).toContain("commits   could not run: --commits needs commits in the configuration");

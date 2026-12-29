@@ -5,6 +5,13 @@ import { suggestion } from "./checks/suggestion";
 
 export const CONFIG_FILE_NAME = "oont.config.yaml";
 export const EXPORT_KINDS_IN_CONFIG = ["tools", "summary", "turtle", "cases"] as const;
+/** What `oont commits --fail-on` takes. */
+export const COMMIT_FAILURES = ["none"] as const;
+export type CommitFailure = (typeof COMMIT_FAILURES)[number];
+
+export function isCommitFailure(value: string): value is CommitFailure {
+  return COMMIT_FAILURES.some((known) => known === value);
+}
 type ConfigExportKind = (typeof EXPORT_KINDS_IN_CONFIG)[number];
 
 export interface ConfigExport {
@@ -21,12 +28,14 @@ export interface ProjectConfig {
   results: string[];
   strict: boolean;
   exports: ConfigExport[];
-  commits?: { ontology: string; since?: string; /** Paths whose changes need a trailer. */ code: string[] };
+  commits?: { ontology: string; since?: string; /** Paths whose changes need a trailer. */ code: string[]; /** What fails although it is only info. */ failOn?: CommitFailure[] };
 }
 
 export type ParsedConfig = { ok: true; config: ProjectConfig } | { ok: false; problems: string[] };
 
 const KINDS_WITH_ACTIONS: readonly string[] = ["tools", "cases"];
+
+const EXAMPLES: Readonly<Record<string, string>> = { actions: "reserveRoom", failOn: "none" };
 
 type Fields = ReadonlyMap<string, unknown>;
 
@@ -72,7 +81,7 @@ class ConfigReader {
       return [];
     }
     if (!Array.isArray(value) || value.length === 0 || !value.every((item) => typeof item === "string" && item.trim() !== "")) {
-      this.problems.push(`${where}${name} must be a list of texts, such as [${name === "actions" ? "reserveRoom" : "src"}].`);
+      this.problems.push(`${where}${name} must be a list of texts, such as [${EXAMPLES[name] ?? "src"}].`);
       return [];
     }
     return value as string[];
@@ -127,9 +136,11 @@ export function parseProjectConfig(text: string): ParsedConfig {
   if (typeof strict !== "boolean" || (fields.has("strict") && fields.get("strict") === null)) {
     reader.problems.push("strict must be true or false.");
   }
-  const commits = fields.has("commits") ? reader.fields(fields.get("commits"), "commits", ["ontology", "since", "code"]) : undefined;
+  const commits = fields.has("commits") ? reader.fields(fields.get("commits"), "commits", ["ontology", "since", "code", "failOn"]) : undefined;
   const since = commits && reader.text(commits, "since", "commits.");
   const code = reader.texts(fields, "code");
+  const failOn = commits ? reader.texts(commits, "failOn", "commits.") : [];
+  failOn.filter((value) => !isCommitFailure(value)).forEach((value) => reader.problems.push(`commits.failOn has an unknown value "${value}". Use ${COMMIT_FAILURES.join(" or ")}.`));
   const config: ProjectConfig = {
     ontology: reader.texts(fields, "ontology"),
     code,
@@ -138,7 +149,7 @@ export function parseProjectConfig(text: string): ParsedConfig {
     strict: strict === true,
     exports: fields.has("exports") ? readExports(reader, fields.get("exports")) : [],
     ...(commits
-      ? { commits: { ontology: reader.requiredText(commits, "ontology", "commits."), ...(since === undefined ? {} : { since }), code: commits.has("code") ? reader.texts(commits, "code", "commits.") : code } }
+      ? { commits: { ontology: reader.requiredText(commits, "ontology", "commits."), ...(since === undefined ? {} : { since }), code: commits.has("code") ? reader.texts(commits, "code", "commits.") : code, ...(failOn.length > 0 ? { failOn: failOn.filter(isCommitFailure) } : {}) } }
       : {}),
   };
   if (fields.has("tests") && !fields.has("code")) {

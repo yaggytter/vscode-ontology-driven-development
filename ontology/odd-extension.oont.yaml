@@ -167,7 +167,7 @@ objectTypes:
       filesChecked: { type: integer }
       errorCount: { type: integer }
       warningCount: { type: integer }
-      infoCount: { type: integer, description: validate と trace が持つ。お知らせの件数。1件以上のときだけ出し、終了コードには影響しない。 }
+      infoCount: { type: integer, description: validate、trace、commits が持つ。お知らせの件数。1件以上のときだけ出し、終了コードには影響しない。 }
       uncheckedActionTypeCount: { type: integer, description: coverage だけが持つ。バリデーションがあるのに、テストのファイルが見つからず調べなかったアクション型の数。0 のときも出す。終了コードには影響しない。 }
       exitCode: { type: integer, description: "0：エラーなし、1：エラーあり（--strict なら警告も）、2：使い方やファイルの問題。" }
 
@@ -563,13 +563,14 @@ actionTypes:
 
   checkCommits:
     displayName: CLI でオントロジー先行を検査する
-    description: oont commits。Git のコミット範囲の各コミット（マージを除く）について、Ontology と Requirements のトレーラーを検査する。--code のパスを変えるコミットにはトレーラーが必要で、書いた要素は1つ前のコミットの時点の --ontology にあること。コードを変えないコミットは、トレーラーがあれば、そのコミット自身の時点で確かめる。要素を書いたら Requirements も必要で、その ID は同じ時点の要件台帳にあること。ローカルの git だけを使い、ネットワークに接続しない。
+    description: oont commits。Git のコミット範囲の各コミット（マージを除く）について、Ontology と Requirements のトレーラーを検査する。--code のパスを変えるコミットにはトレーラーが必要で、書いた要素は1つ前のコミットの時点の --ontology にあること。コードを変えないコミットは、トレーラーがあれば、そのコミット自身の時点で確かめる。要素を書いたら Requirements も必要で、その ID は同じ時点の要件台帳にあること。Ontology none のコミットが、Ontology コメントのある実装のファイルを変えていれば、ファイルと要素と申告の理由をお知らせで出す（failOn に none を渡せばエラー）。ローカルの git だけを使い、ネットワークに接続しない。
     requirements: [REQ-053, REQ-051, NFR-001]
     parameters:
       range: { type: string, required: true, description: git rev-list に渡すコミット範囲。 }
       ontology: { type: string, required: true, description: リポジトリ内のオントロジーのファイル。 }
       code: { type: "string[]", required: true, description: コードとみなすパス。 }
       since: { type: string, description: これより前のコミットは検査しない。 }
+      failOn: { type: "string[]", enum: [none], description: お知らせをエラーにするもの。none は Ontology none の確認。 }
       runId: { type: string, required: true }
       outputFormat: { type: string, enum: [text, json] }
     rules:
@@ -584,7 +585,7 @@ actionTypes:
         requirements: [REQ-051, REQ-053]
         expr: "ontology != null && count(code) > 0"
     sideEffects:
-      - 問題を標準出力に書き、1件でもあれば終了コード 1 で終わる。
+      - 問題を標準出力に書き、エラーが1件でもあれば終了コード 1 で終わる。お知らせは終了コードを変えない。
 
   checkCoverage:
     displayName: CLI でバリデーションのテストを検査する

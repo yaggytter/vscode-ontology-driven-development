@@ -281,6 +281,7 @@ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 | `--ontology <file>` | (required) | The ontology file in the repository. It is read from Git at each commit, not from the working tree. |
 | `--code <path>` | (required) | A file or directory that counts as code. Repeat it for several. |
 | `--since <commit>` | | Skip commits before this one, for history from before you added trailers. |
+| `--fail-on none` | | Makes the info about [`Ontology: none`](#claims-of-no-change) an error. |
 | `--format text` | yes | One line per problem, then a summary line. |
 | `--format json` | | A JSON report on standard output. |
 
@@ -303,7 +304,17 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 5 commits checked: 2 errors
 ```
 
-Every problem is an error. The JSON report has `problems[]` with `sha`, `subject` and `message`, and `summary` with `commits` and `errors`.
+### Claims of no change
+
+When a commit says `Ontology: none` but changes a file that has an `Ontology:` comment, you get an info line with the file, the elements it names and the reason in the trailer. Comments are read before and after the commit, so removing the comment does not hide the file. Test files are not looked at.
+
+```text
+4c1d2aa refactor: borrow: info: Says Ontology: none, but changes code that implements the ontology: src/borrow.ts (actionTypes.borrowItem). Reason given: rename a variable.
+```
+
+The claim can be right: look at the commit. Info does not change the exit code. To make it fail, use `--fail-on none`. **No line does not mean that the claim is right:** a change of behavior in a file without a comment is not found.
+
+All other problems are errors. The JSON report has `problems[]` with `sha`, `subject`, `severity` and `message`, and `summary` with `commits`, `errors` and, when there is some, `info`.
 
 ## `oont check`
 
@@ -335,7 +346,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `code`, `tests`, `results` | No | As `--code`, `--test` and `--results` of [`oont trace`](#oont-trace) and [`oont coverage`](#oont-coverage). `tests` needs `code`. |
 | `strict` | No | Warnings fail the checks too. Default: `false`. |
 | `exports` | No | Files that [`oont export`](#oont-export) wrote and that must be up to date: `kind` (`tools`, `summary`, `turtle` or `cases`), the `ontology` file, the `file`, and `actions` as for `--actions`. |
-| `commits` | No | For `--commits`: the `ontology` file and `since`, as for [`oont commits`](#oont-commits). Its own `code` names the paths whose changes need a trailer, when they are more than the `code` above: `[package.json, src]`. |
+| `commits` | No | For `--commits`: the `ontology` file and `since`, as for [`oont commits`](#oont-commits). Its own `code` names the paths whose changes need a trailer, when they are more than the `code` above: `[package.json, src]`. `failOn: [none]` is `--fail-on none`. |
 
 - Paths start at the folder of the configuration file. `--config <file>` names another file. Folders above are not searched.
 - An unknown field or a wrong value ends with exit code 2 before anything runs. Otherwise a typing mistake such as `result:` would silently turn a check off.
@@ -479,7 +490,7 @@ These tests find where your code differs from the examples. They say nothing abo
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `check`: a check found problems. `export`: the file has errors, so nothing was written. |
+| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `export`: the file has errors, so nothing was written. |
 | 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `review-context`) a range that is not `<base>..<head>`, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:

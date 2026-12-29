@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { posix } from "node:path";
 import { UsageError } from "./args";
 
@@ -16,6 +16,12 @@ export const ABBREV_LENGTH = 7;
 /** Never fetch missing objects in a partial clone (NFR-001), and never prompt. */
 const GIT_ENV = { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" };
 
+function failure(command: string, error: unknown): UsageError {
+  const stderr = (error as { stderr?: unknown }).stderr;
+  const reason = typeof stderr === "string" && stderr.trim() !== "" ? stderr.trim().split("\n")[0] : String(error);
+  return new UsageError(`git ${command} failed: ${reason}`);
+}
+
 export class Git {
   constructor(private readonly cwd: string) {}
 
@@ -23,10 +29,22 @@ export class Git {
     try {
       return execFileSync("git", [...args], { cwd: this.cwd, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER, env: GIT_ENV, stdio: ["ignore", "pipe", "pipe"] });
     } catch (error) {
-      const stderr = (error as { stderr?: unknown }).stderr;
-      const reason = typeof stderr === "string" && stderr.trim() !== "" ? stderr.trim().split("\n")[0] : String(error);
-      throw new UsageError(`git ${args[0]} failed: ${reason}`);
+      throw failure(args[0], error);
     }
+  }
+
+  /**
+   * `git grep`, without the colors and columns of the user's configuration.
+   * Exit code 1 means that nothing was found, but Git gives it, or 0, also
+   * when it could not read a file, as in a partial clone. Only stderr tells.
+   */
+  grep(args: readonly string[]): string {
+    const env = { ...GIT_ENV, LC_ALL: "C" };
+    const { stdout, stderr, status, error } = spawnSync("git", ["grep", "--no-color", "--no-line-number", "--no-column", ...args], { cwd: this.cwd, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER, env });
+    if (error || (status !== 0 && status !== 1) || /^(?:error|fatal):/m.test(stderr)) {
+      throw failure("grep", error ?? { stderr });
+    }
+    return stdout;
   }
 
   /** `undefined` instead of an error, for lookups that may legitimately miss. */

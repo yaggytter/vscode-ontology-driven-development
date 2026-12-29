@@ -1,4 +1,5 @@
-import type { ObjectOntology } from "./model";
+import type { ObjectOntology, OoSeverity } from "./model";
+import { isTestPath, ontologyComments, type CodeFile } from "./trace";
 
 /**
  * Ontology-first check (gate G3 of ontology-driven development): a commit that
@@ -9,7 +10,7 @@ import type { ObjectOntology } from "./model";
  * a lookup for the ontology as of the commit and as of its parent.
  */
 
-export type OntologyTrailer = { kind: "none" } | { kind: "elements"; elements: string[] };
+export type OntologyTrailer = { kind: "none"; /** What the trailer says after `none`. */ reason: string } | { kind: "elements"; elements: string[] };
 
 export interface CommitTrailers {
   /** Absent when the commit has no `Ontology:` trailer. */
@@ -25,11 +26,14 @@ export interface CommitToCheck {
   trailers: string;
   /** Whether the commit changes any of the paths treated as code. */
   changesCode: boolean;
+  /** The changed files of the code before and after the commit, as far as they have `Ontology:` comments. Needed only for `Ontology: none`. */
+  changedFiles?: () => readonly CodeFile[];
 }
 
 export interface CommitProblem {
   sha: string;
   subject: string;
+  severity: OoSeverity;
   message: string;
 }
 
@@ -49,6 +53,22 @@ function splitList(value: string): string[] {
     .filter((item) => item !== "");
 }
 
+/** `(why).` is `why`, but `(a) and (b)` stays: its first and last parenthesis are not a pair. */
+function withoutParentheses(text: string): string {
+  const inner = /^\((.*)\)\.?$/.exec(text)?.[1];
+  if (inner === undefined) {
+    return text;
+  }
+  let depth = 0;
+  for (const character of inner) {
+    depth += character === "(" ? 1 : character === ")" ? -1 : 0;
+    if (depth < 0) {
+      return text;
+    }
+  }
+  return inner.trim();
+}
+
 /** Reads `Ontology:` and `Requirements:` (keys are case-insensitive; repeated trailers are joined). */
 export function parseCommitTrailers(trailers: string): CommitTrailers {
   const ontologyValues: string[] = [];
@@ -62,8 +82,9 @@ export function parseCommitTrailers(trailers: string): CommitTrailers {
   }
   const result: CommitTrailers = {};
   if (ontologyValues.length > 0) {
-    result.ontology = ontologyValues.some((value) => NONE.test(value))
-      ? { kind: "none" }
+    const none = ontologyValues.find((value) => NONE.test(value));
+    result.ontology = none !== undefined
+      ? { kind: "none", reason: withoutParentheses(none.replace(NONE, "").replace(/^[\s:;,.–—-]+/, "").trim()) }
       : { kind: "elements", elements: ontologyValues.flatMap(splitList) };
   }
   if (requirementValues.length > 0) {
@@ -123,7 +144,33 @@ function commitMessages(commit: CommitToCheck, at: OntologyAt): string[] {
   ];
 }
 
+const MAX_LISTED_FILES = 5;
+
+/** A commit that claims to change nothing, but changes code that names the ontology. The claim can still be right. */
+function claimMessage(commit: CommitToCheck): string | undefined {
+  const { ontology } = parseCommitTrailers(commit.trailers);
+  if (ontology?.kind !== "none" || !commit.changesCode) {
+    return undefined;
+  }
+  const elements = new Map<string, Set<string>>();
+  for (const file of commit.changedFiles?.() ?? []) {
+    const named = isTestPath(file.path) ? [] : ontologyComments(file).flatMap((comment) => comment.elements);
+    if (named.length > 0) {
+      elements.set(file.path, new Set([...(elements.get(file.path) ?? []), ...named]));
+    }
+  }
+  if (elements.size === 0) {
+    return undefined;
+  }
+  const files = [...elements].sort(([a], [b]) => a.localeCompare(b)).map(([path, names]) => `${path} (${[...names].join(", ")})`);
+  const more = files.length > MAX_LISTED_FILES ? ` and ${files.length - MAX_LISTED_FILES} more` : "";
+  const reason = ontology.reason ? `Reason given: ${ontology.reason}${/[.!?。！？]$/.test(ontology.reason) ? "" : "."}` : "No reason given.";
+  return `Says Ontology: none, but changes code that implements the ontology: ${files.slice(0, MAX_LISTED_FILES).join(", ")}${more}. ${reason}`;
+}
+
 // Ontology: actionTypes.checkCommits (REQ-053)
 export function checkCommit(commit: CommitToCheck, at: OntologyAt): CommitProblem[] {
-  return commitMessages(commit, at).map((message) => ({ sha: commit.sha, subject: commit.subject, message }));
+  const problem = (severity: OoSeverity, message: string): CommitProblem => ({ sha: commit.sha, subject: commit.subject, severity, message });
+  const claim = claimMessage(commit);
+  return [...commitMessages(commit, at).map((message) => problem("error", message)), ...(claim === undefined ? [] : [problem("info", claim)])];
 }

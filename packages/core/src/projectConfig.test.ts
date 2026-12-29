@@ -38,6 +38,11 @@ commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
     expect(parseProjectConfig(START)).toEqual({ ok: true, config: { ontology: ["ontology"], code: [], tests: [], results: [], strict: false, exports: [] } });
   });
 
+  it("REQ-056 checkProject: commits can fail on a claim of no change", () => {
+    const parsed = parseProjectConfig(`${START}code: [src]\ncommits: { ontology: o, failOn: [none] }\n`);
+    expect(parsed.ok && parsed.config.commits?.failOn).toEqual(["none"]);
+  });
+
   it("REQ-056 checkProject: commits can have code of its own", () => {
     for (const text of [`${START}commits: { ontology: o, code: [packages] }\n`, `${START}code: [src]\ncommits: { ontology: o, code: [packages] }\n`]) {
       const parsed = parseProjectConfig(text);
@@ -61,6 +66,7 @@ commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
     ["commits without code", `${START}commits: { ontology: o }\n`, "commits needs code: without it, no commit changes the code."],
     ["an empty code of commits", `${START}code: [src]\ncommits: { ontology: o, code: [] }\n`, "commits.code must be a list of texts, such as [src]."],
     ["commits without an ontology", `${START}code: [src]\ncommits: { sinse: a }\n`, 'commits has an unknown field "sinse". Did you mean "since"?|commits.ontology is missing.'],
+    ["an unknown value of failOn", `${START}code: [src]\ncommits: { ontology: o, failOn: [nome] }\n`, 'commits.failOn has an unknown value "nome". Use none.'],
     ["a commit that is a number", `${START}code: [src]\ncommits: { ontology: o, since: 1234567 }\n`, "commits.since must be text. Put it in quotes."],
     ["another kind of export", `${START}exports: [{ kind: pdf, ontology: o, file: f }]\n`, "exports[0].kind must be tools, summary, turtle or cases."],
     ["actions for a summary", `${START}exports: [{ kind: summary, ontology: o, file: f, actions: [a] }]\n`, "exports[0].actions works only with kind tools and kind cases."],
