@@ -43,9 +43,11 @@ export function createActionsController(deps: ActionsControllerDeps): ActionsCon
     // The highlight belongs to the open panel: closing it clears the outline
     // (the selection is kept, so reopening restores it).
     const visibleSelection = panel?.isVisible() ? selected : undefined;
-    for (const id of visibleSelection?.affectedTypeIds ?? []) {
-      cy.getElementById(id).addClass(HIGHLIGHT_CLASS);
-    }
+    const affected = new Set(visibleSelection?.affectedTypeIds);
+    // An area of the map stands for the types in it.
+    cy.nodes()
+      .filter((n) => affected.has(n.id()) || ((n.data("rowValueIds") as string[] | undefined) ?? []).some((id) => affected.has(id)))
+      .addClass(HIGHLIGHT_CLASS);
   };
 
   const setVisible = (visible: boolean): void => {

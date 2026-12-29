@@ -1758,3 +1758,16 @@ summary:focus-visible {
 .action-card code {
   white-space: pre-wrap;
 }
+
+/* The areas of a large ontology, and the actions of one (REQ-017). */
+.area-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area-list .exploration-item {
+  width: 100%;
+}

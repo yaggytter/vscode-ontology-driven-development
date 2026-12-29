@@ -34,7 +34,8 @@ export interface SparqlMatchIds {
  * query actually matched.
  *
  * In the triples exploration, a vocabulary IRI (xsd:string) is a row on its
- * subject's card, not a node: `rowValueOwners` maps it to those cards.
+ * subject's card, not a node: `rowValueOwners` maps it to those cards. On the
+ * map of a large ontology it maps a type to the area that it is in.
  */
 // Ontology: actionTypes.runSparqlQuery (REQ-031, REQ-015)
 export function resolveHighlightNodeIds(
@@ -55,9 +56,7 @@ export function resolveHighlightNodeIds(
       }
     }
     for (const type of typeFallback[iri] ?? []) {
-      if (nodeIds.has(type)) {
-        resolved.add(type);
-      }
+      [type, ...(rowValueOwners.get(type) ?? [])].filter((id) => nodeIds.has(id)).forEach((id) => resolved.add(id));
     }
   }
   return resolved;

@@ -40,7 +40,10 @@ export function schemaToElements(schema: SchemaModel, editableIds: Set<string>):
       data: {
         id: entity.id,
         label: entity.name,
-        displayLabel: `${entity.icon}  ${entity.name}`,
+        displayLabel: entity.area ? `${entity.name}\n${entity.area.counts}` : `${entity.icon}  ${entity.name}`,
+        // The search and SPARQL results find an area by the types in it.
+        searchText: entity.area ? [entity.name, ...entity.area.typeNames].join("\n") : undefined,
+        rowValueIds: entity.area?.typeIds,
         icon: entity.icon,
         colorIndex: entity.colorIndex,
         colorOverride: entity.colorOverride ?? null,
@@ -51,7 +54,7 @@ export function schemaToElements(schema: SchemaModel, editableIds: Set<string>):
         comment: entity.description ?? "",
         origin: entity.origin,
       },
-      classes: [...(editableIds.has(entity.id) && !entity.isPartial ? ["editable"] : []), ...(entity.isPartial ? ["partial"] : [])].join(" "),
+      classes: [...(editableIds.has(entity.id) && !entity.isPartial ? ["editable"] : []), ...(entity.isPartial ? ["partial"] : []), ...(entity.area ? ["area"] : [])].join(" "),
     });
   }
 

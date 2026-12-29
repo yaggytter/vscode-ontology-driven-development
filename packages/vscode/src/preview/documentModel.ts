@@ -15,6 +15,7 @@ import {
 } from "@yaggytter/object-ontology-core";
 import { objectOntologyToSchemaModel } from "../objectOntology/toSchemaModel";
 import { buildActionViews, type ActionView } from "../objectOntology/actionView";
+import { buildAreaMap, DEFAULT_AREA_MAP_THRESHOLD, type DiagramArea } from "../objectOntology/diagramAreas";
 import { buildDiagramSlice, type DiagramSlice } from "../objectOntology/diagramSlice";
 import { resolveFormat } from "./format";
 
@@ -46,6 +47,8 @@ export interface LoadedDocumentModel {
   parseErrorMessage?: string;
   actions: ActionView[];
   slice?: DiagramSlice;
+  /** The map of a large Object Ontology. */
+  areas?: DiagramArea[];
 }
 
 const EMPTY_SCHEMA: SchemaModel = { entities: [], relations: [], unattachedProperties: [], isEmpty: true };
@@ -74,6 +77,11 @@ async function loadRdf(document: vscode.TextDocument, kind: { kind: "rdf"; forma
     parseErrorMessage: parsed.errors[0]?.message,
     actions: [],
   };
+}
+
+/** Read each time, so that a new value counts from the next drawing on. */
+function areaMapThreshold(): number {
+  return vscode.workspace.getConfiguration("ontologyDrivenDevelopment").get<number>("preview.areaMapThreshold", DEFAULT_AREA_MAP_THRESHOLD);
 }
 
 /** YAML syntax errors block a clean render; semantic problems are left to the Problems panel. */
@@ -108,6 +116,7 @@ function loadObjectOntology(document: vscode.TextDocument, kind: { kind: "object
     parseErrorMessage: objectOntologySyntaxError(parsed),
     actions: buildActionViews(parsed.ontology),
     slice: buildDiagramSlice(parsed.ontology, sliceStarts),
+    areas: buildAreaMap(parsed.ontology, areaMapThreshold()),
   };
 }
 

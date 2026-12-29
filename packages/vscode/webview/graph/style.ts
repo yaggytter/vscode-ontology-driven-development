@@ -66,6 +66,11 @@ export function schemaStyle(): cytoscape.StylesheetStyle[] {
       style: { "border-style": "dotted", "background-opacity": 0.45, height: 48 },
     },
     {
+      // A group of types on the map of a large ontology.
+      selector: "node.area",
+      style: { width: 230, height: 84, "text-max-width": "214px", "border-width": 4 },
+    },
+    {
       selector: "node.editable",
       style: { "border-width": 2 },
     },
@@ -113,6 +118,11 @@ export function schemaStyle(): cytoscape.StylesheetStyle[] {
         "target-arrow-color": cssVar("--vscode-focusBorder", "#007fd4"),
         color: cssVar("--vscode-editor-foreground", "#ccc"),
       },
+    },
+    {
+      // The number of links between two areas has no direction.
+      selector: "edge[kind = 'areaLinks']",
+      style: { "target-arrow-shape": "none" },
     },
     {
       selector: "edge[kind = 'subClassOf']",

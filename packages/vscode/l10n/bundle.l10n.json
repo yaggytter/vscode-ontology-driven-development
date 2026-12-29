@@ -279,5 +279,15 @@
   "Changes {0}": "Changes {0}",
   "Deletes {0}": "Deletes {0}",
   "Links: {0}": "Links: {0}",
-  "Unlinks: {0}": "Unlinks: {0}"
+  "Unlinks: {0}": "Unlinks: {0}",
+  "Map": "Map",
+  "Areas of {0}": "Areas of {0}",
+  "{0} (auto)": "{0} (auto)",
+  "Others": "Others",
+  "Types: {0} · Actions: {1}": "Types: {0} · Actions: {1}",
+  "Area": "Area",
+  "Areas": "Areas",
+  "Types that the same actions touch are grouped automatically. An area has the name of the type that most of its actions touch.": "Types that the same actions touch are grouped automatically. An area has the name of the type that most of its actions touch.",
+  "Actions of this area": "Actions of this area",
+  "Number of links: {0}": "Number of links: {0}"
 }

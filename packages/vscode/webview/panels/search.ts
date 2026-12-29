@@ -18,6 +18,9 @@ interface SearchPanelCallbacks {
 }
 
 function kindLabel(strings: UiStrings, result: SchemaSearchResult): string {
+  if (result.isArea) {
+    return strings.areaKindLabel;
+  }
   if (result.kind === "entity") {
     return strings.legendClass;
   }

@@ -101,3 +101,10 @@ describe("computeSparqlMatchIds", () => {
     expect(edgeIds.size).toBe(0);
   });
 });
+
+describe("resolveHighlightNodeIds on the map of areas", () => {
+  it("REQ-017 runSparqlQuery: lights up the area of a type, and of the type of an example object", () => {
+    const owners = new Map([["Order", ["area:Order"]], ["Room", ["area:Room"]]]);
+    expect(resolveHighlightNodeIds(["Order", "room-1"], { "room-1": ["Room"] }, new Set(["area:Order", "area:Room"]), owners)).toEqual(new Set(["area:Order", "area:Room"]));
+  });
+});

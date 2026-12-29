@@ -42,6 +42,7 @@ export const APP_TEMPLATE = `
         <span id="schema-statements-label"></span>
       </label>
       <button id="slice-back-btn" type="button" class="toolbar-btn" hidden></button>
+      <button id="slice-map-btn" type="button" class="toolbar-btn" hidden></button>
       <button id="slice-all-btn" type="button" class="toolbar-btn" hidden></button>
       <button id="actions-toggle-btn" type="button" class="toolbar-btn" aria-pressed="false" hidden></button>
       <button id="sparql-toggle-btn" type="button" class="toolbar-btn" aria-pressed="false"></button>
