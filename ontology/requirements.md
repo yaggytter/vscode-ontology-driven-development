@@ -317,6 +317,19 @@ validation の式（`expr`）は、今まで人が読むだけのものだった
 - `oont coverage` は、`id` のある条件を要件 ID ではなく `id` で数える（REQ-054）。
 出典：`docs/ja/reference/object-ontology-format.md`
 
+### REQ-077 アクション型に、通る例と断る例を書ける（`examples`・`exampleDefaults`）
+「定員4の部屋に4人は通り、5人は断る」のような具体例を、アクション型に書く。業務の人が読んで確かめられ、式と実装の両方に流せる（式に流すのは REQ-078）。
+- どちらも省略できる。例は `name`（1行の文。同じアクション型の中で重ならない）と `expect` が必須で、ほかに `input`・`actor`・`now`・`given` を書ける。`exampleDefaults` には `input`・`actor`・`now`・`given` を書く。例に書いたものが優先で、`input` だけは項目ごとに重ねる。
+- `input` はパラメーターの値で、`objectRef` は主キーで書く。値に `null` と書くと、その項目は「なし」になる。重ねたあとに、必須の入力が全部そろっていること。
+- `actor` は、`from: actor`（REQ-045）のパラメーターがあるときに必須で、操作する人の主キーを書く。`input` には書けない。
+- `now` は、式が `now` を使うとき（`exprLanguage: cel` のファイルで、式の構文から調べる）に必須。時差の付いた日時で書く。実行した日の時刻は使わない。
+- `given` は前提のデータ。`objects:` に主キーで重ね、同じモノがあれば書いた項目だけを上書きし、なければ足す。`null` と書いた項目は消す。リンクを書いたら、置き換わる元のリンクは、どちらの側に書いてあっても消える。
+- `expect` は `accepted` か `{ rejectedBy: [id, …] }`。`rejectedBy` には、同じアクション型の validation の `id`（REQ-076）を書く。
+- 書き間違い、型や `enum` に合わない値、いないモノ、足りない入力は、最初からエラーにする（新しい項目なので、今あるファイルには影響しない）。`exampleDefaults` の誤りは、例ごとではなく1回だけ出す。
+- `examples` を書いたアクション型だけ、真になる例か偽になる例がない validation を、アクションごとに1件のお知らせで知らせる。
+- 要約には、`exampleDefaults` を重ねた例を1件1行で全部出す。Turtle には、名前、期待、断る条件だけを出す（`oont:example`・`oont:expects`・`oont:rejectedBy`）。アクションパネルには、名前、その例に書いた値、期待を出す。ツール定義には出さない（長くなり、例の ID を本物として使うおそれもある）。書いていないファイルの出力は変わらない。
+出典：`docs/ja/reference/object-ontology-format.md`
+
 ## 横断的な要件
 
 ### NFR-001 ローカルで処理し、外部に送らない
