@@ -22,6 +22,7 @@ Files are plain YAML (or JSON). The extension recognizes them by name: `*.oont.y
 
 ```yaml
 objectOntology: 1
+exprLanguage: cel
 name: Corner Cafe Orders
 ```
 
@@ -67,7 +68,7 @@ actionTypes:
         expr: "order.status == 'preparing'"
 ```
 
-The rule ops are `createObject`, `modifyObject`, `deleteObject`, `createLink` and `deleteLink`. The `expr` string is documentation for humans and AI agents. The extension does **not** evaluate it.
+The rule ops are `createObject`, `modifyObject`, `deleteObject`, `createLink` and `deleteLink`. The `expr` string is documentation for humans and AI agents. The extension does **not** evaluate it. Because the file says `exprLanguage: cel`, it does check that the expression is written correctly: change `order.status` to `order.state`, and the Problems panel says that Order has no such property. See [Expressions](../reference/object-ontology-format.md#expressions).
 
 At the bottom, `objects:` holds a few example objects. Link fields use the other object's primary key:
 

@@ -14,6 +14,7 @@ This is a summary for writing `*.oont.yaml` quickly. The full rules are in the [
 
 ```yaml
 objectOntology: 1
+exprLanguage: cel
 name: Meeting Room Booking
 description: One line on what the ontology covers.
 
@@ -63,7 +64,7 @@ actionTypes:
     validations:
       - description: No other booking of the same room may overlap.
         requirements: [REQ-002]
-        expr: "none(room.bookings, b => b.startsAt < endsAt && startsAt < b.endsAt)"
+        expr: "!room.bookings.exists(b, b.startsAt < endsAt && startsAt < b.endsAt)"
     sideEffects:
       - The organizer receives a confirmation.
   releaseNoShow:

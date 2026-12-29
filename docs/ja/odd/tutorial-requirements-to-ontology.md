@@ -91,6 +91,7 @@ reserveRoom:
 
 ```yaml
 objectOntology: 1
+exprLanguage: cel
 name: 会議室予約
 namespace: "urn:example:room-booking#"
 description: ダブルブッキングと空予約をなくす会議室予約。
@@ -172,6 +173,7 @@ actionTypes:
         expr: "attendees <= room.capacity"
       - description: 同じ会議室の予約済み・利用中の予約と時間帯が重ならないこと
         requirements: [REQ-002]
+        expr: "!room.bookings.exists(b, b.status in ['reserved', 'inUse'] && b.startsAt < endsAt && startsAt < b.endsAt)"
 
   cancelBooking:
     displayName: 予約を取り消す
@@ -185,7 +187,7 @@ actionTypes:
       - description: 取り消せるのは予約した本人だけ
         expr: "booking.organizer == requestedBy"
       - description: 開始前の予約済みの予約だけを取り消せる
-        expr: "booking.status == 'reserved' && now() < booking.startsAt"
+        expr: "booking.status == 'reserved' && now < booking.startsAt"
 ```
 
 いくつか補足します。
@@ -194,10 +196,11 @@ actionTypes:
 - `Room` が REQ-003（定員）と REQ-007（利用停止）を参照しているのは、それらのルールに必要なプロパティを持っているからです。
 - `reserveRoom` の validation は、それぞれが守る要件を1つずつ参照しています。validation の参照はそれだけで数え、アクションの参照を引き継ぎません。
 - ほかに書くことがないプロパティは、`memberId: string` のような省略形で書いています。
+- `exprLanguage: cel` と書くと、ツールがすべての `expr` を検査します。プロパティ名の書き間違いや、日付と数の比較などがエラーになります。[式](../reference/object-ontology-format.md#式)を参照してください。
 
 ## 5. 足りないものを「問題」パネルに指摘させる
 
-「問題」パネル（`Cmd+Shift+M` / `Ctrl+Shift+M`）を開くと、台帳に2つの警告が出ています。
+「問題」パネル（`Cmd+Shift+M` / `Ctrl+Shift+M`）を開くと、台帳に2つの警告が出ています（お知らせも1件出ます。これは7章で説明します）。
 
 ```text
 Requirement "REQ-005" is not referenced by any element.
@@ -240,18 +243,22 @@ Requirement "REQ-04" is not defined in requirements.
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
-1 file checked: 0 errors, 2 warnings
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:13:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:48:37: info: No action sets Booking.status to inUse or released, and no example has them. [enum-value-unreachable]
+1 file checked: 0 errors, 2 warnings, 1 info
 ```
+
+`info` の行はお知らせです。予約を `inUse` や `released` にする操作がまだない、という内容で、同じ2つの要件に当たります。お知らせで失敗になることはありません。
 
 警告だけなら失敗にならないので、終了コードは 0 です。`--strict` を付けると警告も失敗として扱い、終了コードは 1 になります。マージ前にすべての要件が実現されていることを求めるなら、CI ではこちらを使います。
 
 ```text
 $ oont validate room-booking.oont.yaml --strict
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
-1 file checked: 0 errors, 2 warnings
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:13:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:48:37: info: No action sets Booking.status to inUse or released, and no example has them. [enum-value-unreachable]
+1 file checked: 0 errors, 2 warnings, 1 info
 $ echo $?
 1
 ```
@@ -268,7 +275,7 @@ $ echo $?
       - { op: modifyObject, objectType: Booking, object: booking, set: { status: inUse } }
     validations:
       - description: 開始時刻の前後15分以内であること
-        expr: "abs(minutesBetween(now(), booking.startsAt)) <= 15"
+        expr: "booking.startsAt - duration('15m') <= now && now <= booking.startsAt + duration('15m')"
 
   releaseNoShow:
     displayName: 空予約を解放する
@@ -307,6 +314,7 @@ $ oont export summary room-booking.oont.yaml
 
 Use these exact API names. Objects are identified by their type's primary key.
 Only the actions listed below may change data; everything else is read-only.
+Expressions are written in CEL.
 
 ## Object types
 
@@ -347,6 +355,7 @@ Rejected unless:
   - 参加人数が定員以下であること (requirements: REQ-003)
     expr: attendees <= room.capacity
   - 同じ会議室の予約済み・利用中の予約と時間帯が重ならないこと (requirements: REQ-002)
+    expr: !room.bookings.exists(b, b.status in ['reserved', 'inUse'] && b.startsAt < endsAt && startsAt < b.endsAt)
 
 ...
 

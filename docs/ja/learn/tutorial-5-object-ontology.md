@@ -22,6 +22,7 @@
 
 ```yaml
 objectOntology: 1
+exprLanguage: cel
 name: Corner Cafe Orders
 ```
 
@@ -67,7 +68,7 @@ actionTypes:
         expr: "order.status == 'preparing'"
 ```
 
-ルールの `op` は `createObject`、`modifyObject`、`deleteObject`、`createLink`、`deleteLink` の5種類です。`expr` は人間や AI エージェントが読むための説明で、拡張機能はこの式を**評価しません**。
+ルールの `op` は `createObject`、`modifyObject`、`deleteObject`、`createLink`、`deleteLink` の5種類です。`expr` は人間や AI エージェントが読むための説明で、拡張機能はこの式を**評価しません**。ただし、ファイルに `exprLanguage: cel` とあるので、書き方が正しいかは検査します。`order.status` を `order.state` に変えると、Order にそのプロパティはない、と「問題」パネルに出ます。[式](../reference/object-ontology-format.md#式)を参照してください。
 
 末尾の `objects:` にはサンプルのオブジェクトをいくつか書きます。リンクの項目には相手オブジェクトの主キーを入れます。
 
