@@ -186,13 +186,13 @@ describe("REQ-057 analyzeImpact: what changed", () => {
 describe("REQ-057 analyzeImpact: the action types affected", () => {
   it("REQ-057 analyzeImpact: a property reaches those that set it or read it, and no others", () => {
     const impact = impactOf(BOOKING, replaced(BOOKING, ["enum: [active, suspended]", "enum: [active, suspended, closed]"]));
-    expect(actions(impact)).toEqual({ reserveRoom: "expression: expression uses Room.status", suspendRoom: "direct: sets Room.status" });
+    expect(actions(impact)).toEqual({ reserveRoom: "direct: allowed from Room.status; expression uses Room.status", suspendRoom: "direct: sets Room.status" });
   });
 
   it("REQ-057 analyzeImpact: a status reaches every action that sets it", () => {
     const impact = impactOf(BOOKING, replaced(BOOKING, ["enum: [reserved, inUse, cancelled, released]", "enum: [reserved, inUse, cancelled, released, lost]"]));
     expect(Object.keys(actions(impact))).toEqual(["reserveRoom", "cancelBooking", "checkIn", "releaseNoShow"]);
-    expect(actions(impact).cancelBooking).toBe("direct: sets Booking.status; expression uses Booking.status");
+    expect(actions(impact).cancelBooking).toBe("direct: sets Booking.status; allowed from Booking.status; expression uses Booking.status");
   });
 
   it("REQ-057 analyzeImpact: a description reaches the expression that reads the property, not the tools", () => {

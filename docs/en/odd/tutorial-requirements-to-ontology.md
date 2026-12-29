@@ -428,9 +428,57 @@ The expression is still valid, but it refuses a full room. Change it back to `<=
 
 You can run the same examples against your own code: see [`oont export cases`](../reference/cli.md#oont-export-cases).
 
-## 9. Compare with the sample
+## 9. Say in which states each action can run
 
-Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, an `x-retention` note, and example objects. Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
+A cancelled booking should not be checked in. Is that written anywhere? Under `requirements:` of `cancelBooking`, `checkIn` and `releaseNoShow`, add the state in which each of them can run:
+
+```yaml
+    allowedFrom: { booking: { status: [reserved] } }
+```
+
+`allowedFrom` rejects nothing by itself. It says what the conditions are supposed to enforce, and `oont validate` compares the two:
+
+```text
+$ oont validate room-booking.oont.yaml
+room-booking.oont.yaml:63:5: info: No example of reserveRoom is rejected by "The room must not be suspended.", "No other reserved or in-use booking of the same room may overlap.". [validation-example-missing]
+room-booking.oont.yaml:109:31: warning: allowedFrom of checkIn does not name booking.status "inUse" or "cancelled" or "released", but no validation always rejects it. [allowed-from-mismatch]
+room-booking.oont.yaml:122:31: warning: allowedFrom of releaseNoShow does not name booking.status "inUse" or "cancelled" or "released", but no validation always rejects it. [allowed-from-mismatch]
+1 file checked: 0 errors, 2 warnings, 1 info
+```
+
+`cancelBooking` is fine, but the other two would accept a cancelled booking. Add the missing condition to the `validations:` of `checkIn`:
+
+```yaml
+      - description: Only a reserved booking can be checked in.
+        expr: "booking.status == 'reserved'"
+```
+
+`releaseNoShow` has no conditions at all. Add them above its `sideEffects:`:
+
+```yaml
+    validations:
+      - description: Only a reserved booking that is 15 minutes past its start can be released.
+        expr: "booking.status == 'reserved' && now - booking.startsAt >= duration('15m')"
+```
+
+The warnings are gone. Now draw the states:
+
+```text
+$ oont export states room-booking.oont.yaml
+stateDiagram-v2
+  %% Booking.status
+  [*] --> reserved: reserveRoom
+  reserved --> cancelled: cancelBooking
+  reserved --> inUse: checkIn
+  reserved --> released: releaseNoShow
+  %% No action leaves: inUse, cancelled, released
+```
+
+GitHub shows this text as a diagram inside a `mermaid` code block. Go through the last line with the business: is each of these really an end? Nothing says how a booking ends once the room is in use. If that matters, it is the next requirement.
+
+## 10. Compare with the sample
+
+Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, `allowedFrom` on reserving too (the room must be active), an `x-retention` note, and example objects. Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
 
 ## What you did
 
@@ -439,6 +487,7 @@ Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontol
 - Connected every element to its requirements, and let `requirement-unreferenced` show what was still missing and `requirement-undefined` catch a typo.
 - Reviewed the result in the diagram, Inspector, Actions panel and SPARQL.
 - Wrote examples, and let them find a wrong condition.
+- Wrote the states in which each action can run, and found two actions that did not check them.
 - Checked it with `oont validate` and produced the agent context with `oont export summary`.
 
 ## Next steps

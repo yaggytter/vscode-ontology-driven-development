@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- The Meeting Room Booking sample and the starter of the skill say in which states each action can run (`allowedFrom`), and the [tutorial](docs/en/odd/tutorial-requirements-to-ontology.md) has a chapter about it.
 - **The JSON of `oont impact` has a fingerprint of each affected action type**, before and after. It stays the same while nothing changes that a person would confirm: the action itself, and the properties and links that its rules and expressions use. See [the JSON report](docs/en/reference/cli.md#the-json-report).
 - **`oont review-context` compares from where the branch started.** Changes that others made in `<base>` after that used to show up as reversed diffs. When the two ends have no common commit, as in a shallow clone, it now stops with exit code 2.
 - **`oont review-context` has a section on impact.** It lists what `oont impact` says about the same range: the changed elements with their breaking marks, the affected action types, requirements and agent tools. A reviewer sees affected actions that no commit names, and the review guide of the skill asks about them.
