@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { analyzeImpact, buildReviewContext, type ReviewImpact } from "@yaggytter/object-ontology-core";
 import { EXIT_OK, parse, UsageError, type CliIo } from "./args";
-import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits, splitRange } from "./git";
+import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits, mergeBase, splitRange } from "./git";
 import { impactSections } from "./impactText";
 import { readRange } from "./ontologyVersions";
 
@@ -50,6 +50,7 @@ export function reviewContextCommand(args: readonly string[], io: CliIo): number
   for (const revision of [base, head]) {
     git.run(["rev-parse", "--verify", "--end-of-options", `${revision}^{commit}`]);
   }
+  const start = mergeBase(git, base, head);
   const ontologyPath = fromRepoRoot(prefix, ontology);
   const codePaths = ((values.code as string[] | undefined) ?? []).map((path) => fromRepoRoot(prefix, path));
   const codeSpec = codePaths.length > 0 ? codePaths.map((p) => (p === "" ? ":/" : `:/${p}`)) : [":/", `:(top,exclude)${ontologyPath}`];
@@ -61,8 +62,8 @@ export function reviewContextCommand(args: readonly string[], io: CliIo): number
     commits: listCommits(git, range, values.since as string | undefined).map((sha) => ({ sha, ...commitSubjectAndTrailers(git, sha) })),
     ontologyText: git.tryRun(["show", "--no-textconv", `${head}:${ontologyPath}`]),
     impact: impactOf(range, ontology, io),
-    ontologyDiff: git.run(["diff", ...PLAIN_DIFF, base, head, "--", `:/${ontologyPath}`]),
-    codeDiff: git.run(["diff", ...PLAIN_DIFF, base, head, "--", ...codeSpec]),
+    ontologyDiff: git.run(["diff", ...PLAIN_DIFF, start, head, "--", `:/${ontologyPath}`]),
+    codeDiff: git.run(["diff", ...PLAIN_DIFF, start, head, "--", ...codeSpec]),
   });
 
   const output = values.output as string | undefined;

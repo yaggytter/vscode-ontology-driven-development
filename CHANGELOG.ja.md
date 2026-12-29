@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **`oont review-context` は、枝分かれした点から比べます。** 以前は、枝を作ったあとに `<base>` に入ったほかの人の変更が、逆向きの差分として出ていました。浅い clone のように共通のコミットがないときは、終了コード 2 で止まります。
 - **`oont review-context` に、影響の節が付きます。** 同じ範囲についての `oont impact` の一覧（壊れる変更の印が付いた、変わった要素、影響を受けるアクション型、要件、エージェント用のツール）が入ります。どのコミットも名指ししていないのに影響を受けるアクションに、レビューする人が気付けます。スキルのレビューの手順にも、この節についての問いを足しました。
 - **`oont export states` で、状態遷移図を書き出せます。** `allowedFrom` とルールから Mermaid の文字を作ります。GitHub では図になり、どのアクションがどの状態からどの状態へ移すか、出ていくアクションのない状態はどれかが分かります。`allowedFrom` がないのに状態を変えるアクションは、推測で線を引かずに名前だけを書きます。拡張機能にも同じ書き出しがあり、`oont check` でファイルを最新に保てます（`kind: states`）。[`oont export states`](docs/ja/reference/cli.md#oont-export-states) をご覧ください。
 - **アクション型に、実行できる状態を書けます。** `allowedFrom: { booking: { status: [reserved] } }` と書くと、承認のあとでもできる操作はどれかなどが、式を読まなくても分かります。断るのは今までどおり validation で、`allowedFrom` はその内容の宣言です。要約、エージェント用のツール定義、アクションパネル、Turtle に出ます。`oont impact` は、変更に `behavior` の印を付けます。CEL の式や通る例と食い違うと警告（`allowed-from-mismatch`）、どこからも着かない状態を書くとお知らせ（`allowed-from-unreachable`）が出ます。0.10.2 以前では「知らない項目」の警告が出ます。[実行できる状態](docs/ja/reference/object-ontology-format.md#実行できる状態)をご覧ください。

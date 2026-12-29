@@ -691,7 +691,7 @@ actionTypes:
 
   exportReviewContext:
     displayName: AI レビューの材料を書き出す
-    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの変更の影響（oont impact と同じ一覧。コードの場所は除く。比べられなければその理由）、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。
+    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの変更の影響（oont impact と同じ一覧。コードの場所は除く。比べられなければその理由）、オントロジーの差分、コードの差分を Markdown にまとめる。差分と影響は、base と head の枝分かれの点と head を比べる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。
     requirements: [REQ-055, REQ-051, REQ-057, REQ-058, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -703,9 +703,9 @@ actionTypes:
       - { op: createObject, objectType: ExportArtifact, set: { artifactId: $artifactId, kind: reviewContext, producedBy: cli } }
       - { op: createLink, linkType: exportSource, from: artifactId, to: document }
     validations:
-      - description: 範囲が base..head の形で、カレントディレクトリが Git のリポジトリの中にあり、base、head、since が解決できること。満たさなければ終了コード 2。
+      - description: 範囲が base..head の形で、カレントディレクトリが Git のリポジトリの中にあり、base、head、since が解決でき、base と head の枝分かれの点が見つかること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-055]
-        expr: "isTwoDotRange(range) && isGitRepository(cwd) && resolves(base(range)) && resolves(head(range)) && (since == null || resolves(since))"
+        expr: "isTwoDotRange(range) && isGitRepository(cwd) && resolves(base(range)) && resolves(head(range)) && mergeBase(base(range), head(range)) != null && (since == null || resolves(since))"
     sideEffects:
       - 標準出力か -o で指定したファイルに Markdown を書く。
 
