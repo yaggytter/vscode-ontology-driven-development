@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **`oont impact` の JSON に、影響を受けるアクション型の指紋が付きます。** 前と後の2つで、人が確かめる中身（アクション型そのものと、ルールと式が使うプロパティとリンク）が変わらなければ同じです。[`oont impact`](docs/ja/reference/cli.md#oont-impact) をご覧ください。
 - **`oont review-context` は、枝分かれした点から比べます。** 以前は、枝を作ったあとに `<base>` に入ったほかの人の変更が、逆向きの差分として出ていました。浅い clone のように共通のコミットがないときは、終了コード 2 で止まります。
 - **`oont review-context` に、影響の節が付きます。** 同じ範囲についての `oont impact` の一覧（壊れる変更の印が付いた、変わった要素、影響を受けるアクション型、要件、エージェント用のツール）が入ります。どのコミットも名指ししていないのに影響を受けるアクションに、レビューする人が気付けます。スキルのレビューの手順にも、この節についての問いを足しました。
 - **`oont export states` で、状態遷移図を書き出せます。** `allowedFrom` とルールから Mermaid の文字を作ります。GitHub では図になり、どのアクションがどの状態からどの状態へ移すか、出ていくアクションのない状態はどれかが分かります。`allowedFrom` がないのに状態を変えるアクションは、推測で線を引かずに名前だけを書きます。拡張機能にも同じ書き出しがあり、`oont check` でファイルを最新に保てます（`kind: states`）。[`oont export states`](docs/ja/reference/cli.md#oont-export-states) をご覧ください。

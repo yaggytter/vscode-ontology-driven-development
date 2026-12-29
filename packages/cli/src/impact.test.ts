@@ -121,7 +121,7 @@ Code (1)
         old: "v1.oont.yaml",
         new: "v3.oont.yaml",
         changed: [{ element: "actionTypes.lendItem", change: "modified", parts: ["validations.isIn.description"], breaks: [], behavior: true }],
-        affected: [{ element: "actionTypes.lendItem", via: ["actionTypes.lendItem"], certainty: "direct", reasons: ["changed itself"] }],
+        affected: [{ element: "actionTypes.lendItem", via: ["actionTypes.lendItem"], certainty: "direct", reasons: ["changed itself"], fingerprint: { old: "1:74ff8a38b9aa", new: "1:1545fde04408" } }],
         requirements: ["REQ-001"],
         code: [
           { element: "actionTypes.lendItem", path: "src/lend.ts", line: 1, test: false },
@@ -214,6 +214,18 @@ describe("REQ-057 analyzeImpact: a Git range", () => {
     expect(code).toBe(0);
     expect(report.changed).toEqual([{ element: "objectTypes.Item", change: "modified", parts: ["properties.state.enum"], breaks: [], behavior: false }]);
     expect(report).toMatchObject({ old: `${FILE}@${git("rev-parse", "v1").slice(0, 7)}`, new: `${FILE}@work` });
+  });
+
+  it("REQ-083 analyzeImpact: gives the same fingerprint when only other things changed, and follows a new name", async () => {
+    write("before.oont.yaml", V1);
+    const fingerprints = async (text: string): Promise<unknown> => {
+      write("after.oont.yaml", text);
+      return JSON.parse((await run(["before.oont.yaml", "after.oont.yaml", "--format", "json"])).out).affected.map((a: { fingerprint: unknown }) => a.fingerprint);
+    };
+    const same = [{ old: "1:74ff8a38b9aa", new: "1:74ff8a38b9aa" }];
+    expect(await fingerprints(V1.replace("REQ-001: Lend an item", "REQ-001: Lend one item"))).toEqual(same);
+    expect(await fingerprints(V1.replace("  lendItem:\n", "  handOut:\n    renamedFrom: lendItem\n"))).toEqual(same);
+    expect(await fingerprints(V1.replace("  lendItem:\n", "  handOut:\n"))).toEqual([{ old: null, new: "1:74ff8a38b9aa" }]);
   });
 
   it("REQ-057 analyzeImpact: takes --ontology from the current directory", async () => {

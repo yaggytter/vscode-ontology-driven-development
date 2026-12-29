@@ -482,6 +482,13 @@ Agent tools (2)
 
 JSON のレポートの中身も同じです。`old`、`new`、`changed`、`affected`（`via` は、何を通して影響するか）、`requirements`、`code` と `untraced`（`--code` があるときだけ）、`tools`、`toolListReordered`、`breaking`（データが合わなくなる要素の数と、壊れるツールの数）、`problems`（`--fail-on` に当てはまったもの）があります。ファイルが新しいとき、`old` は `null` です。`changed` の1件ごとに `breaks`（`data`、`tools`）と `behavior` があり、当てはまれば `renamedFrom` か `looksRenamedFrom` も付きます。
 
+`affected` の1件ごとに、前と後の版でのアクション型の指紋 `fingerprint` が付きます。`{ "old": "1:74ff8a38b9aa", "new": "1:1545fde04408" }` のような形で、その版にアクション型がなければ `null` です。2つが同じなら、人が確かめる中身は変わっていません。
+
+- **指紋に入るもの**：アクション型に書いた全部（説明文と例も）。ルールが入れるプロパティ、式が読むプロパティ、`allowedFrom` に書いたプロパティの `type`・`enum`・`required`・`unit`。ルールと式が使うリンクの、両端の型・名前・多重度。
+- **入らないもの**：アクション型の名前、`displayName`、`requirements`、`renamedFrom`、`x-` の項目、使っていないプロパティ、型とプロパティの説明文、パラメーター・validation・`enum` の値の順、式の中の空白とコメント、`objects` のデータ（例が使うものも含む）。
+
+コロンの前の数字は、`oont` が指紋の作り方を変えると変わります。違う数字の指紋は比べないでください。`exprLanguage: cel` がないファイルでは、式が読むプロパティが分からないので入らず、式は空白も含めて書いたとおりに比べます。オブジェクト型や `reversedBy` のアクション型など、アクション型の中で使っている名前を変えると、指紋も変わります。指紋で分かるのは変わったことだけで、正しいかどうかは分かりません。
+
 CI では、`fetch-depth: 0` でチェックアウトします。
 
 ```sh
