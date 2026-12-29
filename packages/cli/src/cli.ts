@@ -6,6 +6,7 @@ import { commitsCommand } from "./commits";
 import { exportCommand } from "./export";
 import { coverageCommand, traceCommand } from "./rootChecks";
 import { impactCommand } from "./impact";
+import { questionsCommand } from "./questions";
 import { reviewContextCommand } from "./reviewContext";
 import { sliceCommand } from "./slice";
 import { validateCommand } from "./validate";
@@ -31,6 +32,7 @@ const USAGE = `Usage:
                 [--fail-on breaking|tools|untraced|requirements]...
                 [--format text|json]
   oont impact   <base>..<head> --ontology <file> [the same options]
+  oont questions <questions-file>... [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
                 [--since <commit>] [-o <out>]
   oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -88,6 +90,12 @@ impact    Lists what a change of the ontology reaches: the changed elements, the
           comment in the code names an affected action type; requirements: a
           requirement of the registry changed or is gone). Exit code 2: a
           version has errors, or for Git and usage problems.
+questions Asks what you ask after every change, such as "which actions can
+          change an amount of money?", and compares with the answers that a
+          person confirmed in the same file. New, gone or changed elements, a
+          name that the ontology does not have, and a question without an
+          answer all give exit code 1. It shows what to write, but never
+          writes to the file. Exit code 2: a file cannot be read.
 review-context
           Writes Markdown for reviewing <base>..<head> against the ontology:
           commits and trailers, the named elements as written at <head>,
@@ -128,6 +136,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ["commits", commitsCommand],
   ["check", checkCommand],
   ["impact", impactCommand],
+  ["questions", questionsCommand],
   ["review-context", reviewContextCommand],
   ["export", exportCommand],
   ["slice", sliceCommand],

@@ -27,6 +27,7 @@ oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--f
 oont check    [--config <file>] [--commits <range>] [--format text|json]
 oont impact   <old-file> <new-file> [--code <path>...] [--fail-on breaking|tools|untraced|requirements]... [--format text|json]
 oont impact   <base>..<head> --ontology <file> [--code <path>...] [--fail-on ...]... [--format text|json]
+oont questions <questions-file>... [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
@@ -46,6 +47,7 @@ oont --version
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
 | `check` | `oont.config.yaml` に書いたとおりに、上の検査をまとめて回します。 |
 | `impact` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツールを一覧にします。 |
+| `questions` | ファイルに書いた問いをオントロジーに聞き、人が確かめた答えと比べます。 |
 | `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
 | `export tools` | エージェントが呼べるアクション型を、AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
@@ -497,6 +499,117 @@ CI では、`fetch-depth: 0` でチェックアウトします。
 oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src >> "$GITHUB_STEP_SUMMARY"
 ```
 
+## `oont questions`
+
+```text
+oont questions <questions-file>... [--format text|json]
+```
+
+オントロジーが変わるたびに同じ問いを聞き、人が確かめた答えと比べます。「お金の額を変えられる操作はどれか」「取り消せないのに、エージェントが実行できる操作はどれか」といった問いは、1度なら簡単に答えられます。しかし、あとから足した操作で答えが変わっても、だれも気づかないことがあります。
+
+```yaml
+# ontology/room.questions.yaml
+ontologyQuestions: 1
+ontology: room.oont.yaml
+questions:
+  agentCannotUndo:
+    ask: 取り消せないのに、エージェントが承認なしで実行できる操作はどれか
+    find: actionTypes
+    where: { reversible: false, callers: agent }
+    without: [approval]
+    expect: [cancelBooking]
+  changesInUse:
+    ask: 使用中の予約を、まだ変えられる操作はどれか
+    find: actionTypes
+    where: { modifies: Booking, allowedFrom: { Booking.status: [inUse] } }
+    expect: []
+```
+
+```text
+$ oont questions ontology/room.questions.yaml
+agentCannotUndo: 取り消せないのに、エージェントが承認なしで実行できる操作はどれか
+  new       checkIn
+  After a person has checked them, write:
+    expect: [cancelBooking, checkIn]
+
+2 questions: 1 unchanged, 1 different
+```
+
+答えが正しいかどうかは判定しません。前に人が確かめた答えと同じかどうかだけを見ます。
+
+### 問いのファイル
+
+1つのファイルで、1つのオントロジーについて聞きます。名前は `<プロジェクト>.questions.yaml` を勧めます。JSON Schema は [`packages/core/schemas/ontology-questions.schema.json`](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/packages/core/schemas/ontology-questions.schema.json) にあります。
+
+| 項目 | 必須 | 意味 |
+| --- | --- | --- |
+| `ontologyQuestions` | はい | このファイルの版。`1` だけです。 |
+| `ontology` | はい | オントロジーのファイル。このファイルの場所から数えます。 |
+| `questions` | はい | 問いの名前と、その下に次の項目。 |
+| `ask` | はい | 人が読む問いの文章。ツールは読みません。 |
+| `find` | はい | `actionTypes` か `properties`。 |
+| `where`、`without` | どちらか | 選ぶ条件と、「書いていないこと」を求める項目。 |
+| `expect` か `reviewed` | いいえ | 確かめた答え。どちらもない問いは不合格になり、確かめるための答えを表示します。 |
+
+書ける条件は次のとおりです。
+
+| `find` | `where` | `without` |
+| --- | --- | --- |
+| `actionTypes` | `sets`（`property: Booking.price` か `unit: JPY`。両方書くと、同じ項目が両方に当てはまるもの）、`creates`・`modifies`・`deletes`（型）、`allowedFrom`（`Booking.status: [reserved]`）、`callers`、`reversible`、`approval`（だれが：`requester`・`reviewer`）、`trigger`（`event`・`schedule`）、`requirements`（アクションか、その validation の要件） | `approval`、`allowedFrom`、`reversible`、`trigger` |
+| `properties` | `objectType`、`type`、`unit` | `unit`、`enum`、`description` |
+
+- 条件は、書いたものすべてに当てはまる必要があります。リストの中は、どれか1つで足ります。「〜でない」や式は書けないので、問いを2つに分けてください。
+- `callers` を書いていないアクションは、`user` と `agent` とみなします。`reversible` を書いていないアクションは、`true` にも `false` にも当てはまりません。
+- **`allowedFrom` を書いていないアクションは、できるものとして数えます**（その型のモノを変えるか消すとき）。出力には `(no allowedFrom)` と付きます。書き忘れが「できない」に見えるのを防ぐためです。
+- アクションを探すとき、型の条件は、その型のインターフェース、それを実装する型、その型が実装する別のインターフェースにも当てはまります。1つのモノがそのどれでもありえて、どれへのルールでも変わるからです。項目の `unit` も同じです。`find: properties` の `objectType` は、その項目を書いた型だけを指します。
+- なるべく `property` より `unit` で聞いてください。`Claim.amount` について聞く問いは、新しい項目 `Claim.approvedAmount` を見つけません。
+
+### 確かめた答え
+
+- `expect: [cancelBooking]` は、名前だけを比べます。1つもないはずなら `[]` と書きます。
+- `reviewed` は、アクションの中身の[指紋](#json-のレポート-1)も比べるので、条件や計算が変わったことに気づけます。お金の問いのように、中身まで人が読んだものに使います。
+
+  ```yaml
+  reviewed:
+    pay: { fingerprint: "1:643546cae0da", on: 2026-12-02 }
+  ```
+
+  `on` は確かめた日です。省略でき、比べません。プロパティには指紋がないので、`expect` を使います。
+
+| 出力 | 意味 |
+| --- | --- |
+| `new` | いまは当てはまるが、だれも確かめていない。 |
+| `gone` | 確かめた答えにあるが、もう当てはまらない。名前か単位が変わったのかもしれません。 |
+| `changed` | 名前は同じで、指紋が違う。 |
+| `cannot ask` | 問いに書いた型、項目、状態、単位、要件がオントロジーにない。「0件」とは数えません。 |
+| `no answer yet` | `expect` も `reviewed` もない。 |
+
+`unit` を `unt` と書いたときのように、`oont` の知らない項目がオントロジーにあれば、答えが足りないかもしれないという注意を最初に出します。注意だけでは不合格にしないので、同じオントロジーに `oont validate --strict` も実行してください。
+
+表の結果はどれも不合格で、終了コードは 1 です。人が見たあとに書く行を表示します。`oont` が自分で書くことはなく、まとめて認めるオプションもありません。読まずに通しやすくなるためです。**エージェントには、違いを見せてもらい、`expect` と `reviewed` を勝手に書き換えさせないでください。** ツールでは防げないので、プルリクエストでこのファイルの変更を見る人を決めておきます。
+
+### 見つからないもの
+
+- 書いていない問いと、オントロジーに書いていないこと。`unit` のない金額や、`set` になく `description` にだけ書いた変更など。
+- リンクを作るか消すだけの操作。リンク型を聞く条件はありません。
+- 確かめたときから間違っていた答え。
+- コードがオントロジーのとおりに動くか。これは[例](object-ontology-format.md#例)とテストで確かめます。
+
+### 問いの JSON 出力
+
+`--format json` では、`files` にファイルごとの `path`、`ontology`、`warnings`（知らない項目の警告の行）、`questions` が入ります。オントロジーにエラーがあれば、`questions` の代わりに `errors` が入ります。`summary` は問いの件数です。問いごとの項目は次のとおりです。
+
+| 項目 | 意味 |
+| --- | --- |
+| `name`、`ask`、`find` | ファイルに書いたもの。 |
+| `status` | `same`、`different`、`noAnswer`、`cannotAsk` のどれか。 |
+| `confirmedAs` | `expect` か `reviewed`。どちらもなければ項目ごとなし。 |
+| `answer` | いま当てはまる名前のすべて。名前の順。 |
+| `new`、`gone`、`changed` | 違い。 |
+| `problems` | 聞けない理由。 |
+
+`oont impact` は、2つの版を比べて、変更が響くものをすべて出します。`oont questions` は1つの版だけを見るので Git の履歴が要らず、確かめた答えとの違いだけを出します。
+
 ## `oont review-context`
 
 変更をオントロジーに照らしてレビューするための材料（オントロジー駆動開発の AI レビュー）を書き出します。ローカルの `git` から作る決定論的な Markdown で、`oont` は LLM を呼びません。これをもとにエージェントか人がレビューします。
@@ -675,8 +788,8 @@ oont slice booking.oont.yaml reserveRoom --format summary   # LLM のコンテ�
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context`・`slice --changed` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact`・`review-context`・`slice --changed` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`slice` では、ファイルにエラーがある、知らない名前を書いた、`-o` が元のファイルを指している。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
+| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`questions`：答えが違う、聞けない問いか答えのない問いがある、またはオントロジーにエラーがある。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace`・`coverage`・`questions` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`questions` では、問いのファイルに知らない項目があるか、項目が足りない。`commits`・`impact`・`review-context`・`slice --changed` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact`・`review-context`・`slice --changed` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`slice` では、ファイルにエラーがある、知らない名前を書いた、`-o` が元のファイルを指している。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 
