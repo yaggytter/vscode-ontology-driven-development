@@ -166,7 +166,7 @@ describe("functions and types", () => {
 
   it("REQ-075 diagnoseDocument: messages use the type names of the ontology", () => {
     expect(found("room == booking")[0]).toContain("Room == Booking");
-    expect(found("placedOn < now")[0]).toMatch(/date < timestamp$/);
+    expect(found("placedOn + now == now")[0]).toMatch(/date \+ timestamp$/);
     expect(found("attendees + 1")[0]).toBe("error expr-not-boolean attendees + 1 | An expression must be true or false, but this is int.");
     expect(found("room.status == 'banana'")[0]).toBe("error expr-enum-value 'banana' | \"banana\" is not a value of Room.status. Use one of: active, suspended.");
     expect(found("reason == 'other'")[0]).toContain('"other" is not a value of reason.');
