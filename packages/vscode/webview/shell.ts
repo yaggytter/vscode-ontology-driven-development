@@ -41,6 +41,8 @@ export const APP_TEMPLATE = `
         <input id="schema-statements-checkbox" type="checkbox" />
         <span id="schema-statements-label"></span>
       </label>
+      <button id="slice-back-btn" type="button" class="toolbar-btn" hidden></button>
+      <button id="slice-all-btn" type="button" class="toolbar-btn" hidden></button>
       <button id="actions-toggle-btn" type="button" class="toolbar-btn" aria-pressed="false" hidden></button>
       <button id="sparql-toggle-btn" type="button" class="toolbar-btn" aria-pressed="false"></button>
       <button id="inspector-toggle-btn" type="button" class="icon-btn inspector-toggle-btn" hidden>
@@ -57,7 +59,7 @@ export const APP_TEMPLATE = `
       <div id="cy" tabindex="-1"></div>
       <div id="empty" class="empty" hidden></div>
       <div id="exploration-start" class="exploration-start" hidden></div>
-      <div id="canvas-summary" class="canvas-summary" hidden>
+      <div id="canvas-summary" class="canvas-summary" role="status" hidden>
         <strong id="canvas-title" class="canvas-title"></strong>
         <span id="canvas-meta" class="canvas-meta"></span>
       </div>

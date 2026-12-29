@@ -56,6 +56,9 @@ export interface ActionView {
   /** The states in which it can run, such as `booking.status = reserved` (REQ-080). */
   allowedFrom?: string[];
   affectedTypeIds: string[];
+  /** The rules and conditions in parts, for the page that people of the business read (REQ-016). */
+  effects: { op: OoRule["op"]; target: string; values?: string; description?: string }[];
+  conditions: { description: string; expr?: string }[];
   /** "REQ-001 Title" per requirement the action realizes (P1 F1); absent when there are none. */
   requirements?: string[];
 }
@@ -74,6 +77,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     const type = ontology.objectTypes.find((t) => t.apiName === apiName) ?? ontology.interfaces.find((i) => i.apiName === apiName);
     return type ? type.displayName ?? type.apiName : undefined;
   };
+  const linkNameOf = (apiName: string | undefined): string | undefined => ontology.linkTypes.find((l) => l.apiName === apiName)?.displayName ?? apiName;
   const language = ontology.exprLanguage === "cel" ? "CEL: " : "";
   const titles = new Map(ontology.requirements.map((r) => [r.id, r.title]));
   const requirementLine = (id: string): string => (titles.get(id) ? `${id} ${titles.get(id)}` : id);
@@ -113,6 +117,16 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     ...(action.reversible !== undefined ? { reversible: { value: action.reversible, by: action.reversedBy ?? [] } } : {}),
     ...(action.approval ? { approval: { by: action.approval.by, description: action.approval.description } } : {}),
     ...(action.allowedFrom ? { allowedFrom: describeAllowedFrom(action) } : {}),
+    effects: action.rules.map((rule) => {
+      const values = describeSetValues(rule);
+      return {
+        op: rule.op,
+        target: (rule.objectType && nameOf(rule.objectType)) ?? linkNameOf(rule.linkType) ?? "",
+        ...(values ? { values } : {}),
+        ...(rule.description ? { description: rule.description } : {}),
+      };
+    }),
+    conditions: action.validations.map(({ description, expr }) => ({ description, ...(expr ? { expr } : {}) })),
     affectedTypeIds: actionAffectedTypes(ontology, action).map((name) => typeIri(ns, name)),
     ...(action.requirements.length ? { requirements: action.requirements.map(requirementLine) } : {}),
   }));

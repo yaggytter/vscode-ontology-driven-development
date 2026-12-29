@@ -12,7 +12,7 @@ import type {
   WebviewToHostMessage,
 } from "../shared/messages";
 import { isEditableLanguage } from "../util/languages";
-import { loadDocumentModel, resolveDocumentKind } from "./documentModel";
+import { documentSlice, loadDocumentModel, resolveDocumentKind } from "./documentModel";
 import { handleObjectOntologyEdit, isObjectOntologyEditMessage } from "./objectOntologyEditHandlers";
 import { locateObjectOntologyElement } from "./objectOntologyLocate";
 import {
@@ -28,6 +28,8 @@ import { handleRunSparql } from "./sparqlHandler";
 import { sparqlSampleQueries } from "./sparqlSamples";
 
 interface PanelState {
+  /** The elements that the schema view starts from; empty when it draws everything. */
+  sliceStarts: string[];
   panel: vscode.WebviewPanel;
   document: vscode.TextDocument;
   disposables: vscode.Disposable[];
@@ -197,6 +199,21 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionAllowedFromLabel: vscode.l10n.t("Allowed from"),
     renamedFromLabel: vscode.l10n.t("Earlier name"),
     actionExportToolsLabel: vscode.l10n.t("Export as agent tools"),
+    sliceStartLabel: vscode.l10n.t("Show only what belongs to it"),
+    sliceExpandLabel: vscode.l10n.t("Also show what belongs to it"),
+    sliceAllLabel: vscode.l10n.t("Show all"),
+    sliceTitle: vscode.l10n.t("Only what belongs to {0}"),
+    slicePartialHint: vscode.l10n.t("Shown only in part, to say who the other side is. It cannot be edited here."),
+    sliceEmpty: vscode.l10n.t("No object type belongs to it."),
+    legendPartial: vscode.l10n.t("Shown only in part"),
+    cardDoesLabel: vscode.l10n.t("What it does"),
+    cardEffectsLabel: vscode.l10n.t("What changes"),
+    cardExpressionsLabel: vscode.l10n.t("Expressions"),
+    cardCreates: vscode.l10n.t("Creates {0}"),
+    cardChanges: vscode.l10n.t("Changes {0}"),
+    cardDeletes: vscode.l10n.t("Deletes {0}"),
+    cardLinks: vscode.l10n.t("Links: {0}"),
+    cardUnlinks: vscode.l10n.t("Unlinks: {0}"),
   };
   if (kind !== "objectOntology") {
     return base;
@@ -257,6 +274,7 @@ export async function openPreview(
     document,
     disposables: [],
     algorithm: config.get<"fcose" | "dagre">("preview.layout", "fcose"),
+    sliceStarts: [],
     defaultViewMode: config.get<ViewMode>("preview.defaultView", "schema"),
   };
   panels.set(key, state);
@@ -391,6 +409,10 @@ async function handleWebviewMessage(
     case "setLayoutAlgorithm":
       state.algorithm = message.algorithm;
       return;
+    case "setSlice":
+      state.sliceStarts = message.starts;
+      await sendSlice(state);
+      return;
     case "exportPng":
       await exportDiagramPng(state, message.dataUri);
       return;
@@ -420,7 +442,7 @@ async function exportDiagramPng(state: PanelState, dataUri: string): Promise<voi
 }
 
 async function sendInit(context: vscode.ExtensionContext, state: PanelState): Promise<void> {
-  const model = await loadDocumentModel(state.document);
+  const model = await loadDocumentModel(state.document, state.sliceStarts);
   if (!model) {
     return;
   }
@@ -431,6 +453,7 @@ async function sendInit(context: vscode.ExtensionContext, state: PanelState): Pr
     graph: model.graph,
     schema: model.schema,
     actions: model.actions,
+    slice: model.slice,
     layout: getDocumentLayout(context, state.document.uri),
     editableNodeIds: model.editableNodeIds,
     commentEditableNodeIds: model.commentEditableNodeIds,
@@ -455,7 +478,7 @@ function scheduleRefresh(state: PanelState): void {
 }
 
 async function pushUpdate(state: PanelState): Promise<void> {
-  const model = await loadDocumentModel(state.document);
+  const model = await loadDocumentModel(state.document, state.sliceStarts);
   if (!model) {
     return;
   }
@@ -465,11 +488,18 @@ async function pushUpdate(state: PanelState): Promise<void> {
     graph: model.graph,
     schema: model.schema,
     actions: model.actions,
+    slice: model.slice,
     editableNodeIds: model.editableNodeIds,
     commentEditableNodeIds: model.commentEditableNodeIds,
     parseErrorMessage: model.parseErrorMessage,
   };
   await state.panel.webview.postMessage(message);
+}
+
+// Ontology: actionTypes.setDiagramSlice, actionTypes.stepBackSlice (REQ-016)
+async function sendSlice(state: PanelState): Promise<void> {
+  const slice = documentSlice(state.document, state.sliceStarts);
+  await state.panel.webview.postMessage({ type: "slice", slice } satisfies HostToWebviewMessage);
 }
 
 async function jumpToNode(document: vscode.TextDocument, nodeId: string): Promise<void> {

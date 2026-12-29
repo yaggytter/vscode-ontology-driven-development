@@ -115,6 +115,8 @@ export interface SchemaRequirement {
 }
 
 export interface SchemaEntity {
+  /** The diagram shows only who it is: it cannot be edited there (REQ-016). */
+  isPartial?: true;
   /** Fully resolved IRI — the diagram node id. */
   id: string;
   name: string;

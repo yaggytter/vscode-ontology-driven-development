@@ -264,5 +264,20 @@
   "{0} of {1} elements": "{1} 要素のうち {0}",
   "Show {0} more": "ほか {0} 件を表示",
   "Earlier name": "前の名前",
-  "Allowed from": "実行できる状態"
+  "Allowed from": "実行できる状態",
+  "Show only what belongs to it": "関係するものだけを表示",
+  "Also show what belongs to it": "これに関係するものも表示",
+  "Show all": "全体を表示",
+  "Only what belongs to {0}": "{0} に関係するものだけ",
+  "Shown only in part, to say who the other side is. It cannot be edited here.": "相手がだれかを示すために、一部だけを表示しています。ここでは編集できません。",
+  "No object type belongs to it.": "関係するオブジェクト型はありません。",
+  "Shown only in part": "一部だけを表示",
+  "What it does": "できること",
+  "What changes": "変わるもの",
+  "Expressions": "式",
+  "Creates {0}": "{0} を作る",
+  "Changes {0}": "{0} を変える",
+  "Deletes {0}": "{0} を消す",
+  "Links: {0}": "「{0}」をつなぐ",
+  "Unlinks: {0}": "「{0}」を外す"
 }

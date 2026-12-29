@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **スキーマビューで、要素に関係するものだけを描けます。** Object Ontology のアクション・型・リンクで、**関係するものだけを表示**を押します。範囲は `oont slice` と同じです。相手がだれかを示すだけの型は、点線の枠で一部の項目だけを出し、編集できません。アクションでは、平易な言葉の1枚の説明が Inspector に出ます。**戻る**、Backspace、Alt+← で1つ戻り、**全体を表示**で全体に戻ります。
 - **`oont slice` が、指定した要素や要件に関係する部分だけを書き出します。** `oont slice app.oont.yaml reserveRoom --format summary` のように使います。`--changed main..HEAD` では、ブランチで変えた要素から切り抜きます。大きなオントロジーを人やエージェントが読むためのものです。[`oont slice`](docs/ja/reference/cli.md#oont-slice) をご覧ください。
 - 会議室予約のサンプルとスキルのひな形に、アクションを実行できる状態（`allowedFrom`）を書きました。[チュートリアル](docs/ja/odd/tutorial-requirements-to-ontology.md)にも、その章を足しました。
 - **`oont impact` の JSON に、影響を受けるアクション型の指紋が付きます。** 前と後の2つで、人が確かめる中身（アクション型そのものと、ルールと式が使うプロパティとリンク）が変わらなければ同じです。[`oont impact`](docs/ja/reference/cli.md#oont-impact) をご覧ください。

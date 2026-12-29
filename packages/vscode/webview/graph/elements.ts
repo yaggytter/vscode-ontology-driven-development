@@ -51,7 +51,7 @@ export function schemaToElements(schema: SchemaModel, editableIds: Set<string>):
         comment: entity.description ?? "",
         origin: entity.origin,
       },
-      classes: editableIds.has(entity.id) ? "editable" : "",
+      classes: [...(editableIds.has(entity.id) && !entity.isPartial ? ["editable"] : []), ...(entity.isPartial ? ["partial"] : [])].join(" "),
     });
   }
 

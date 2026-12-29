@@ -31,6 +31,10 @@ export function renderLegend(container: HTMLElement, strings: UiStrings, schema:
     list.appendChild(legendRow("legend-swatch legend-swatch-inferred", strings.legendInferredEntity));
   }
 
+  if (schema.entities.some((e) => e.isPartial)) {
+    list.appendChild(legendRow("legend-swatch legend-swatch-partial", strings.legendPartial));
+  }
+
   const kinds = new Set(schema.relations.map((r) => r.kind));
   if (kinds.has("objectProperty")) {
     list.appendChild(legendRow("legend-line legend-line-relation", strings.legendRelation));

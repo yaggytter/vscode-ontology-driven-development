@@ -10,12 +10,13 @@ export interface ActionsControllerDeps {
   post: (message: WebviewToHostMessage) => void;
   /** Called when the panel opens, so a competing overlay (the SPARQL panel) can close. */
   onOpen: () => void;
+  onShowOnly: (actionId: string) => void;
 }
 
 export interface ActionsController {
   /** Builds the panel; `enabled` is false for RDF documents, which have no actions. */
   install: (strings: UiStrings, enabled: boolean) => void;
-  update: (actions: readonly ActionView[]) => void;
+  update: (actions: readonly ActionView[], canShowOnly: boolean) => void;
   /** Re-applies the highlight after a full element rebuild (which drops classes). */
   reapply: () => void;
   close: () => void;
@@ -80,12 +81,19 @@ export function createActionsController(deps: ActionsControllerDeps): ActionsCon
           reapply();
         },
         onRevealInSource: (actionId) => deps.post({ type: "jumpToNode", nodeId: actionId }),
+        onShowOnly: (actionId) => {
+          // The panel lies on the diagram, which is what the user asked to see.
+          // Closing it would drop the keyboard focus, which is in the panel.
+          deps.toggleButton.focus();
+          setVisible(false);
+          deps.onShowOnly(actionId);
+        },
         onExportTools: () => deps.post({ type: "exportAgentTools" }),
       });
       deps.mount.replaceChildren(panel.element);
     },
-    update: (actions) => {
-      panel?.update(actions);
+    update: (actions, canShowOnly) => {
+      panel?.update(actions, canShowOnly);
     },
     reapply,
     close: () => setVisible(false),

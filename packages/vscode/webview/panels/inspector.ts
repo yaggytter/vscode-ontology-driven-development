@@ -28,6 +28,8 @@ export interface InspectorCallbacks extends RevealCallback {
   onAddProperty: (entityId: string) => void;
   /** Deletes a declared property's or relation's entire declaration (see src/edit/deleteStatement.ts). */
   onDeleteDeclaration: (iri: string) => void;
+  /** Buttons that draw only what belongs to the element, or add it to what is drawn. None for documents without slices. */
+  sliceButtons?: (id: string) => Array<{ label: string; onClick: () => void }>;
 }
 
 function relationLabel(strings: UiStrings, rel: SchemaRelation): string {
@@ -88,6 +90,24 @@ export function renderEmptySelection(container: HTMLElement, strings: UiStrings)
   );
 }
 
+function renderSliceButtons(container: HTMLElement, id: string, { sliceButtons }: InspectorCallbacks): void {
+  for (const { label, onClick } of sliceButtons?.(id) ?? []) {
+    container.appendChild(h("button", { className: "inspector-reveal-btn", text: label, attrs: { type: "button" }, onClick }));
+  }
+}
+
+/** A type that only shows who the other side is (REQ-016): nothing here can be edited. */
+function renderPartialEntity(container: HTMLElement, strings: UiStrings, entity: SchemaEntity, callbacks: InspectorCallbacks): void {
+  container.appendChild(
+    h("div", { className: "inspector-header", children: [h("span", { className: "inspector-icon", text: entity.icon }), h("span", { text: entity.name })] }),
+  );
+  container.appendChild(h("p", { className: "inspector-hint", text: strings.slicePartialHint }));
+  container.appendChild(h("h4", { className: "panel-heading", text: strings.propertiesLabel }));
+  container.appendChild(h("ul", { className: "inspector-list", children: entity.properties.map((p) => h("li", { className: "inspector-list-item", text: `${p.name}: ${p.type}${p.isIdentifier ? " 🔑" : ""}` })) }));
+  renderSliceButtons(container, entity.id, callbacks);
+  container.appendChild(h("button", { className: "inspector-reveal-btn", text: strings.revealInSource, onClick: () => callbacks.onRevealInSource(entity.id) }));
+}
+
 // Ontology: actionTypes.selectElement (REQ-011)
 export function renderEntitySelection(
   container: HTMLElement,
@@ -98,6 +118,10 @@ export function renderEntitySelection(
   commentEditable: boolean,
 ): void {
   clear(container);
+  if (entity.isPartial) {
+    renderPartialEntity(container, strings, entity, callbacks);
+    return;
+  }
 
   const header = h("div", { className: "inspector-header inspector-entity-header" });
   header.appendChild(h("span", { className: "inspector-icon", text: entity.icon }));
@@ -277,6 +301,7 @@ export function renderEntitySelection(
     container.appendChild(relList);
   }
 
+  renderSliceButtons(container, entity.id, callbacks);
   container.appendChild(
     h("button", { className: "inspector-reveal-btn", text: strings.revealInSource, onClick: () => callbacks.onRevealInSource(entity.id) }),
   );
@@ -327,6 +352,9 @@ export function renderRelationSelection(
     container.appendChild(attrList);
   }
 
+  if (relation.iri) {
+    renderSliceButtons(container, relation.iri, callbacks);
+  }
   const revealIri = relation.iri ?? relation.source;
   container.appendChild(
     h("button", { className: "inspector-reveal-btn", text: strings.revealInSource, onClick: () => callbacks.onRevealInSource(revealIri) }),

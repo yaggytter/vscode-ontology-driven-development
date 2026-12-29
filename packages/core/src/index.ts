@@ -28,6 +28,7 @@ export * from "./coverageResults";
 export * from "./junit";
 export * from "./reviewContext";
 export * from "./impact/impact";
+export { sliceScope, type SliceStart } from "./slice/scope";
 export { sliceOntology, type SliceRequest, type SliceResult } from "./slice/slice";
 export { actionContents, CONTENT_VERSION } from "./impact/content";
 export type { AffectedAction, Certainty } from "./impact/affected";

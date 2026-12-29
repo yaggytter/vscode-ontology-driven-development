@@ -60,6 +60,12 @@ export function schemaStyle(): cytoscape.StylesheetStyle[] {
       style: { "border-style": "dashed", opacity: 0.85 },
     },
     {
+      // Only says who the other side is; see graph/sliceSchema.ts. After the
+      // origin rules, so that it also wins over them.
+      selector: "node.partial",
+      style: { "border-style": "dotted", "background-opacity": 0.45, height: 48 },
+    },
+    {
       selector: "node.editable",
       style: { "border-width": 2 },
     },

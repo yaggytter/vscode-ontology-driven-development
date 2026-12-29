@@ -22,6 +22,8 @@ const ACTION: ActionView = {
   validations: ["<img src=x onerror=alert(1)>"],
   sideEffects: [],
   affectedTypeIds: ["urn:x#Order"],
+  effects: [{ op: "modifyObject", target: "Order", values: "status = served" }],
+  conditions: [{ description: "<img src=x onerror=alert(1)>" }],
 };
 
 describe("renderActionDetails", () => {
@@ -95,8 +97,8 @@ describe("renderActionDetails: undoing and approval", () => {
 describe("createActionsPanel", () => {
   it("selects and deselects an action, reporting it to the caller", () => {
     const onSelect = vi.fn();
-    const panel = createActionsPanel(strings, { onSelect, onRevealInSource: vi.fn(), onExportTools: vi.fn() });
-    panel.update([ACTION]);
+    const panel = createActionsPanel(strings, { onSelect, onRevealInSource: vi.fn(), onExportTools: vi.fn(), onShowOnly: vi.fn() });
+    panel.update([ACTION], false);
     const header = panel.element.querySelector<HTMLButtonElement>(".action-item-header")!;
     header.click();
     expect(onSelect).toHaveBeenLastCalledWith(ACTION);
@@ -107,17 +109,17 @@ describe("createActionsPanel", () => {
 
   it("clears the selection when the action disappears", () => {
     const onSelect = vi.fn();
-    const panel = createActionsPanel(strings, { onSelect, onRevealInSource: vi.fn(), onExportTools: vi.fn() });
-    panel.update([ACTION]);
+    const panel = createActionsPanel(strings, { onSelect, onRevealInSource: vi.fn(), onExportTools: vi.fn(), onShowOnly: vi.fn() });
+    panel.update([ACTION], false);
     panel.element.querySelector<HTMLButtonElement>(".action-item-header")!.click();
-    panel.update([]);
+    panel.update([], false);
     expect(onSelect).toHaveBeenLastCalledWith(undefined);
     expect(panel.element.textContent).toContain("actionsEmpty");
   });
 
   it("starts hidden and asks the host to export tools", () => {
     const onExportTools = vi.fn();
-    const panel = createActionsPanel(strings, { onSelect: vi.fn(), onRevealInSource: vi.fn(), onExportTools });
+    const panel = createActionsPanel(strings, { onSelect: vi.fn(), onRevealInSource: vi.fn(), onExportTools, onShowOnly: vi.fn() });
     expect(panel.isVisible()).toBe(false);
     panel.element.querySelector<HTMLButtonElement>(".sparql-panel-header button")!.click();
     expect(onExportTools).toHaveBeenCalled();
@@ -146,5 +148,25 @@ describe("renderLegend for Object Ontology models", () => {
     expect(text).toContain("legendLinkType");
     expect(text).toContain("legendImplements");
     expect(text).not.toContain("legendClass");
+  });
+});
+
+describe("Show only what belongs to it", () => {
+  function open(canShowOnly: boolean): { panel: ReturnType<typeof createActionsPanel>; onShowOnly: ReturnType<typeof vi.fn>; button: HTMLButtonElement | undefined } {
+    const onShowOnly = vi.fn();
+    const panel = createActionsPanel(strings, { onSelect: vi.fn(), onRevealInSource: vi.fn(), onExportTools: vi.fn(), onShowOnly });
+    panel.update([ACTION], canShowOnly);
+    panel.element.querySelector<HTMLButtonElement>(".action-item-header")?.click();
+    return { panel, onShowOnly, button: Array.from(panel.element.querySelectorAll("button")).find((b) => b.textContent === "sliceStartLabel") };
+  }
+
+  it("REQ-016 setDiagramSlice: asks for the selected action", () => {
+    const { onShowOnly, button } = open(true);
+    button?.click();
+    expect(onShowOnly).toHaveBeenCalledWith(ACTION.id);
+  });
+
+  it("REQ-016 setDiagramSlice: is not offered where nothing can be cut out", () => {
+    expect(open(false).button).toBeUndefined();
   });
 });

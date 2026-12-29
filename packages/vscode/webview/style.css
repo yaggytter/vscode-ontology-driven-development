@@ -1015,6 +1015,10 @@ summary:focus-visible {
   border-radius: 50%;
 }
 
+.legend-swatch-partial {
+  border: 2px dotted var(--vscode-descriptionForeground);
+}
+
 .legend-swatch-inferred {
   border-style: dashed;
 }
@@ -1737,4 +1741,20 @@ summary:focus-visible {
 .exploration-title:focus-visible {
   outline: 1px solid var(--ov-focus);
   outline-offset: 2px;
+}
+
+/* One page per action type that the drawing starts from (REQ-016). */
+.action-card {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.action-card-title {
+  margin: 0;
+}
+
+.action-card code {
+  white-space: pre-wrap;
 }
