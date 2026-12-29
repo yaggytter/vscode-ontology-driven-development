@@ -173,6 +173,13 @@
       "type": "string",
       "description": "IRI used for the RDF projection; must end in #, / or :."
     },
+    "exprLanguage": {
+      "type": "string",
+      "enum": [
+        "cel"
+      ],
+      "description": "The language of the expr of every validation. With cel, the tools check the expressions; without this field they do not read them."
+    },
     "objectTypes": {
       "type": [
         "object",

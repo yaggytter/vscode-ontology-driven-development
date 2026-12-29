@@ -12,7 +12,7 @@ Thank you for helping make ontology work more approachable in VS Code. Bug fixes
 
 ## Development setup
 
-Requirements: Git, Node.js 22 or later, npm, and VS Code 1.96 or later.
+Requirements: Git, Node.js 22.12 or later, npm, and VS Code 1.96 or later.
 
 ```bash
 git clone https://github.com/yaggytter/vscode-ontology-driven-development.git

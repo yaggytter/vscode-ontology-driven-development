@@ -12,7 +12,7 @@ VS Codeでのオントロジー作業を、より親しみやすくするため�
 
 ## 開発環境
 
-必要なものは、Git、Node.js 22以降、npm、VS Code 1.96以降です。
+必要なものは、Git、Node.js 22.12以降、npm、VS Code 1.96以降です。
 
 ```bash
 git clone https://github.com/yaggytter/vscode-ontology-driven-development.git

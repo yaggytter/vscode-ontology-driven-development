@@ -100,7 +100,7 @@ The [hands-on tutorial](tutorial-requirements-to-ontology.md) goes through these
 
 ## Current limits
 
-- The `expr` of a validation is documentation for people and AI agents. The tools do not evaluate it. Write expressions in a consistent style so that they can be used for test generation later.
+- The tools do not evaluate the `expr` of a validation. With `exprLanguage: cel` they check that it is [written correctly](../reference/object-ontology-format.md#expressions), not that it means what the description says.
 - Verification (does the code match the ontology?) is manual for now.
 - There is no dedicated place yet for read-only queries such as "list" or "search". Keep them in the requirements list if you need them.
 

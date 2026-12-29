@@ -62,6 +62,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     const type = ontology.objectTypes.find((t) => t.apiName === apiName) ?? ontology.interfaces.find((i) => i.apiName === apiName);
     return type ? type.displayName ?? type.apiName : undefined;
   };
+  const language = ontology.exprLanguage === "cel" ? "CEL: " : "";
   const titles = new Map(ontology.requirements.map((r) => [r.id, r.title]));
   const requirementLine = (id: string): string => (titles.get(id) ? `${id} ${titles.get(id)}` : id);
   return ontology.actionTypes.map((action) => ({
@@ -80,7 +81,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     })),
     rules: action.rules.map(describeRule),
     validations: action.validations.map(
-      (v) => `${v.expr ? `${v.description} (${v.expr})` : v.description}${v.requirements.length ? ` [${v.requirements.join(", ")}]` : ""}`,
+      (v) => `${v.expr ? `${v.description} (${language}${v.expr})` : v.description}${v.requirements.length ? ` [${v.requirements.join(", ")}]` : ""}`,
     ),
     sideEffects: action.sideEffects,
     ...(action.trigger ? { trigger: `${action.trigger.kind} · ${action.trigger.description}` } : {}),

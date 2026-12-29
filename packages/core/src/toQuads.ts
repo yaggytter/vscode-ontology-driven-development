@@ -357,6 +357,7 @@ export function objectOntologyToQuads(ontology: ObjectOntology): Quad[] {
   sink.iri(ns, RDF_TYPE, OWL_ONTOLOGY);
   sink.text(ns, RDFS_LABEL, ontology.name);
   sink.text(ns, RDFS_COMMENT, ontology.description);
+  sink.text(ns, `${OONT}exprLanguage`, ontology.exprLanguage);
   for (const iface of ontology.interfaces) {
     const iri = typeIri(ns, iface.apiName);
     sink.iri(iri, RDF_TYPE, OWL_CLASS);

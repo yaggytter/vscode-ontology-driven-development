@@ -65,6 +65,13 @@ actionTypes:
 `;
 
 describe("buildActionViews", () => {
+  it("REQ-074 selectElement: marks expressions as CEL when the file says so", () => {
+    const [plain] = buildActionViews(parseObjectOntology(DOC).ontology!);
+    const [cel] = buildActionViews(parseObjectOntology(DOC.replace("objectTypes:", "exprLanguage: cel\nobjectTypes:")).ontology!);
+    expect(plain.validations[1]).toContain("Fits (a <= b)");
+    expect(cel.validations[1]).toContain("Fits (CEL: a <= b)");
+  });
+
   it("resolves parameter types to diagram ids and describes rules", () => {
     const ontology = parseObjectOntology(DOC).ontology!;
     const [view] = buildActionViews(ontology);

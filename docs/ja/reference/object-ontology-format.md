@@ -22,6 +22,7 @@ VS Code 拡張機能と [`oont` CLI](cli.md) は同じコアライブラリを�
 | `name` | 文字列 | いいえ | オントロジーの名前。エクスポートに使います。 |
 | `description` | 文字列 | いいえ | 何を扱うオントロジーか。 |
 | `namespace` | 文字列 | いいえ | RDF に変換するときの IRI。末尾は `#`、`/`、`:` のいずれか。省略すると、`name` の ASCII の英数字から作った文字列で `urn:object-ontology:<slug>#` を使います。`name` が日本語などのときは書いてください。省略すると、「会議室予約」も「人事」も `urn:object-ontology:ontology#` になります。 |
+| `exprLanguage` | `cel` | いいえ | validation の `expr` を書く言語。[式](#式)を参照してください。 |
 | `requirements` | マッピング | いいえ | 要件台帳（要件 ID → 見出し）。[要件](#要件)を参照。 |
 | `objectTypes` | マッピング | いいえ | オブジェクト型。キーは API 名。 |
 | `interfaces` | マッピング | いいえ | インターフェース。キーは API 名。 |
@@ -244,11 +245,27 @@ validations:
 | フィールド | 型 | 必須 | 意味 |
 | --- | --- | --- | --- |
 | `description` | 文字列 | はい | ふつうの言葉で書いた条件。エージェントとレビューする人はここを読みます。 |
-| `expr` | 文字列 | いいえ | 同じ条件を式で書いたもの。人と AI エージェント向けの説明で、ツールは**評価しません**。アクションパネル、LLM 向けの要約（`expr:` の行）、Turtle（`oont:expr`）に出ます。エージェント用のツール定義に出るのは `description` だけです。 |
+| `expr` | 文字列 | いいえ | 同じ条件を式で書いたもの。ツールは**評価しません**。[`exprLanguage: cel`](#式) と書いてあれば、書き方が正しいかを検査します。アクションパネル、LLM 向けの要約（`expr:` の行）、Turtle（`oont:expr`）に出ます。エージェント用のツール定義に出るのは `description` だけです。 |
 | `requirements` | ID のリスト | いいえ | この validation が実現する要件。アクションの要件とは別に数え、アクションから引き継ぎません。 |
 | `x-*` | 任意 | いいえ | 拡張フィールド。 |
 
 文字列形式には `requirements` も `x-` フィールドも書けません。必要なときはマッピング形式にしてください。
+
+### 式
+
+トップレベルに `exprLanguage: cel` と書くと、ツールがすべての `expr` を [CEL](https://cel.dev/)（Common Expression Language）として検査します。CEL は条件を書くための小さな言語で、Kubernetes などで使われています。
+
+```yaml
+objectOntology: 1
+exprLanguage: cel
+name: Meeting Room Booking
+```
+
+- ファイル全体に効きます。書ける値は `cel` だけです。
+- 書かなければ、ツールは式を読みません。お知らせも出しません。`expr` は必須ではないので、CEL で書けない条件は `description` だけを書きます。
+- 正しくない式はエラーになります。エラーがあると、書き出しと図からの編集が止まります。
+- ツールは式を評価しません。`<=` のつもりで `attendees > room.capacity` と書いても、気付きません。
+- 要約に `Expressions are written in CEL.`、Turtle に `oont:exprLanguage "cel"` が出ます。アクションパネルの式には `CEL` と付きます。
 
 ### trigger
 

@@ -82,6 +82,7 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
     "",
     "Use these exact API names. Objects are identified by their type's primary key.",
     "Only the actions listed below may change data; everything else is read-only.",
+    ...(ontology.exprLanguage === "cel" ? ["Expressions are written in CEL."] : []),
   );
 
   if (ontology.objectTypes.length > 0) {
