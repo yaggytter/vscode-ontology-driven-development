@@ -15,13 +15,17 @@ export function renderLegend(container: HTMLElement, strings: UiStrings, schema:
   const origins = new Set(schema.entities.map((e) => e.origin));
   const list = h("div", { className: "legend-list" });
 
+  const hasAreas = schema.entities.some((e) => e.area);
+  if (hasAreas) {
+    list.appendChild(legendRow("legend-swatch legend-swatch-class", strings.areaKindLabel));
+  }
   if (origins.has("owlClass") || origins.has("rdfsClass")) {
     list.appendChild(legendRow("legend-swatch legend-swatch-class", strings.legendClass));
   }
   if (origins.has("skosConcept")) {
     list.appendChild(legendRow("legend-swatch legend-swatch-skos", strings.legendSkosConcept));
   }
-  if (origins.has("objectType")) {
+  if (origins.has("objectType") && !hasAreas) {
     list.appendChild(legendRow("legend-swatch legend-swatch-class", strings.legendObjectType));
   }
   if (origins.has("interface")) {
@@ -45,7 +49,7 @@ export function renderLegend(container: HTMLElement, strings: UiStrings, schema:
   if (kinds.has("skosBroader")) {
     list.appendChild(legendRow("legend-line legend-line-broader", strings.legendSkosBroader));
   }
-  if (kinds.has("linkType")) {
+  if (kinds.has("linkType") || kinds.has("areaLinks")) {
     list.appendChild(legendRow("legend-line legend-line-relation", strings.legendLinkType));
   }
   if (kinds.has("implements")) {
@@ -57,7 +61,8 @@ export function renderLegend(container: HTMLElement, strings: UiStrings, schema:
 
   details.appendChild(list);
 
-  if (schema.entities.length > 0) {
+  // The color of an area only tells it from the others.
+  if (schema.entities.length > 0 && !hasAreas) {
     details.appendChild(
       h("div", {
         className: "legend-color-guide",

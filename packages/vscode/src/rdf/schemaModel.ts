@@ -74,7 +74,7 @@ import {
 export type PropertyType = "string" | "integer" | "decimal" | "double" | "date" | "datetime" | "boolean" | "enum" | "other";
 export type Cardinality = "one-to-one" | "one-to-many" | "many-to-one" | "many-to-many" | "unspecified";
 export type EntityOrigin = "owlClass" | "rdfsClass" | "skosConcept" | "inferred" | "objectType" | "interface";
-export type RelationKind = "objectProperty" | "subClassOf" | "skosBroader" | "linkType" | "implements" | "extends";
+export type RelationKind = "objectProperty" | "subClassOf" | "skosBroader" | "linkType" | "implements" | "extends" | "areaLinks";
 
 /**
  * How a fact was arrived at. `"declared"` facts come straight from the text;
@@ -117,6 +117,8 @@ export interface SchemaRequirement {
 export interface SchemaEntity {
   /** The diagram shows only who it is: it cannot be edited there (REQ-016). */
   isPartial?: true;
+  /** Only on the map of a large ontology (REQ-017): this is a group of types, and no element of the document. */
+  area?: { counts: string; typeIds: string[]; typeNames: string[] };
   /** Fully resolved IRI — the diagram node id. */
   id: string;
   name: string;

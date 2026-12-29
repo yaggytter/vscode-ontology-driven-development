@@ -1,4 +1,5 @@
 import { actionTypeIri, linkTypeIri, memberIri, sliceScope, type ObjectOntology, type SliceStart, typeIri } from "@yaggytter/object-ontology-core";
+import { type DiagramArea, findArea } from "./diagramAreas";
 
 /** What the schema view draws when it shows only what belongs to some elements. Ids are those of the diagram. */
 export interface DiagramSlice {
@@ -8,6 +9,8 @@ export interface DiagramSlice {
   partial: Record<string, string[]>;
   linkIds: string[];
   actionIds: string[];
+  /** Set when an area of the map is drawn, and not what belongs to some elements. */
+  area?: DiagramArea;
 }
 
 function elementIds({ namespace: ns, objectTypes, interfaces, linkTypes, actionTypes }: ObjectOntology): Array<SliceStart & { id: string; name: string }> {
@@ -21,8 +24,12 @@ function elementIds({ namespace: ns, objectTypes, interfaces, linkTypes, actionT
 }
 
 /** Undefined when the document has none of the starts, so that the diagram shows everything. */
-// Ontology: actionTypes.setDiagramSlice (REQ-016, REQ-059)
+// Ontology: actionTypes.setDiagramSlice, actionTypes.openArea (REQ-016, REQ-017, REQ-059)
 export function buildDiagramSlice(ontology: ObjectOntology, startIds: readonly string[]): DiagramSlice | undefined {
+  const area = startIds.length === 1 ? findArea(ontology, startIds[0]) : undefined;
+  if (area) {
+    return { starts: [{ id: area.id, name: area.name }], wholeIds: area.drawnIds, partial: {}, linkIds: area.linkIds, actionIds: area.actionIds, area };
+  }
   const elements = elementIds(ontology);
   const starts = startIds.flatMap((id) => elements.filter((e) => e.id === id));
   if (starts.length === 0) {

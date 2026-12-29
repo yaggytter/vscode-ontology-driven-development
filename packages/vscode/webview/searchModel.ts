@@ -9,6 +9,8 @@ export interface SchemaSearchResult {
   meta: string;
   /** Entity to select when the result represents one of its properties. */
   ownerId?: string;
+  /** An area of the map, not a type. */
+  isArea?: boolean;
 }
 
 interface RankedSearchResult extends SchemaSearchResult {
@@ -76,7 +78,8 @@ export function searchSchema(
         id: entity.id,
         kind: "entity",
         label: entity.name,
-        meta: `${entity.properties.length} ${labels.propertiesLabel} · ${labels.instancesLabel.replace("{0}", String(entity.instanceCount))}`,
+        meta: entity.area?.counts ?? `${entity.properties.length} ${labels.propertiesLabel} · ${labels.instancesLabel.replace("{0}", String(entity.instanceCount))}`,
+        isArea: entity.area !== undefined,
         score,
       });
     }

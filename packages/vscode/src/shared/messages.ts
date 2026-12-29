@@ -3,6 +3,7 @@ import type { PropertyType, SchemaModel } from "../rdf/schemaModel";
 import type { DocumentLayout } from "../preview/layoutStore";
 import type { SparqlResult } from "../sparql/resultModel";
 import type { ActionView } from "../objectOntology/actionView";
+import type { DiagramArea } from "../objectOntology/diagramAreas";
 import type { DiagramSlice } from "../objectOntology/diagramSlice";
 
 /** Which reader produced the model: RDF serializations, or an Object Ontology (`*.oont.yaml`). */
@@ -14,9 +15,10 @@ export type TriplesMode = "explore" | "all";
 /**
  * Saved node positions are kept apart per drawing: the schema view, the
  * triples view's "all" drawing, and its exploration. Each has unrelated
- * layouts, so sharing one would relocate nodes across them.
+ * layouts, so sharing one would relocate nodes across them. An ontology with a
+ * map also keeps the map with its areas, and the slices, apart from the whole.
  */
-export type LayoutNamespace = ViewMode | "explore";
+export type LayoutNamespace = ViewMode | "explore" | "area" | "slice";
 
 /**
  * A ready-to-run example query offered by the SPARQL panel's picker. Built
@@ -198,6 +200,19 @@ export interface UiStrings {
   sliceTitle: string;
   slicePartialHint: string;
   sliceEmpty: string;
+  // --- The map of a large ontology (REQ-017) ---
+  areaMapLabel: string;
+  /** Templates with `{0}` for a name. */
+  areaMapTitle: string;
+  areaAutoLabel: string;
+  areaRestLabel: string;
+  /** Template with `{0}` types and `{1}` actions. */
+  areaCounts: string;
+  areaLinkCount: string;
+  areaKindLabel: string;
+  areaListLabel: string;
+  areaListHint: string;
+  areaActionsLabel: string;
   legendPartial: string;
   cardDoesLabel: string;
   cardEffectsLabel: string;
@@ -219,6 +234,7 @@ export interface HostToWebviewInit {
   /** Action types (Object Ontology documents only; empty for RDF). */
   actions: ActionView[];
   slice?: DiagramSlice;
+  areas?: DiagramArea[];
   layout: DocumentLayout;
   editableNodeIds: string[];
   /** Subset of entities whose rdfs:comment is a simple single-line form the Inspector's comment field can safely overwrite. */
@@ -239,6 +255,7 @@ export interface HostToWebviewUpdate {
   schema: SchemaModel;
   actions: ActionView[];
   slice?: DiagramSlice;
+  areas?: DiagramArea[];
   editableNodeIds: string[];
   commentEditableNodeIds: string[];
   parseErrorMessage?: string;

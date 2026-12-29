@@ -20,11 +20,13 @@ import { tripleStyle } from "./graph/tripleStyle";
 import { drawExploration } from "./graph/explorationDrawing";
 import { createExplorationController, type ExplorationSnapshot } from "./controllers/explorationController";
 import { graphLayoutOptions } from "./graph/layoutOptions";
-import { collectViewPositions, restorationPlan, savedLayoutKey } from "./graph/layoutPersistence";
+import { collectViewPositions, planSchemaLayout, restorationPlan, savedLayoutKey } from "./graph/layoutPersistence";
 import { applyDim, clearFocus, setSearchQuery, toggleFocusedNode } from "./graph/focus";
 import { createSearchPanel, type SearchPanel } from "./panels/search";
 import { createSparqlController } from "./controllers/sparqlController";
 import { createActionsController } from "./controllers/actionsController";
+import { areaName } from "./graph/areaSchema";
+import { renderAreaActions, renderAreaList } from "./panels/areas";
 import { createSliceController, type SliceSnapshot } from "./controllers/sliceController";
 import type { ActionView } from "../src/objectOntology/actionView";
 import type { DiagramSlice } from "../src/objectOntology/diagramSlice";
@@ -47,9 +49,10 @@ import { DEFAULT_ZOOM, readableFitZoom, zoomLabel, zoomStep } from "./viewportMo
  * 6->7 for the SPARQL panel's cached example queries; 7->8 for the triples
  * view's compaction toggle; 8->9 for Object Ontology documents (documentKind
  * and action types); 9->10 for the triples view's exploration, which replaced
- * the compaction toggle; 10->11 for the slice of the schema view.
+ * the compaction toggle; 10->11 for the slice of the schema view; 11->12 for
+ * the map of its areas.
  */
-const STATE_VERSION = 11;
+const STATE_VERSION = 12;
 
 interface WebviewState {
   stateVersion: number;
@@ -135,6 +138,7 @@ const inspectorExplorationEl = document.getElementById("inspector-exploration") 
 const sparqlToggleBtn = document.getElementById("sparql-toggle-btn") as HTMLButtonElement;
 const sparqlPanelMount = document.getElementById("sparql-panel-mount") as HTMLDivElement;
 const sliceBackBtn = document.getElementById("slice-back-btn") as HTMLButtonElement;
+const sliceMapBtn = document.getElementById("slice-map-btn") as HTMLButtonElement;
 const sliceAllBtn = document.getElementById("slice-all-btn") as HTMLButtonElement;
 const actionsToggleBtn = document.getElementById("actions-toggle-btn") as HTMLButtonElement;
 const actionsPanelMount = document.getElementById("actions-panel-mount") as HTMLDivElement;
@@ -253,6 +257,10 @@ function focusSearchResult(result: SchemaSearchResult): void {
     );
     return;
   }
+  if (lastRenderedMode === "schema" && sliceController.map()) {
+    openFromMap(result);
+    return;
+  }
 
   cy.elements().unselect();
   if (result.kind === "relation") {
@@ -347,7 +355,10 @@ const explorationController = createExplorationController({
 /** Where node positions of the drawing on screen are saved (see LayoutNamespace). */
 function currentLayoutNamespace(): LayoutNamespace {
   const mode = lastRenderedMode ?? viewMode;
-  return mode === "triples" && explorationController.isExploring() ? "explore" : mode;
+  if (mode === "schema") {
+    return sliceController.layoutNamespace();
+  }
+  return explorationController.isExploring() ? "explore" : mode;
 }
 
 const actionsController = createActionsController({
@@ -359,11 +370,32 @@ const actionsController = createActionsController({
   onShowOnly: (id) => sliceController.start(id),
 });
 
-const sliceController = createSliceController({ backButton: sliceBackBtn, allButton: sliceAllBtn, post });
+const sliceController = createSliceController({ backButton: sliceBackBtn, mapButton: sliceMapBtn, allButton: sliceAllBtn, post });
 
-/** What the schema view draws: the whole schema, or only what belongs to the elements it starts from. */
+/** What the schema view draws: the whole schema, the map of its areas, or only what belongs to the elements it starts from. */
 function drawnSchema(): SchemaModel {
   return sliceController.schemaOf(lastSchema);
+}
+
+/** What the search of the schema view finds: what is drawn, and on the map also everything that is in the areas. */
+function searchableSchema(): SchemaModel {
+  const drawn = drawnSchema();
+  return sliceController.map() ? { ...lastSchema, entities: [...drawn.entities, ...lastSchema.entities] } : drawn;
+}
+
+/** On the map, what was found is not drawn: draw only what belongs to it. */
+function openFromMap({ id, kind, ownerId }: SchemaSearchResult): void {
+  const relation = kind === "relation" ? lastSchema.relations.find((r) => r.id === id) : undefined;
+  // Only a link type is an element: "implements" is a part of its type.
+  sliceController.start(relation && relation.kind !== "linkType" ? relation.source : (ownerId ?? id));
+}
+
+/** Back to what the Inspector shows when nothing is selected. */
+function clearSelection(): void {
+  cy?.elements().unselect();
+  selection = undefined;
+  updateInspectorSelection();
+  inspectorSelectionEl.querySelector("button")?.focus();
 }
 
 /** The host answered with another slice: draw it, fit it, and keep the keyboard where it is of use. */
@@ -486,7 +518,9 @@ function ensureCy(): cytoscape.Core {
         handleConnectClick(nodeId);
         return;
       }
-      if (lastRenderedMode === "schema") {
+      if (lastRenderedMode === "schema" && sliceController.map()) {
+        sliceController.start(nodeId);
+      } else if (lastRenderedMode === "schema") {
         cy?.elements().unselect();
         cy?.getElementById(nodeId).select();
         selection = { kind: "entity", id: nodeId };
@@ -500,7 +534,7 @@ function ensureCy(): cytoscape.Core {
       }
     },
     onEdgeTap: (edgeId) => {
-      if (lastRenderedMode === "schema" && !connectModeActive) {
+      if (lastRenderedMode === "schema" && !connectModeActive && !sliceController.map()) {
         cy?.elements().unselect();
         cy?.getElementById(edgeId).select();
         selection = { kind: "relation", id: edgeId };
@@ -509,7 +543,8 @@ function ensureCy(): cytoscape.Core {
       }
     },
     onNodeDoubleTap: (nodeId) => {
-      if (connectModeActive) {
+      // An area opens with the first tap, and is gone with the second.
+      if (connectModeActive || cy?.getElementById(nodeId).empty() || sliceController.map()) {
         return;
       }
       toggleFocusedNode(nodeId);
@@ -795,28 +830,29 @@ function applyTriplesGraph(graph: OntologyGraph, algorithm: "fcose" | "dagre", i
  * for the first time), and only re-run `layout()`/`fit()` when the node set
  * actually changed — an untouched refresh is visually a no-op.
  */
+/** Where the positions of the last schema drawing belong. */
+let drawnNamespace: ReturnType<typeof sliceController.layoutNamespace> | undefined;
+
 function applySchemaGraph(schema: SchemaModel, algorithm: "fcose" | "dagre"): void {
   const instance = ensureCy();
   instance.style(schemaStyle());
 
-  const previousPositions = new Map(instance.nodes().map((n) => [n.id(), { ...n.position() }]));
+  const namespace = sliceController.layoutNamespace();
+  // The first drawing after the triples view has always kept the nodes that both have.
+  const previous = { namespace: drawnNamespace ?? namespace, positions: new Map(instance.nodes().map((n) => [n.id(), { ...n.position() }])) };
+  drawnNamespace = namespace;
   instance.elements().remove();
   instance.add(schemaToElements(schema, editableIds));
 
-  const hasNewNodes = instance.nodes().filter((n) => !previousPositions.has(n.id())).length > 0;
-
-  const savedPlan = restorationPlan(instance.nodes().map((node) => node.id()), "schema", layoutCache);
-  const knownPositions = new Map(previousPositions);
-  savedPlan.positions.forEach((position, nodeId) => knownPositions.set(nodeId, position));
-  knownPositions.forEach((position, nodeId) => instance.getElementById(nodeId).position(position));
-
-  if (hasNewNodes) {
-    if (!savedPlan.needsAutomaticLayout) {
-      instance.layout({ name: "preset", fit: false }).run();
-      fitReadable(instance, instance.elements(), 40);
-    } else {
-      runLayoutPass(instance, "schema", algorithm, knownPositions);
-    }
+  const boxes: { id: string; width: number; height: number }[] = [];
+  instance.nodes().forEach((n) => void boxes.push({ id: n.id(), width: n.outerWidth(), height: n.outerHeight() }));
+  const { positions, pass } = planSchemaLayout(boxes, namespace, previous, layoutCache);
+  positions.forEach((position, nodeId) => instance.getElementById(nodeId).position(position));
+  if (pass === "saved") {
+    instance.layout({ name: "preset", fit: false }).run();
+    fitReadable(instance, instance.elements(), 40);
+  } else if (pass === "automatic") {
+    runLayoutPass(instance, namespace, algorithm, positions);
   }
 
   emptyEl.textContent = (sliceController.current() ? strings?.sliceEmpty : strings?.emptyGraph) ?? "";
@@ -867,9 +903,12 @@ function updateInspectorSelection(): void {
       if (!strings || !sliceController.canStart()) {
         return [];
       }
-      const starts = sliceController.current()?.starts;
-      if (!starts) {
-        return [{ label: strings.sliceStartLabel, onClick: () => sliceController.start(id) }];
+      const slice = sliceController.current();
+      const starts = slice?.starts;
+      // An area is no element to add to.
+      if (!starts || slice?.area) {
+        const toList = { label: strings.areaActionsLabel, onClick: clearSelection };
+        return [...(slice?.area ? [toList] : []), { label: strings.sliceStartLabel, onClick: () => sliceController.start(id) }];
       }
       return [
         ...(starts.some((s) => s.id === id) ? [] : [{ label: strings.sliceExpandLabel, onClick: () => sliceController.expand(id) }]),
@@ -897,6 +936,16 @@ function updateInspectorSelection(): void {
       return;
     }
   }
+  const areas = sliceController.map();
+  if (areas) {
+    renderAreaList(inspectorSelectionEl, strings, areas, sliceController.start);
+    return;
+  }
+  const area = sliceController.current()?.area;
+  if (area) {
+    renderAreaActions(inspectorSelectionEl, strings, area, lastActions, sliceController.start);
+    return;
+  }
   const started = sliceController.startActions(lastActions);
   if (started.length > 0) {
     renderActionCards(inspectorSelectionEl, strings, started, callbacks.onRevealInSource);
@@ -912,7 +961,7 @@ function updateInspectorPanels(): void {
   renderUnattached(inspectorUnattachedEl, strings, lastSchema, {
     onRevealInSource: (iri: string) => post({ type: "jumpToNode", nodeId: iri }),
   });
-  renderStats(inspectorStatsEl, strings, drawnSchema());
+  renderStats(inspectorStatsEl, strings, sliceController.map() ? lastSchema : drawnSchema());
   renderLegend(inspectorLegendEl, strings, drawnSchema());
 }
 
@@ -933,7 +982,7 @@ function updateCanvasSummary(effectiveMode: ViewMode): void {
   const slice = sliceController.current();
   if (slice) {
     const drawn = drawnSchema();
-    canvasTitleEl.textContent = strings.sliceTitle.replace("{0}", () => slice.starts.map((s) => s.name).join(", "));
+    canvasTitleEl.textContent = slice.area ? areaName(slice.area, strings) : strings.sliceTitle.replace("{0}", () => slice.starts.map((s) => s.name).join(", "));
     // The box cuts a long title off.
     canvasTitleEl.title = canvasTitleEl.textContent;
     canvasMetaEl.textContent = `${drawn.entities.length} / ${lastSchema.entities.length} ${strings.entitiesLabel}  ·  ${drawn.relations.length} / ${lastSchema.relations.length} ${strings.relationsLabel}`;
@@ -941,8 +990,10 @@ function updateCanvasSummary(effectiveMode: ViewMode): void {
     return;
   }
   canvasTitleEl.title = "";
-  canvasTitleEl.textContent = lastSchema.title?.trim() || strings.schemaViewLabel;
-  canvasMetaEl.textContent = `${lastSchema.entities.length} ${strings.entitiesLabel}  ·  ${lastSchema.relations.length} ${strings.relationsLabel}`;
+  const title = lastSchema.title?.trim() || strings.schemaViewLabel;
+  const areas = sliceController.map();
+  canvasTitleEl.textContent = areas ? strings.areaMapTitle.replace("{0}", () => title) : title;
+  canvasMetaEl.textContent = `${areas ? `${areas.length} ${strings.areaListLabel}  ·  ` : ""}${lastSchema.entities.length} ${strings.entitiesLabel}  ·  ${lastSchema.relations.length} ${strings.relationsLabel}`;
   canvasSummaryEl.hidden = false;
 }
 
@@ -984,7 +1035,7 @@ function render(
   inspectorToggleBtn.hidden = inspectorEl.hidden;
   root.dataset.inspectorContent = exploring ? "exploration" : "schema";
   graphControlsEl.hidden = effectiveMode === "schema" ? drawnSchema().entities.length === 0 : graph.nodes.length === 0;
-  searchPanel?.updateSchema(effectiveMode === "schema" ? drawnSchema() : schema);
+  searchPanel?.updateSchema(effectiveMode === "schema" ? searchableSchema() : schema);
   sliceController.refreshChrome(effectiveMode === "schema");
   actionsController.update(sliceController.actionsOf(lastActions), sliceController.canStart());
   updateCanvasSummary(effectiveMode);
@@ -994,7 +1045,7 @@ function render(
   // editable document. Leaving connect mode active while the toolbar button
   // that started it disappears would strand the user mid-gesture.
   // Something new would belong to no start, so a slice would not show it.
-  const showWriteControls = effectiveMode === "schema" && isEditableDocument && !sliceController.current();
+  const showWriteControls = effectiveMode === "schema" && isEditableDocument && !sliceController.current() && !sliceController.map();
   addClassBtn.hidden = !showWriteControls;
   connectBtn.hidden = !showWriteControls;
   if (!showWriteControls && connectModeActive) {
@@ -1138,6 +1189,10 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     sparqlSamples = message.sparqlSamples;
     documentKind = message.documentKind;
     lastActions = message.actions;
+    // A file that cannot be read for a moment has no areas either.
+    if (!message.schema.isEmpty) {
+      sliceController.setAreas(message.areas);
+    }
     sliceController.receive(message.slice);
     isEditableDocument = message.isEditableDocument;
     editableIds = new Set(message.editableNodeIds);
@@ -1184,6 +1239,10 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     lastGraph = message.graph;
     lastSchema = message.schema;
     lastActions = message.actions;
+    // A file that cannot be read for a moment has no areas either.
+    if (!message.schema.isEmpty) {
+      sliceController.setAreas(message.areas);
+    }
     sliceController.receive(message.slice);
     explorationController.setGraph(message.graph, documentKind === "objectOntology");
     if (pendingNewSelection) {
@@ -1329,7 +1388,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 function handleExplorationKey(e: KeyboardEvent): boolean {
   const isBack = e.key === "Backspace" || (e.altKey && e.key === "ArrowLeft");
-  if (isBack && lastRenderedMode === "schema" && sliceController.current() && !isTypingTarget(e.target)) {
+  if (isBack && lastRenderedMode === "schema" && sliceController.canGoBack() && !isTypingTarget(e.target)) {
     return sliceController.back();
   }
   if (!explorationController.isExploring() || isTypingTarget(e.target)) {

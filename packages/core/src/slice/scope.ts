@@ -62,7 +62,7 @@ function readsIn(ontology: ObjectOntology): Reads {
 }
 
 /** The object types that a parameter of this type can name. */
-function implementers(ontology: ObjectOntology, name: string): string[] {
+export function implementers(ontology: ObjectOntology, name: string): string[] {
   return ontology.objectTypes.filter((t) => t.apiName === name || interfacesAbove(ontology, t.apiName).has(name)).map((t) => t.apiName);
 }
 

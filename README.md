@@ -166,6 +166,7 @@ Continue with the [Getting Started guide](docs/en/getting-started.md), the [ODD 
 - The Triples view **explores** by default: pick a starting element (from a list of the best connected ones, by name, or from a SPARQL result) and see it with what is one edge away. Click a node to expand it, and **Back** to undo a step. Values show as rows on the card and `rdf:type` as a type chip; schema statements (`rdfs:domain`, `rdfs:range`, `rdfs:subClassOf`, `rdfs:subPropertyOf`) are hidden unless you turn on **Schema statements**. The side list shows the selected node's connections by predicate. For an Object Ontology, exploring shows the example objects. **All** draws every triple at once.
 - Search and focus entities, inspect incoming and outgoing relations, and see entity/relation/property counts.
 - For a large Object Ontology, draw **only what belongs to** one action, type or link: press **Show only what belongs to it** in the Actions panel or the Inspector. From an action, the Inspector shows one page to read with the business: what it does, what changes, when it is rejected, side effects, requirements and examples. **Also show what belongs to it** adds an element, **Back** undoes a step, and **Show all** draws everything again.
+- An Object Ontology with more than 30 object types opens as a **map of its areas**: a box for each group of types that the same actions touch, with the number of links between the boxes. Click a box to see its types and links, and pick an action or a type there to see only what belongs to it. The groups and their names are chosen automatically, so they are a guide, not a part of your ontology. The Inspector lists the areas and their actions as buttons for the keyboard. **Map** and **Show all** switch at any time.
 - Drag nodes into a useful arrangement; positions are remembered per file and view when you reopen the diagram.
 - Choose the organic `fcose` layout or layered `dagre` layout.
 - Export the current diagram as PNG or its saved layout as JSON.
@@ -238,6 +239,7 @@ See [Format Support](docs/en/reference/format-support.md) for parser and editing
 | `ontologyDrivenDevelopment.preview.autoRefreshDebounceMs` | `300` | Delay in milliseconds before a source edit refreshes the diagram. |
 | `ontologyDrivenDevelopment.preview.defaultView` | `schema` | Initial view: `schema` or `triples`. |
 | `ontologyDrivenDevelopment.preview.layout` | `fcose` | Automatic layout: `fcose` or `dagre`. |
+| `ontologyDrivenDevelopment.preview.areaMapThreshold` | `30` | An Object Ontology with more object types than this opens as a map of its areas. |
 
 ## Documentation and help
 

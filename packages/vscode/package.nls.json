@@ -8,6 +8,7 @@
   "command.newSample.title": "Create Sample Ontology...",
   "config.autoRefreshDebounceMs.description": "Delay (in milliseconds) before the diagram preview refreshes after you edit the source file.",
   "config.defaultView.description": "Which diagram view opens by default: 'schema' (class-centric ER diagram) or 'triples' (raw triple graph).",
+  "config.areaMapThreshold.description": "An Object Ontology with more object types than this opens as a map of its areas in the Schema view. Types that the same actions touch are grouped automatically.",
   "config.layout.description": "Automatic layout algorithm used to arrange diagram nodes.",
   "command.exportAgentTools.title": "Export Actions as AI Agent Tools (JSON Schema)...",
   "command.exportContextSummary.title": "Export Ontology Summary for LLM Context...",

@@ -279,5 +279,15 @@
   "Changes {0}": "{0} を変える",
   "Deletes {0}": "{0} を消す",
   "Links: {0}": "「{0}」をつなぐ",
-  "Unlinks: {0}": "「{0}」を外す"
+  "Unlinks: {0}": "「{0}」を外す",
+  "Map": "地図",
+  "Areas of {0}": "{0} の領域",
+  "{0} (auto)": "{0}（自動）",
+  "Others": "そのほか",
+  "Types: {0} · Actions: {1}": "型 {0} · アクション {1}",
+  "Area": "領域",
+  "Areas": "領域",
+  "Types that the same actions touch are grouped automatically. An area has the name of the type that most of its actions touch.": "同じアクションが一緒に触る型を、自動でまとめています。領域の名前は、いちばん多くのアクションが触る型の名前です。",
+  "Actions of this area": "この領域のアクション",
+  "Number of links: {0}": "リンク {0}"
 }

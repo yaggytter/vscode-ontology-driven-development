@@ -58,7 +58,7 @@ export function applyDim(cy: cytoscape.Core): void {
     keep = center.nonempty() ? center.closedNeighborhood().nodes() : cy.collection();
   }
   if (searchQuery) {
-    keep = keep.filter((n) => (n.data("label") as string | undefined)?.toLowerCase().includes(searchQuery) ?? false);
+    keep = keep.filter((n) => ((n.data("searchText") ?? n.data("label")) as string | undefined)?.toLowerCase().includes(searchQuery) ?? false);
   }
   if (sparqlFilterIris) {
     const iris = sparqlFilterIris;

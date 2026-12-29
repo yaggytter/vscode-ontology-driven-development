@@ -205,6 +205,16 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     sliceTitle: vscode.l10n.t("Only what belongs to {0}"),
     slicePartialHint: vscode.l10n.t("Shown only in part, to say who the other side is. It cannot be edited here."),
     sliceEmpty: vscode.l10n.t("No object type belongs to it."),
+    areaMapLabel: vscode.l10n.t("Map"),
+    areaMapTitle: vscode.l10n.t("Areas of {0}"),
+    areaAutoLabel: vscode.l10n.t("{0} (auto)"),
+    areaRestLabel: vscode.l10n.t("Others"),
+    areaCounts: vscode.l10n.t("Types: {0} · Actions: {1}"),
+    areaLinkCount: vscode.l10n.t("Number of links: {0}"),
+    areaKindLabel: vscode.l10n.t("Area"),
+    areaListLabel: vscode.l10n.t("Areas"),
+    areaListHint: vscode.l10n.t("Types that the same actions touch are grouped automatically. An area has the name of the type that most of its actions touch."),
+    areaActionsLabel: vscode.l10n.t("Actions of this area"),
     legendPartial: vscode.l10n.t("Shown only in part"),
     cardDoesLabel: vscode.l10n.t("What it does"),
     cardEffectsLabel: vscode.l10n.t("What changes"),
@@ -454,6 +464,7 @@ async function sendInit(context: vscode.ExtensionContext, state: PanelState): Pr
     schema: model.schema,
     actions: model.actions,
     slice: model.slice,
+    areas: model.areas,
     layout: getDocumentLayout(context, state.document.uri),
     editableNodeIds: model.editableNodeIds,
     commentEditableNodeIds: model.commentEditableNodeIds,
@@ -489,6 +500,7 @@ async function pushUpdate(state: PanelState): Promise<void> {
     schema: model.schema,
     actions: model.actions,
     slice: model.slice,
+    areas: model.areas,
     editableNodeIds: model.editableNodeIds,
     commentEditableNodeIds: model.commentEditableNodeIds,
     parseErrorMessage: model.parseErrorMessage,
@@ -496,7 +508,7 @@ async function pushUpdate(state: PanelState): Promise<void> {
   await state.panel.webview.postMessage(message);
 }
 
-// Ontology: actionTypes.setDiagramSlice, actionTypes.stepBackSlice (REQ-016)
+// Ontology: actionTypes.setDiagramSlice, actionTypes.stepBackSlice, actionTypes.openArea (REQ-016, REQ-017)
 async function sendSlice(state: PanelState): Promise<void> {
   const slice = documentSlice(state.document, state.sliceStarts);
   await state.panel.webview.postMessage({ type: "slice", slice } satisfies HostToWebviewMessage);

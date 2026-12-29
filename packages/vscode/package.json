@@ -308,6 +308,12 @@
           ],
           "default": "fcose",
           "description": "%config.layout.description%"
+        },
+        "ontologyDrivenDevelopment.preview.areaMapThreshold": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 0,
+          "description": "%config.areaMapThreshold.description%"
         }
       }
     },
