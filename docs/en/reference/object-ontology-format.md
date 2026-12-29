@@ -82,6 +82,7 @@ properties:
 | `unit` | string | No | Unit of measure, such as `JPY` or `minutes`. |
 | `enum` | list | No | Allowed values. Meaningful on `string` properties only; elsewhere it is a warning. |
 | `required` | boolean | No | Whether every object must have a value. |
+| `generated` | boolean | No | `true` when the system makes the value as the object is created, such as a number it assigns or the time of creation. A rule then leaves the property out of `set`; setting it is a warning. Omitted says nothing. |
 | `x-*` | any | No | Extension fields (mapping form only). |
 
 ## Interfaces
@@ -202,14 +203,31 @@ actionTypes:
 | --- | --- | --- |
 | `op` | all | `createObject`, `modifyObject`, `deleteObject`, `createLink` or `deleteLink`. |
 | `objectType` | object ops | The object type created, modified or deleted. |
-| `object` | `modifyObject`, `deleteObject` | The parameter that identifies the object. |
+| `as` | `createObject` | A name for the new object, such as `newBooking`. Later rules use it in `object`, `from`, `to` and, as `$newBooking`, in `set`, where it means the primary key. Expressions cannot use it, because they are conditions from before the rules run. |
+| `object` | `modifyObject`, `deleteObject` | The parameter that identifies the object, or a name given with `as`. |
 | `linkType` | link ops | The link type created or deleted. |
-| `from`, `to` | link ops | The parameters that identify the two ends. |
+| `from`, `to` | link ops | The parameters that identify the two ends, or names given with `as`. |
 | `set` | `createObject`, `modifyObject` | `property: value`. A value that starts with `$` is a parameter, such as `$startsAt`. Other values are literals. The exports show the values too, for example `status = cancelled`; Turtle has one `oont:Assignment` per property. |
 | `description` | all | What `op` and `set` cannot say, in one line: a condition ("only when every required part is filled"), a computed value ("one more than the current version"), an upsert, a cascade or one object per item. A condition here makes only this effect conditional, and the action still succeeds; a condition that rejects the whole action is a [validation](#validations). Optional; when present, text that is not only spaces (a number, a boolean, a list or an empty value is an error; `description:` with no value counts as absent). The tools do not interpret it. It appears after its rule in the summary, the tool definitions and the Actions panel, and as the rule's `rdfs:comment` in Turtle. |
 | `x-*` | all | Extension fields. |
 
-The tools check that rules refer to existing parameters, object types, link types and properties.
+When an action creates an object and links it, there are two ways to name the new object:
+
+```yaml
+rules:
+  # The caller gives the key: the parameter names the new object in later rules.
+  - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, status: reserved } }
+  - { op: createLink, linkType: bookingRoom, from: bookingId, to: room }
+```
+
+```yaml
+rules:
+  # The system makes the key (bookingId has generated: true): name the object with as.
+  - { op: createObject, objectType: Booking, as: newBooking, set: { status: reserved } }
+  - { op: createLink, linkType: bookingRoom, from: newBooking, to: room }
+```
+
+The tools check that rules refer to existing parameters, object types, link types and properties, that the objects they change and link have the right type, and that a created object gets its primary key and its required properties. See [Rules](diagnostics.md#rules) in the diagnostics.
 
 ### Validations
 

@@ -1,6 +1,7 @@
 import {
   actionAffectedTypes,
   actionTypeIri,
+  describeAlias,
   describeSetValues,
   type ObjectOntology,
   type OoApprover,
@@ -51,7 +52,7 @@ function describeRule(rule: OoRule): string {
   const target = rule.objectType ?? rule.linkType ?? "";
   const sets = describeSetValues(rule);
   const ends = rule.from || rule.to ? ` (${rule.from ?? "?"} → ${rule.to ?? "?"})` : "";
-  const line = `${rule.op} ${target}${ends}${sets ? ` · set: ${sets}` : ""}`.trim();
+  const line = `${rule.op} ${target}${describeAlias(rule)}${ends}${sets ? ` · set: ${sets}` : ""}`.trim();
   return rule.description ? `${line} — ${rule.description}` : line;
 }
 

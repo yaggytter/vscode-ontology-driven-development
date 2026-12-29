@@ -15,7 +15,7 @@ import {
   XSD,
   XSD_DATATYPE,
 } from "./vocabulary";
-import type { ObjectOntology, OoLinkSide, OoLinkType, OoObjectType, OoProperty, OoRule } from "./model";
+import type { ObjectOntology, OoActionType, OoLinkSide, OoLinkType, OoObjectType, OoProperty, OoRule } from "./model";
 import { actionAffectedTypes, findSchemaType } from "./model";
 import { actionTypeIri, assignmentIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
 
@@ -67,6 +67,9 @@ function emitProperty(sink: QuadSink, ns: string, owner: string, property: OoPro
   }
   if (property.required || property.apiName === primaryKey) {
     sink.typed(iri, `${OONT}required`, "true", `${XSD}boolean`);
+  }
+  if (property.generated) {
+    sink.typed(iri, `${OONT}generated`, "true", `${XSD}boolean`);
   }
 }
 
@@ -143,13 +146,14 @@ function emitRequirements(sink: QuadSink, ontology: ObjectOntology): void {
   }
 }
 
-/** What each property of a rule's `set` becomes: a value typed by the property, or a parameter. */
+/** What each property of a rule's `set` becomes: a value typed by the property, a parameter, or an object that another rule creates. */
 // Ontology: actionTypes.exportOntology (REQ-042)
-function emitAssignments(sink: QuadSink, ontology: ObjectOntology, actionName: string, ruleIndex: number, rule: OoRule): void {
+function emitAssignments(sink: QuadSink, ontology: ObjectOntology, action: OoActionType, ruleIndex: number, rule: OoRule): void {
   if (!rule.objectType) {
     return;
   }
   const ns = ontology.namespace;
+  const actionName = action.apiName;
   const r = ruleIri(ns, actionName, ruleIndex);
   const properties = findSchemaType(ontology, rule.objectType)?.properties ?? [];
   for (const [name, value] of Object.entries(rule.set)) {
@@ -159,7 +163,10 @@ function emitAssignments(sink: QuadSink, ontology: ObjectOntology, actionName: s
     sink.iri(r, `${OONT}assignment`, a);
     sink.iri(a, RDF_TYPE, `${OONT}Assignment`);
     sink.iri(a, `${OONT}property`, property);
-    if (value.startsWith("$")) {
+    const creator = action.rules.findIndex((other) => other.op === "createObject" && other.as !== undefined && value === `$${other.as}`);
+    if (creator >= 0) {
+      sink.iri(a, `${OONT}valueRule`, ruleIri(ns, actionName, creator));
+    } else if (value.startsWith("$")) {
       sink.iri(a, `${OONT}valueParameter`, parameterIri(ns, actionName, value.slice(1)));
     } else {
       sink.typed(a, `${OONT}value`, value, XSD_DATATYPE[properties.find((p) => p.apiName === name)?.type ?? "string"]);
@@ -196,6 +203,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       sink.iri(iri, `${OONT}rule`, r);
       sink.iri(r, RDF_TYPE, `${OONT}Rule`);
       sink.text(r, `${OONT}op`, rule.op);
+      sink.text(r, `${OONT}as`, rule.as);
       sink.text(r, RDFS_COMMENT, rule.description);
       if (rule.objectType) {
         sink.iri(r, `${OONT}objectType`, typeIri(ns, rule.objectType));
@@ -203,7 +211,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       if (rule.linkType) {
         sink.iri(r, `${OONT}linkType`, linkTypeIri(ns, rule.linkType));
       }
-      emitAssignments(sink, ontology, action.apiName, index, rule);
+      emitAssignments(sink, ontology, action, index, rule);
     });
     satisfies(sink, ns, iri, action.requirements);
     action.validations.forEach((validation, index) => {

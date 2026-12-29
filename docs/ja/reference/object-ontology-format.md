@@ -82,6 +82,7 @@ properties:
 | `unit` | 文字列 | いいえ | 単位（`JPY`、`minutes` など）。 |
 | `enum` | リスト | いいえ | 取りうる値。意味があるのは `string` だけで、それ以外の型では警告になります。 |
 | `required` | 真偽値 | いいえ | すべてのオブジェクトが値を持つべきか。 |
+| `generated` | 真偽値 | いいえ | 作るときに、システムが値を決めるなら `true`。採番する番号や作成日時などです。ルールの `set` には書きません（書くと警告）。省略は「宣言なし」です。 |
 | `x-*` | 任意 | いいえ | 拡張フィールド（マッピングで書いたときだけ）。 |
 
 ## インターフェース
@@ -202,14 +203,31 @@ actionTypes:
 | --- | --- | --- |
 | `op` | すべて | `createObject`、`modifyObject`、`deleteObject`、`createLink`、`deleteLink` のいずれか。 |
 | `objectType` | オブジェクトの操作 | 作成・変更・削除するオブジェクト型。 |
-| `object` | `modifyObject`、`deleteObject` | 対象のオブジェクトを指すパラメーター。 |
+| `as` | `createObject` | 作るモノに付ける名前。`newBooking` など。後のルールの `object`・`from`・`to` と、`set` の値（`$newBooking`。主キーの値になります）から指せます。式では使えません。式は、ルールを実行する前の条件だからです。 |
+| `object` | `modifyObject`、`deleteObject` | 対象のオブジェクトを指すパラメーターか、`as` で付けた名前。 |
 | `linkType` | リンクの操作 | 作成・削除するリンク型。 |
-| `from`、`to` | リンクの操作 | 両端を指すパラメーター。 |
+| `from`、`to` | リンクの操作 | 両端を指すパラメーターか、`as` で付けた名前。 |
 | `set` | `createObject`、`modifyObject` | `プロパティ: 値`。`$startsAt` のように `$` で始まる値はパラメーター、それ以外はそのままの値です。値はエクスポートにも `status = cancelled` のように出ます。Turtle では、項目ごとに `oont:Assignment` が1つできます。 |
 | `description` | すべて | `op` と `set` では書けない意味を一行で書きます。条件（「必須パートがすべて埋まったときだけ」）、計算した値（「今の版より1つ大きい値」）、あれば上書き、連鎖して消す、要素ごとに作る、などです。ここに書く条件は、このルールの変更だけを条件付きにするもので、アクションそのものは成功します。アクション全体を拒否する条件は [validation](#validation) に書きます。省略できます。書くなら空白だけでない文字列にします（数値・真偽値・リスト・空のものはエラー。値のない `description:` は書かなかったものとみなします）。ツールは解釈しません。要約、ツール定義、アクションパネルではそのルールの後ろに、Turtle ではそのルールの `rdfs:comment` として出力します。 |
 | `x-*` | すべて | 拡張フィールド。 |
 
-ルールが参照するパラメーター、オブジェクト型、リンク型、プロパティが存在するかは、ツールが確かめます。
+作ったばかりのモノをつなぐときの指し方は、2つあります。
+
+```yaml
+rules:
+  # 主キーを呼び出し側が渡す：後のルールでは、そのパラメーターが新しいモノを指す
+  - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, status: reserved } }
+  - { op: createLink, linkType: bookingRoom, from: bookingId, to: room }
+```
+
+```yaml
+rules:
+  # 主キーをシステムが採番する（bookingId に generated: true）：as で名前を付ける
+  - { op: createObject, objectType: Booking, as: newBooking, set: { status: reserved } }
+  - { op: createLink, linkType: bookingRoom, from: newBooking, to: room }
+```
+
+ルールが参照するパラメーター、オブジェクト型、リンク型、プロパティが存在するか、変更・リンクするモノの型が合うか、作るモノの主キーと必須のプロパティが埋まるかは、ツールが確かめます。[診断の一覧](diagnostics.md#ルール)を参照してください。
 
 ### validation
 

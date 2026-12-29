@@ -178,6 +178,9 @@ export interface UiStrings {
   actionApprovalRequester: string;
   actionApprovalReviewer: string;
   actionRequiredLabel: string;
+  /** Badge of a property whose value the system makes. */
+  generatedLabel: string;
+  generatedHint: string;
   actionExportToolsLabel: string;
 }
 

@@ -220,6 +220,9 @@ export function renderEntitySelection(
       if (prop.isIdentifier) {
         row.appendChild(h("span", { className: "inspector-property-badge", text: "🔑" }));
       }
+      if (prop.isGenerated) {
+        row.appendChild(h("span", { className: "inspector-property-badge", text: strings.generatedLabel, attrs: { title: strings.generatedHint } }));
+      }
       if (declared) {
         row.appendChild(
           h("button", {

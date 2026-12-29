@@ -49,6 +49,8 @@ export interface OoProperty {
   unit?: string;
   enumValues?: string[];
   required: boolean;
+  /** The system makes the value when the object is created (REQ-070). Absent when the file does not say so. */
+  generated?: true;
   /** `x-` extension fields (P1 F2), keyed as written. Absent when there are none. */
   extensions?: Record<string, unknown>;
 }
@@ -124,6 +126,8 @@ export interface OoRule {
   op: OoRuleOp;
   objectType?: string;
   linkType?: string;
+  /** The name later rules use for the object a createObject rule creates (REQ-070). */
+  as?: string;
   /** Parameter id naming the object a modify/delete rule acts on. */
   object?: string;
   /** Parameter ids naming the two ends of a createLink/deleteLink rule. */

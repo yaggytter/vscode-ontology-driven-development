@@ -11,6 +11,12 @@ export function describeSetValues(rule: OoRule): string {
     .join(", ");
 }
 
+/** " as newBooking" when the rule names the object it creates. */
+// Ontology: actionTypes.exportOntology, actionTypes.selectElement (REQ-070)
+export function describeAlias(rule: OoRule): string {
+  return rule.as === undefined ? "" : ` as ${rule.as}`;
+}
+
 /** A rule may name a parameter with or without the leading `$`. */
 function parameterText(reference: string | undefined): string {
   return reference === undefined ? "" : ` $${reference.replace(/^\$/, "")}`;

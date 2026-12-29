@@ -29,6 +29,14 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`interface-property-missing`](#interface-property-missing) | warning |
 | [`reversed-by-invalid`](#reversed-by-invalid) | error |
 | [`approval-with-trigger`](#approval-with-trigger) | warning |
+| [`rule-alias-invalid`](#rule-alias-invalid) | error |
+| [`generated-property-set`](#generated-property-set) | warning |
+| [`rule-reference-type`](#rule-reference-type) | info |
+| [`rule-object-missing`](#rule-object-missing) | info |
+| [`rule-end-missing`](#rule-end-missing) | info |
+| [`create-key-unset`](#create-key-unset) | info |
+| [`create-required-unset`](#create-required-unset) | info |
+| [`foreign-key-type`](#foreign-key-type) | info |
 | [`object-key-missing`](#object-key-missing) | error |
 | [`object-key-duplicate`](#object-key-duplicate) | error |
 | [`object-field-unknown`](#object-field-unknown) | warning |
@@ -370,6 +378,246 @@ actionTypes:
 ```
 
 Fix: Remove one of them, or split the action in two: one that asks, and one that a person approves.
+
+## Rules
+
+### `rule-alias-invalid`
+
+`as` names the object that a `createObject` rule creates, so that later rules can use it. Here it is on another `op`, is not a valid name, repeats the name of a parameter or of another `as`, or is used before the object is created.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createLink, linkType: bookingRoom, from: newBooking, to: room }
+      - { op: createObject, objectType: Booking, as: newBooking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+```
+
+Fix: Write `as` on the `createObject` rule, use a name of its own, and put the rules that use it after it.
+
+### `generated-property-set`
+
+A rule sets a property that has `generated: true`, which says that the system makes the value.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: { type: string, generated: true }
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+```
+
+Fix: Remove the property from `set`, or remove `generated: true`.
+
+### `rule-reference-type`
+
+`object`, `from` or `to` names an object of another type than the rule or the link needs.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+      - { op: createLink, linkType: bookingRoom, from: room, to: room }
+```
+
+Fix: Name a parameter of the right type. For an object that this action creates, add `as: newBooking` to its `createObject` rule and use `newBooking`.
+
+### `rule-object-missing`
+
+A `modifyObject` or `deleteObject` rule does not say which object it changes.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, set: { status: suspended } }
+```
+
+Fix: Add `object:` with a parameter. To change several objects at once, use a parameter of type `objectRef[]`.
+
+### `rule-end-missing`
+
+A link rule does not say which objects it links.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $startsAt } }
+      - { op: createLink, linkType: bookingRoom, from: bookingId }
+```
+
+Fix: Write both `from` and `to`.
+
+### `create-key-unset`
+
+A rule creates an object without its primary key.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { startsAt: $startsAt } }
+```
+
+Fix: Set the primary key. When the system makes the value, add `generated: true` to the property instead.
+
+### `create-required-unset`
+
+A rule creates an object without a value for a property that has `required: true`.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId } }
+```
+
+Fix: Set the property, add `generated: true` when the system makes the value, or remove `required: true`.
+
+### `foreign-key-type`
+
+The property that stores the link has another type than the primary key of the linked type.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      floor: integer
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      roomNumber: integer
+      startsAt: { type: timestamp, required: true }
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+    foreignKey: Booking.roomNumber
+```
+
+Fix: Give both properties the same type.
 
 ## Example objects
 

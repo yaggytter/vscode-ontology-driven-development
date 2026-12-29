@@ -49,6 +49,13 @@
             },
             "required": {
               "type": "boolean"
+            },
+            "generated": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "true when the system makes the value as the object is created, such as a number it assigns (REQ-070)."
             }
           },
           "patternProperties": {
@@ -400,6 +407,14 @@
                 "linkType": {
                   "type": "string",
                   "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                },
+                "as": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                  "description": "On createObject: a name for the new object. Later rules use it in object, from, to and set ($name) (REQ-070)."
                 },
                 "object": {
                   "type": "string"

@@ -1,6 +1,8 @@
 import type { Document, Node } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
 import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, SourceRange } from "./model";
+import type { Report as CheckReport } from "./checks/report";
+import { checkRuleTargets } from "./checks/ruleTargets";
 import { keyRangeAt, nodeAt, type YamlPath } from "./locate";
 
 type Report = (path: YamlPath, message: string, code: OoDiagnosticCode, severity?: OoSeverity) => void;
@@ -76,7 +78,8 @@ export function validateOntology(ontology: ObjectOntology, document: Document, o
   for (const action of ontology.actionTypes) {
     validateUndoAndApproval(action, actionNames, at);
     const base = ["actionTypes", action.apiName];
-    const parameterIds = new Set(action.parameters.map((p) => p.id));
+    // A created object that has a name with `as` can be used like a parameter; ruleTargets checks from where.
+    const names = new Set([...action.parameters.map((p) => p.id), ...action.rules.flatMap((r) => (r.op === "createObject" && r.as !== undefined ? [r.as] : []))]);
     for (const parameter of action.parameters) {
       if (parameter.type === "objectRef") {
         if (!parameter.objectType) {
@@ -90,7 +93,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, o
       const rulePath = [...base, "rules", index];
       const checkParam = (field: "object" | "from" | "to"): void => {
         const ref = rule[field];
-        if (ref !== undefined && !parameterIds.has(ref.replace(/^\$/, ""))) {
+        if (ref !== undefined && !names.has(ref.replace(/^\$/, ""))) {
           at([...rulePath, field], `Rule refers to unknown parameter "${ref}".`, "reference-unknown");
         }
       };
@@ -119,13 +122,17 @@ export function validateOntology(ontology: ObjectOntology, document: Document, o
         if (!knownProperties.has(property)) {
           at([...rulePath, "set", property], `${rule.objectType} has no property "${property}".`, "property-unknown");
         }
-        if (value.startsWith("$") && !parameterIds.has(value.slice(1))) {
+        if (value.startsWith("$") && !names.has(value.slice(1))) {
           at([...rulePath, "set", property], `Unknown parameter "${value}".`, "reference-unknown");
         }
       }
     });
   }
 
+  const atValue: CheckReport = (path, message, code, severity) => {
+    diagnostics.push({ message, code, severity, range: valueRange(document, path) });
+  };
+  checkRuleTargets(ontology, atValue);
   validateObjects(ontology, objectTypes, objectNodes, diagnostics);
   return diagnostics;
 }

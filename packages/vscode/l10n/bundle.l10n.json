@@ -182,6 +182,8 @@
   "Another person approves first": "Another person approves first",
   "This ontology has no action types that agents may call (see callers).": "This ontology has no action types that agents may call (see callers).",
   "required": "required",
+  "generated": "generated",
+  "The system makes this value when the object is created.": "The system makes this value when the object is created.",
   "Export as agent tools": "Export as agent tools",
   "Object Ontology JSON is view-only in the diagram.": "Object Ontology JSON is view-only in the diagram.",
   "Convert to YAML to edit": "Convert to YAML to edit",
