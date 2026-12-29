@@ -23,6 +23,7 @@ requirements:
   REQ-014: { title: 図を PNG で書き出す, source: requirements.md }
   REQ-015: { title: トリプルビューで、起点からたどってグラフを探索する, source: requirements.md }
   REQ-016: { title: スキーマビューで、選んだ要素に関係するものだけを描く, source: requirements.md }
+  REQ-017: { title: 大きなオントロジーは、領域の地図から見る, source: requirements.md }
   REQ-020: { title: 図からの編集は検証してから反映する, source: requirements.md }
   REQ-021: { title: Turtle を図から編集できる, source: requirements.md }
   REQ-022: { title: Object Ontology（YAML）を図から編集できる, source: requirements.md }
@@ -116,12 +117,25 @@ objectTypes:
       explorationRootIri: { type: string, description: 探索の起点。なければ起点の候補を一覧で出す。 }
       expandedNodeCount: { type: integer, description: 探索で広げたノードの数。起点を変えると 0 に戻る。 }
       revealedGroupCount: { type: integer, description: 探索で開いた「+N 件」のまとまりの数。起点を変えると 0 に戻る。 }
-      sliceStartIris: { type: "string[]", description: スキーマビューで描いている切り抜きの起点。空なら全体を描く。 }
+      schemaScope: { type: string, enum: [areaMap, all, slice], description: スキーマビューで描いている範囲。areaMap は領域の地図、all は全体、slice は領域の中か、起点に関係するものだけ。 }
+      sliceStartIris: { type: "string[]", description: スキーマビューで描いている切り抜きの起点か、領域。schemaScope が slice のときだけ値がある。 }
+
+  DiagramArea:
+    displayName: 領域
+    description: 大きなオントロジーを見るために、同じアクションが一緒に触る型を自動でまとめたもの。オントロジーのファイルには書かない。名前は、いちばん多くのアクションが触る型から取る。
+    requirements: [REQ-017]
+    primaryKey: areaId
+    titleProperty: name
+    properties:
+      areaId: { type: string }
+      name: { type: string }
+      typeCount: { type: integer }
+      actionCount: { type: integer, description: 領域の型を触るアクション型の数。 }
 
   DiagramLayout:
     displayName: 図のレイアウト
-    description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。探索では、保存した位置に置くとほかのカードと重なるなら使わず、そのノードを重ならない場所に配置し直す。
-    requirements: [REQ-013]
+    description: 利用者がドラッグしたノードの位置。文書とビューごとに VS Code の workspaceState に保存する。オントロジーのファイルには書かない。探索では、保存した位置に置くとほかのカードと重なるなら使わず、そのノードを重ならない場所に配置し直す。領域の地図がある文書では、全体、地図と領域、切り抜きの位置を別々に覚え、領域と切り抜きで保存した位置が重なるなら、並べ直す。
+    requirements: [REQ-013, REQ-017]
     primaryKey: layoutId
     properties:
       layoutId: { type: string }
@@ -203,6 +217,10 @@ linkTypes:
     requirements: [REQ-010]
     from: { objectType: DiagramPreview, name: document, cardinality: one }
     to: { objectType: OntologyDocument, name: preview, cardinality: one }
+  areaDocument:
+    displayName: 領域の文書
+    from: { objectType: DiagramArea, name: document, cardinality: one }
+    to: { objectType: OntologyDocument, name: areas, cardinality: many }
   layoutDocument:
     displayName: レイアウトの文書
     from: { objectType: DiagramLayout, name: document, cardinality: one }
@@ -246,8 +264,8 @@ actionTypes:
 
   openPreview:
     displayName: 図でプレビューを開く
-    description: 文書を図で表示する。その文書のパネルがすでにあれば、新しく作らずに前面に出す。文書の読み込みでネットワークに接続しない（JSON-LD の URL の @context も取りに行かない）。
-    requirements: [REQ-010, REQ-005, NFR-001]
+    description: 文書を図で表示する。その文書のパネルがすでにあれば、新しく作らずに前面に出す。Object Ontology のオブジェクト型の数が設定（preview.areaMapThreshold、初期は 30）を超え、領域が2つ以上に分かれるなら、領域の地図から始める。開いている全体の図が、編集で設定の数を超えても、図は入れ替えない。文書の読み込みでネットワークに接続しない（JSON-LD の URL の @context も取りに行かない）。
+    requirements: [REQ-010, REQ-005, REQ-017, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       previewId: { type: string, required: true }
@@ -357,7 +375,7 @@ actionTypes:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       startIris: { type: "string[]", required: true, description: 起点の型・インターフェース・リンク型・アクション型。 }
     rules:
-      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { sliceStartIris: $startIris } }
+      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { schemaScope: slice, sliceStartIris: $startIris }, description: startIris が空なら、schemaScope は all。 }
     validations:
       - description: Object Ontology のスキーマビューであること。
         requirements: [REQ-016]
@@ -372,29 +390,60 @@ actionTypes:
 
   stepBackSlice:
     displayName: 切り抜きを1つ戻る
-    description: 切り抜きで直前に行った操作（起点の変更か、広げたこと）を取り消し、その前の起点に戻す。最初の操作を取り消すと、全体を描く。
-    requirements: [REQ-016, NFR-003]
+    description: 切り抜きで直前に行った操作（起点の変更か、広げたこと）を取り消し、領域に入ったことや地図に移ったことも取り消し、その前の起点に戻す。最初の操作を取り消すと、始めの表示（全体か、領域の地図）を描く。
+    requirements: [REQ-016, REQ-017, NFR-003]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       startIris: { type: "string[]", required: true, description: 履歴から取り出した、1つ前の起点。 }
     rules:
-      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { sliceStartIris: $startIris } }
+      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { sliceStartIris: $startIris }, description: schemaScope も、1つ前の値（areaMap、all、slice）に戻す。 }
     validations:
       - description: 戻れる履歴があること。
         requirements: [REQ-016]
         expr: "count(sliceHistory(preview)) > 0"
 
+  showAreaMap:
+    displayName: 領域の地図を見る
+    description: スキーマビューに領域の地図を描く。領域ごとの箱に名前、型の数、アクションの数を書き、領域をまたぐリンクの数を箱の間の線に書く。領域の一覧は Inspector にもボタンで出す。検索では、領域のほかに、文書のすべての型・リンク・プロパティも探せる。
+    requirements: [REQ-017, NFR-002, NFR-003]
+    parameters:
+      preview: { type: objectRef, objectType: DiagramPreview, required: true }
+    rules:
+      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { schemaScope: areaMap }, description: sliceStartIris は空になる。 }
+    validations:
+      - description: オブジェクト型の数が設定（preview.areaMapThreshold）を超え、領域が2つ以上に分かれる Object Ontology のスキーマビューであること。
+        requirements: [REQ-017]
+        expr: "preview.view == 'schema' && preview.document.style == 'objectOntology' && count(objectTypes(preview.document)) > threshold && count(preview.document.areas) > 1"
+    sideEffects:
+      - 前の表示を「戻る」の履歴に積む。
+
+  openArea:
+    displayName: 領域の中を見る
+    description: 領域の型と、両端がその中にあるリンクを、スキーマビューの今の表示と同じ見た目で描く。触るアクションの名前を Inspector にボタンで出し、押すと、そのアクションに関係するものだけを描く。
+    requirements: [REQ-017, NFR-002, NFR-003]
+    parameters:
+      preview: { type: objectRef, objectType: DiagramPreview, required: true }
+      area: { type: objectRef, objectType: DiagramArea, required: true }
+    rules:
+      - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { schemaScope: slice }, description: sliceStartIris は、その領域だけになる。 }
+    validations:
+      - description: 領域が、いまの文書の領域であること。編集で分け方が変わったら、名前の元になった型を含む領域を開く。その型もなくなったら全体を描く。
+        requirements: [REQ-017]
+        expr: "area in preview.document.areas"
+    sideEffects:
+      - 前の表示を「戻る」の履歴に積む。
+
   selectElement:
     displayName: 要素を選ぶ
     description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では、変更内容（set の値も）、trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description、作ったモノの名前（as）、式の言語（exprLanguage）、サーバーが操作する人で埋めるパラメーター（from が actor）、validation の短い名前（id）、通る例と断る例（examples）も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。前の名前（renamedFrom）があれば、それも表示する。実行できる状態（allowedFrom）があれば、それも表示する。
-    requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-074, REQ-076, REQ-077, REQ-079, REQ-080]
+    requirements: [REQ-011, REQ-012, REQ-017, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-074, REQ-076, REQ-077, REQ-079, REQ-080]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
       elementIri: { type: string, required: true }
     rules:
       - { op: modifyObject, objectType: DiagramPreview, object: preview, set: { selectedElementIri: $elementIri } }
     sideEffects:
-      - アクションを選んだときは、関係するオブジェクト型を図で強調する。
+      - アクションを選んだときは、関係するオブジェクト型を図で強調する。領域の地図では、その型を含む領域を強調する。
 
   moveNode:
     displayName: ノードを動かす
@@ -483,8 +532,8 @@ actionTypes:
 
   runSparqlQuery:
     displayName: SPARQL を実行する
-    description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。トリプルビューの探索では、カードの行に入った値に一致したときもそのカードを強調する。文書にパースエラーがあっても、読めた分のトリプルに対して実行する（Object Ontology が読めなければ空のモデル）。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
-    requirements: [REQ-030, REQ-031, REQ-032, REQ-015, NFR-001]
+    description: 開いている文書に SPARQL 1.1 を実行し、結果をテキストで表示して図に反映する。トリプルビューの探索では、カードの行に入った値に一致したときもそのカードを強調する。領域の地図では、一致した型を含む領域を強調する。文書にパースエラーがあっても、読めた分のトリプルに対して実行する（Object Ontology が読めなければ空のモデル）。拡張機能ホストの中で実行し、外部に送らない。ソース文書は変えない。
+    requirements: [REQ-030, REQ-031, REQ-032, REQ-015, REQ-017, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       queryId: { type: string, required: true }
@@ -805,7 +854,7 @@ objects:
   Diagnostic:
     - { diagnosticId: D-1, severity: warning, code: requirement-unreferenced, message: "Requirement \"REQ-008\" is not referenced by any element.", line: 16, column: 3, document: "file:///workspace/room-booking.oont.yaml" }
   DiagramPreview:
-    - { previewId: P-1, view: schema, layoutAlgorithm: fcose, selectedElementIri: "urn:object-ontology:meeting-room-booking#Booking", sparqlGraphMode: highlight, document: "file:///workspace/room-booking.oont.yaml" }
+    - { previewId: P-1, view: schema, schemaScope: all, layoutAlgorithm: fcose, selectedElementIri: "urn:object-ontology:meeting-room-booking#Booking", sparqlGraphMode: highlight, document: "file:///workspace/room-booking.oont.yaml" }
   DiagramEdit:
     - { editId: E-1, kind: addProperty, targetIri: "urn:object-ontology:meeting-room-booking#Room", status: applied, document: "file:///workspace/room-booking.oont.yaml" }
     - { editId: E-2, kind: setLabel, status: rejected, rejectionReason: This document format cannot be edited from the diagram., document: "file:///workspace/community-event.rdf" }
