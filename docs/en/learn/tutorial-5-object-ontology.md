@@ -127,6 +127,8 @@ Mark order served has no side effects. Select **Restock ingredient** to see one.
 
 On the diagram, the object types the action touches get an orange outline. **Export as agent tools** at the bottom of the panel is the subject of [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md).
 
+Press **Show only what belongs to it** under the selected action. The diagram now has only the types and links of this action, and the Inspector shows it on one page: what it does, what changes, when it is rejected, its requirements and examples. That page is for reading together with the people who know the business. **Back** undoes a step, and **Show all** in the toolbar draws everything again. In a diagram this small it changes little; with dozens of types it is the way to see one operation at a time.
+
 ## 7. Ask questions with SPARQL
 
 Click **SPARQL**. This is the same panel as in [Tutorial 4](tutorial-4-sparql.md), but **Examples:** now lists ten Object Ontology queries. They use only the `oont:` vocabulary (`urn:object-ontology:vocab#`), so they work on any `*.oont.yaml` file.

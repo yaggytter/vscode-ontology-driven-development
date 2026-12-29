@@ -15,6 +15,7 @@ import {
 } from "@yaggytter/object-ontology-core";
 import { objectOntologyToSchemaModel } from "../objectOntology/toSchemaModel";
 import { buildActionViews, type ActionView } from "../objectOntology/actionView";
+import { buildDiagramSlice, type DiagramSlice } from "../objectOntology/diagramSlice";
 import { resolveFormat } from "./format";
 
 /**
@@ -44,6 +45,7 @@ export interface LoadedDocumentModel {
   isEditableDocument: boolean;
   parseErrorMessage?: string;
   actions: ActionView[];
+  slice?: DiagramSlice;
 }
 
 const EMPTY_SCHEMA: SchemaModel = { entities: [], relations: [], unattachedProperties: [], isEmpty: true };
@@ -79,7 +81,7 @@ export function objectOntologySyntaxError(parsed: ParsedObjectOntology): string 
   return parsed.document.errors[0]?.message.split("\n")[0] ?? (parsed.ontology ? undefined : parsed.diagnostics[0]?.message);
 }
 
-function loadObjectOntology(document: vscode.TextDocument, kind: { kind: "objectOntology"; syntax: ObjectOntologySyntax }): LoadedDocumentModel {
+function loadObjectOntology(document: vscode.TextDocument, kind: { kind: "objectOntology"; syntax: ObjectOntologySyntax }, sliceStarts: readonly string[]): LoadedDocumentModel {
   const parsed = parseObjectOntology(document.getText());
   const isEditableDocument = kind.syntax === "yaml";
   if (!parsed.ontology) {
@@ -105,15 +107,16 @@ function loadObjectOntology(document: vscode.TextDocument, kind: { kind: "object
     isEditableDocument,
     parseErrorMessage: objectOntologySyntaxError(parsed),
     actions: buildActionViews(parsed.ontology),
+    slice: buildDiagramSlice(parsed.ontology, sliceStarts),
   };
 }
 
-export async function loadDocumentModel(document: vscode.TextDocument): Promise<LoadedDocumentModel | undefined> {
+export async function loadDocumentModel(document: vscode.TextDocument, sliceStarts: readonly string[] = []): Promise<LoadedDocumentModel | undefined> {
   const kind = resolveDocumentKind(document);
   if (!kind) {
     return undefined;
   }
-  return kind.kind === "rdf" ? loadRdf(document, kind) : loadObjectOntology(document, kind);
+  return kind.kind === "rdf" ? loadRdf(document, kind) : loadObjectOntology(document, kind, sliceStarts);
 }
 
 /** The quads a SPARQL query runs against — the parsed RDF, or an Object Ontology's projection. */
@@ -127,4 +130,13 @@ export async function documentQuads(document: vscode.TextDocument): Promise<Quad
   }
   const { ontology } = parseObjectOntology(document.getText());
   return ontology ? objectOntologyToQuads(ontology) : [];
+}
+
+/** What a slice of the document as it is now draws; undefined for everything. */
+export function documentSlice(document: vscode.TextDocument, starts: readonly string[]): DiagramSlice | undefined {
+  if (resolveDocumentKind(document)?.kind !== "objectOntology") {
+    return undefined;
+  }
+  const { ontology } = parseObjectOntology(document.getText());
+  return ontology && buildDiagramSlice(ontology, starts);
 }

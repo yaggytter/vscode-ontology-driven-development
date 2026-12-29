@@ -3,6 +3,7 @@ import type { PropertyType, SchemaModel } from "../rdf/schemaModel";
 import type { DocumentLayout } from "../preview/layoutStore";
 import type { SparqlResult } from "../sparql/resultModel";
 import type { ActionView } from "../objectOntology/actionView";
+import type { DiagramSlice } from "../objectOntology/diagramSlice";
 
 /** Which reader produced the model: RDF serializations, or an Object Ontology (`*.oont.yaml`). */
 export type DocumentKindName = "rdf" | "objectOntology";
@@ -189,6 +190,24 @@ export interface UiStrings {
   /** Before the name an element had until it was renamed. */
   renamedFromLabel: string;
   actionExportToolsLabel: string;
+  // --- Only what belongs to an element (REQ-016) ---
+  sliceStartLabel: string;
+  sliceExpandLabel: string;
+  sliceAllLabel: string;
+  /** Template with `{0}` for the names of the starts. */
+  sliceTitle: string;
+  slicePartialHint: string;
+  sliceEmpty: string;
+  legendPartial: string;
+  cardDoesLabel: string;
+  cardEffectsLabel: string;
+  cardExpressionsLabel: string;
+  /** Templates with `{0}` for the type or link. */
+  cardCreates: string;
+  cardChanges: string;
+  cardDeletes: string;
+  cardLinks: string;
+  cardUnlinks: string;
 }
 
 export interface HostToWebviewInit {
@@ -199,6 +218,7 @@ export interface HostToWebviewInit {
   schema: SchemaModel;
   /** Action types (Object Ontology documents only; empty for RDF). */
   actions: ActionView[];
+  slice?: DiagramSlice;
   layout: DocumentLayout;
   editableNodeIds: string[];
   /** Subset of entities whose rdfs:comment is a simple single-line form the Inspector's comment field can safely overwrite. */
@@ -218,6 +238,7 @@ export interface HostToWebviewUpdate {
   graph: OntologyGraph;
   schema: SchemaModel;
   actions: ActionView[];
+  slice?: DiagramSlice;
   editableNodeIds: string[];
   commentEditableNodeIds: string[];
   parseErrorMessage?: string;
@@ -254,7 +275,14 @@ export interface HostToWebviewSparqlResult {
   errorMessage?: string;
 }
 
+/** The reply to `setSlice`: what the schema view draws now. Without `slice`, everything. */
+export interface HostToWebviewSlice {
+  type: "slice";
+  slice?: DiagramSlice;
+}
+
 export type HostToWebviewMessage =
+  | HostToWebviewSlice
   | HostToWebviewInit
   | HostToWebviewUpdate
   | HostToWebviewEditResult
@@ -372,7 +400,14 @@ export interface WebviewToHostExportAgentTools {
   type: "exportAgentTools";
 }
 
+/** Draw only what belongs to these elements, or everything when there are none. */
+export interface WebviewToHostSetSlice {
+  type: "setSlice";
+  starts: string[];
+}
+
 export type WebviewToHostMessage =
+  | WebviewToHostSetSlice
   | WebviewToHostReady
   | WebviewToHostNodeMoved
   | WebviewToHostLayoutChanged

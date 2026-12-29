@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **The Schema view can draw only what belongs to an element.** Press **Show only what belongs to it** for an action, a type or a link of an Object Ontology. The range is that of `oont slice`. A type that is there only to say who the other side is has a dotted border, few properties, and cannot be edited. An action also gets a page in plain words in the Inspector. **Back**, Backspace or Alt+Left undoes a step, **Show all** draws everything.
 - **`oont slice` writes only the part of an ontology that belongs to some elements**, or to a requirement: `oont slice app.oont.yaml reserveRoom --format summary`. With `--changed main..HEAD` it starts from what a branch changed. It is for reading a large ontology, also for agents. See [`oont slice`](docs/en/reference/cli.md#oont-slice).
 - The Meeting Room Booking sample and the starter of the skill say in which states each action can run (`allowedFrom`), and the [tutorial](docs/en/odd/tutorial-requirements-to-ontology.md) has a chapter about it.
 - **The JSON of `oont impact` has a fingerprint of each affected action type**, before and after. It stays the same while nothing changes that a person would confirm: the action itself, and the properties and links that its rules and expressions use. See [the JSON report](docs/en/reference/cli.md#the-json-report).

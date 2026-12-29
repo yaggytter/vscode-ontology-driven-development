@@ -79,7 +79,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | Checks that each code commit's `Ontology:` trailer names elements that were in the ontology before the commit, with `Requirements:` IDs from its registry. |
 | `oont impact <base>..<head> --ontology <file> [--code <path>...]` | Lists what a change of the ontology reaches: action types, requirements, code and agent tools. Also compares two files. |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, the impact of the ontology change, and the diffs. It calls no LLM. |
-| `oont slice <file> <name>... [--requirement <id>]... [--format yaml\|summary] [-o <out>]` | Writes only what belongs to the named elements or requirements, to read a large ontology in parts. |
+| `oont slice <file> <name>... [--requirement <id>]... [--changed <base>..<head>] [--format yaml\|summary] [-o <out>]` | Writes only what belongs to the named elements or requirements, to read a large ontology in parts. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
 
 The CLI runs locally, with no network access and no telemetry. Install it from npm (Node.js 22.12 or later):
@@ -165,6 +165,7 @@ Continue with the [Getting Started guide](docs/en/getting-started.md), the [ODD 
 - Switch between a class-focused **Schema** view and a **Triples** view.
 - The Triples view **explores** by default: pick a starting element (from a list of the best connected ones, by name, or from a SPARQL result) and see it with what is one edge away. Click a node to expand it, and **Back** to undo a step. Values show as rows on the card and `rdf:type` as a type chip; schema statements (`rdfs:domain`, `rdfs:range`, `rdfs:subClassOf`, `rdfs:subPropertyOf`) are hidden unless you turn on **Schema statements**. The side list shows the selected node's connections by predicate. For an Object Ontology, exploring shows the example objects. **All** draws every triple at once.
 - Search and focus entities, inspect incoming and outgoing relations, and see entity/relation/property counts.
+- For a large Object Ontology, draw **only what belongs to** one action, type or link: press **Show only what belongs to it** in the Actions panel or the Inspector. From an action, the Inspector shows one page to read with the business: what it does, what changes, when it is rejected, side effects, requirements and examples. **Also show what belongs to it** adds an element, **Back** undoes a step, and **Show all** draws everything again.
 - Drag nodes into a useful arrangement; positions are remembered per file and view when you reopen the diagram.
 - Choose the organic `fcose` layout or layered `dagre` layout.
 - Export the current diagram as PNG or its saved layout as JSON.

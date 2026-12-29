@@ -7,17 +7,19 @@ export interface ActionsPanelCallbacks {
   onSelect: (action: ActionView | undefined) => void;
   onRevealInSource: (actionId: string) => void;
   onExportTools: () => void;
+  /** Draws only what belongs to the action. */
+  onShowOnly: (actionId: string) => void;
 }
 
 export interface ActionsPanel {
   element: HTMLDivElement;
   setVisible: (visible: boolean) => void;
   isVisible: () => boolean;
-  /** Re-renders the list, keeping the selection if the action still exists. */
-  update: (actions: readonly ActionView[]) => void;
+  /** Re-renders the list, keeping the selection if the action still exists. `canShowOnly` offers to draw only what belongs to an action. */
+  update: (actions: readonly ActionView[], canShowOnly: boolean) => void;
 }
 
-function section(title: string, items: readonly string[]): HTMLElement | undefined {
+export function section(title: string, items: readonly string[]): HTMLElement | undefined {
   if (items.length === 0) {
     return undefined;
   }
@@ -55,7 +57,7 @@ function approvalLines(action: ActionView, strings: UiStrings): string[] {
   return [`${who} — ${action.approval.description}`];
 }
 
-function exampleLines({ examples = [] }: ActionView, strings: UiStrings): string[] {
+export function exampleLines({ examples = [] }: ActionView, strings: UiStrings): string[] {
   return examples.map(({ name, setup, rejectedBy }) => {
     const outcome = rejectedBy ? `${strings.actionExampleRejected} ${rejectedBy.join(", ")}` : strings.actionExampleAccepted;
     return `${name}${setup ? `: ${setup}` : ""} → ${outcome}`;
@@ -121,6 +123,7 @@ export function createActionsPanel(strings: UiStrings, callbacks: ActionsPanelCa
 
   let actions: readonly ActionView[] = [];
   let selectedId: string | undefined;
+  let isShowOnlyOffered = false;
 
   const render = (): void => {
     clear(list);
@@ -148,6 +151,9 @@ export function createActionsPanel(strings: UiStrings, callbacks: ActionsPanelCa
       item.appendChild(header);
       if (selected) {
         item.appendChild(renderActionDetails(action, strings));
+        if (isShowOnlyOffered) {
+          item.appendChild(h("button", { className: "inspector-reveal-btn-small", text: strings.sliceStartLabel, attrs: { type: "button" }, onClick: () => callbacks.onShowOnly(action.id) }));
+        }
         item.appendChild(
           h("button", {
             className: "inspector-reveal-btn-small",
@@ -166,8 +172,9 @@ export function createActionsPanel(strings: UiStrings, callbacks: ActionsPanelCa
       element.hidden = !visible;
     },
     isVisible: () => !element.hidden,
-    update: (next) => {
+    update: (next, canShowOnly) => {
       actions = next;
+      isShowOnlyOffered = canShowOnly;
       if (selectedId && !actions.some((a) => a.id === selectedId)) {
         selectedId = undefined;
         callbacks.onSelect(undefined);

@@ -264,5 +264,20 @@
   "{0} of {1} elements": "{0} of {1} elements",
   "Show {0} more": "Show {0} more",
   "Earlier name": "Earlier name",
-  "Allowed from": "Allowed from"
+  "Allowed from": "Allowed from",
+  "Show only what belongs to it": "Show only what belongs to it",
+  "Also show what belongs to it": "Also show what belongs to it",
+  "Show all": "Show all",
+  "Only what belongs to {0}": "Only what belongs to {0}",
+  "Shown only in part, to say who the other side is. It cannot be edited here.": "Shown only in part, to say who the other side is. It cannot be edited here.",
+  "No object type belongs to it.": "No object type belongs to it.",
+  "Shown only in part": "Shown only in part",
+  "What it does": "What it does",
+  "What changes": "What changes",
+  "Expressions": "Expressions",
+  "Creates {0}": "Creates {0}",
+  "Changes {0}": "Changes {0}",
+  "Deletes {0}": "Deletes {0}",
+  "Links: {0}": "Links: {0}",
+  "Unlinks: {0}": "Unlinks: {0}"
 }

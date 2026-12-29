@@ -25,8 +25,11 @@ import { applyDim, clearFocus, setSearchQuery, toggleFocusedNode } from "./graph
 import { createSearchPanel, type SearchPanel } from "./panels/search";
 import { createSparqlController } from "./controllers/sparqlController";
 import { createActionsController } from "./controllers/actionsController";
+import { createSliceController, type SliceSnapshot } from "./controllers/sliceController";
 import type { ActionView } from "../src/objectOntology/actionView";
+import type { DiagramSlice } from "../src/objectOntology/diagramSlice";
 import { renderStats } from "./panels/stats";
+import { renderActionCards } from "./panels/actionCard";
 import { renderLegend } from "./panels/legend";
 import { renderEmptySelection, renderEntitySelection, renderRelationSelection, renderUnattached } from "./panels/inspector";
 import { showPromptForm } from "./panels/promptForm";
@@ -44,9 +47,9 @@ import { DEFAULT_ZOOM, readableFitZoom, zoomLabel, zoomStep } from "./viewportMo
  * 6->7 for the SPARQL panel's cached example queries; 7->8 for the triples
  * view's compaction toggle; 8->9 for Object Ontology documents (documentKind
  * and action types); 9->10 for the triples view's exploration, which replaced
- * the compaction toggle.
+ * the compaction toggle; 10->11 for the slice of the schema view.
  */
-const STATE_VERSION = 10;
+const STATE_VERSION = 11;
 
 interface WebviewState {
   stateVersion: number;
@@ -64,6 +67,7 @@ interface WebviewState {
   exploration: ExplorationSnapshot;
   documentKind: DocumentKindName;
   actions: ActionView[];
+  slice: SliceSnapshot;
 }
 
 function saveState(state: Omit<WebviewState, "stateVersion">): void {
@@ -93,6 +97,7 @@ function persistViewState(): void {
     exploration: explorationController.snapshot(),
     documentKind,
     actions: lastActions,
+    slice: sliceController.snapshot(),
   });
 }
 
@@ -129,6 +134,8 @@ const explorationStartEl = document.getElementById("exploration-start") as HTMLD
 const inspectorExplorationEl = document.getElementById("inspector-exploration") as HTMLDivElement;
 const sparqlToggleBtn = document.getElementById("sparql-toggle-btn") as HTMLButtonElement;
 const sparqlPanelMount = document.getElementById("sparql-panel-mount") as HTMLDivElement;
+const sliceBackBtn = document.getElementById("slice-back-btn") as HTMLButtonElement;
+const sliceAllBtn = document.getElementById("slice-all-btn") as HTMLButtonElement;
 const actionsToggleBtn = document.getElementById("actions-toggle-btn") as HTMLButtonElement;
 const actionsPanelMount = document.getElementById("actions-panel-mount") as HTMLDivElement;
 const searchContainer = document.getElementById("search-container") as HTMLDivElement;
@@ -349,7 +356,54 @@ const actionsController = createActionsController({
   getCy: () => cy,
   post,
   onOpen: () => undefined,
+  onShowOnly: (id) => sliceController.start(id),
 });
+
+const sliceController = createSliceController({ backButton: sliceBackBtn, allButton: sliceAllBtn, post });
+
+/** What the schema view draws: the whole schema, or only what belongs to the elements it starts from. */
+function drawnSchema(): SchemaModel {
+  return sliceController.schemaOf(lastSchema);
+}
+
+/** The host answered with another slice: draw it, fit it, and keep the keyboard where it is of use. */
+function showSlice(slice: DiagramSlice | undefined): void {
+  sliceController.receive(slice);
+  if (!strings) {
+    return;
+  }
+  clearFocus();
+  setSearchQuery("");
+  searchPanel?.setValue("");
+  const [start] = slice?.starts.slice(-1) ?? [];
+  const isDrawn = (kept: Selection): boolean => {
+    const { entities, relations } = drawnSchema();
+    return kept !== undefined && (kept.kind === "entity" ? entities : relations).some((e) => e.id === kept.id);
+  };
+  // An action type is no node: its page shows when nothing is selected.
+  const isActionStart = lastActions.some((a) => a.id === start?.id);
+  selection = !isActionStart && isDrawn(selection) ? selection : undefined;
+  const hadKeyboard = document.activeElement !== document.body;
+  render(lastGraph, lastSchema, layoutSelect.value as "fcose" | "dagre", undefined);
+  if (cy && selection) {
+    cy.getElementById(selection.id).select();
+  }
+  if (cy && lastRenderedMode === "schema") {
+    fitReadable(cy, cy.elements(), 40);
+  }
+  if (isActionStart) {
+    setInspectorOpen(true);
+  } else if (inspectorPlacement !== "side") {
+    // The sheet would hide the drawing that was asked for.
+    setInspectorOpen(false);
+  }
+  // The button that asked may be gone now.
+  const active = document.activeElement;
+  if (hadKeyboard && (active === document.body || (active instanceof HTMLElement && active.offsetParent === null))) {
+    cyContainer.focus({ preventScroll: true });
+  }
+  persistViewState();
+}
 
 function configureChrome(nextStrings: UiStrings): void {
   layoutLabel.textContent = nextStrings.layoutSelectLabel;
@@ -382,7 +436,7 @@ function configureChrome(nextStrings: UiStrings): void {
   installSearch(nextStrings);
   sparqlController.install(nextStrings, sparqlSamples);
   actionsController.install(nextStrings, documentKind === "objectOntology");
-  actionsController.update(lastActions);
+  sliceController.install(nextStrings, documentKind === "objectOntology");
   explorationController.install(nextStrings);
 }
 
@@ -765,6 +819,7 @@ function applySchemaGraph(schema: SchemaModel, algorithm: "fcose" | "dagre"): vo
     }
   }
 
+  emptyEl.textContent = (sliceController.current() ? strings?.sliceEmpty : strings?.emptyGraph) ?? "";
   emptyEl.hidden = schema.entities.length > 0;
 }
 
@@ -808,6 +863,19 @@ function updateInspectorSelection(): void {
         },
       });
     },
+    sliceButtons: (id: string) => {
+      if (!strings || !sliceController.canStart()) {
+        return [];
+      }
+      const starts = sliceController.current()?.starts;
+      if (!starts) {
+        return [{ label: strings.sliceStartLabel, onClick: () => sliceController.start(id) }];
+      }
+      return [
+        ...(starts.some((s) => s.id === id) ? [] : [{ label: strings.sliceExpandLabel, onClick: () => sliceController.expand(id) }]),
+        ...(starts.length === 1 && starts[0].id === id ? [] : [{ label: strings.explorationMakeRootLabel, onClick: () => sliceController.start(id) }]),
+      ];
+    },
     onDeleteDeclaration: (iri: string) => {
       const requestId = `edit-${++requestSeq}`;
       pendingDeletes.set(requestId, iri);
@@ -815,18 +883,24 @@ function updateInspectorSelection(): void {
     },
   };
 
+  const schema = drawnSchema();
   if (selection?.kind === "entity") {
-    const entity = lastSchema.entities.find((e) => e.id === selection?.id);
+    const entity = schema.entities.find((e) => e.id === selection?.id);
     if (entity) {
-      renderEntitySelection(inspectorSelectionEl, strings, lastSchema, entity, callbacks, commentEditableIds.has(entity.id));
+      renderEntitySelection(inspectorSelectionEl, strings, schema, entity, callbacks, commentEditableIds.has(entity.id));
       return;
     }
   } else if (selection?.kind === "relation") {
-    const relation = lastSchema.relations.find((r) => r.id === selection?.id);
+    const relation = schema.relations.find((r) => r.id === selection?.id);
     if (relation) {
-      renderRelationSelection(inspectorSelectionEl, strings, lastSchema, relation, callbacks);
+      renderRelationSelection(inspectorSelectionEl, strings, schema, relation, callbacks);
       return;
     }
+  }
+  const started = sliceController.startActions(lastActions);
+  if (started.length > 0) {
+    renderActionCards(inspectorSelectionEl, strings, started, callbacks.onRevealInSource);
+    return;
   }
   renderEmptySelection(inspectorSelectionEl, strings);
 }
@@ -838,8 +912,8 @@ function updateInspectorPanels(): void {
   renderUnattached(inspectorUnattachedEl, strings, lastSchema, {
     onRevealInSource: (iri: string) => post({ type: "jumpToNode", nodeId: iri }),
   });
-  renderStats(inspectorStatsEl, strings, lastSchema);
-  renderLegend(inspectorLegendEl, strings, lastSchema);
+  renderStats(inspectorStatsEl, strings, drawnSchema());
+  renderLegend(inspectorLegendEl, strings, drawnSchema());
 }
 
 function updateCanvasSummary(effectiveMode: ViewMode): void {
@@ -856,6 +930,17 @@ function updateCanvasSummary(effectiveMode: ViewMode): void {
     canvasSummaryEl.hidden = true;
     return;
   }
+  const slice = sliceController.current();
+  if (slice) {
+    const drawn = drawnSchema();
+    canvasTitleEl.textContent = strings.sliceTitle.replace("{0}", () => slice.starts.map((s) => s.name).join(", "));
+    // The box cuts a long title off.
+    canvasTitleEl.title = canvasTitleEl.textContent;
+    canvasMetaEl.textContent = `${drawn.entities.length} / ${lastSchema.entities.length} ${strings.entitiesLabel}  ·  ${drawn.relations.length} / ${lastSchema.relations.length} ${strings.relationsLabel}`;
+    canvasSummaryEl.hidden = false;
+    return;
+  }
+  canvasTitleEl.title = "";
   canvasTitleEl.textContent = lastSchema.title?.trim() || strings.schemaViewLabel;
   canvasMetaEl.textContent = `${lastSchema.entities.length} ${strings.entitiesLabel}  ·  ${lastSchema.relations.length} ${strings.relationsLabel}`;
   canvasSummaryEl.hidden = false;
@@ -885,7 +970,7 @@ function render(
   lastRenderedMode = effectiveMode;
 
   if (effectiveMode === "schema") {
-    applySchemaGraph(schema, algorithm);
+    applySchemaGraph(drawnSchema(), algorithm);
   } else {
     applyTriplesGraph(graph, algorithm, forceFullRebuild);
   }
@@ -898,15 +983,18 @@ function render(
   inspectorEl.hidden = effectiveMode !== "schema" && !exploring;
   inspectorToggleBtn.hidden = inspectorEl.hidden;
   root.dataset.inspectorContent = exploring ? "exploration" : "schema";
-  graphControlsEl.hidden = effectiveMode === "schema" ? schema.entities.length === 0 : graph.nodes.length === 0;
-  searchPanel?.updateSchema(schema);
+  graphControlsEl.hidden = effectiveMode === "schema" ? drawnSchema().entities.length === 0 : graph.nodes.length === 0;
+  searchPanel?.updateSchema(effectiveMode === "schema" ? drawnSchema() : schema);
+  sliceController.refreshChrome(effectiveMode === "schema");
+  actionsController.update(sliceController.actionsOf(lastActions), sliceController.canStart());
   updateCanvasSummary(effectiveMode);
   updateInspectorVisibility();
 
   // Write-back affordances only make sense against the schema view of an
   // editable document. Leaving connect mode active while the toolbar button
   // that started it disappears would strand the user mid-gesture.
-  const showWriteControls = effectiveMode === "schema" && isEditableDocument;
+  // Something new would belong to no start, so a slice would not show it.
+  const showWriteControls = effectiveMode === "schema" && isEditableDocument && !sliceController.current();
   addClassBtn.hidden = !showWriteControls;
   connectBtn.hidden = !showWriteControls;
   if (!showWriteControls && connectModeActive) {
@@ -1050,6 +1138,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     sparqlSamples = message.sparqlSamples;
     documentKind = message.documentKind;
     lastActions = message.actions;
+    sliceController.receive(message.slice);
     isEditableDocument = message.isEditableDocument;
     editableIds = new Set(message.editableNodeIds);
     commentEditableIds = new Set(message.commentEditableNodeIds);
@@ -1079,6 +1168,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
       exploration: explorationController.snapshot(),
       documentKind,
       actions: lastActions,
+      slice: sliceController.snapshot(),
     });
   } else if (message.type === "update") {
     // Defends against a stale message (e.g. the cached-state fast path
@@ -1094,8 +1184,8 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     lastGraph = message.graph;
     lastSchema = message.schema;
     lastActions = message.actions;
+    sliceController.receive(message.slice);
     explorationController.setGraph(message.graph, documentKind === "objectOntology");
-    actionsController.update(lastActions);
     if (pendingNewSelection) {
       const entity = lastSchema.entities.find((e) => e.id === pendingNewSelection);
       const relation = lastSchema.relations.find((r) => r.iri === pendingNewSelection);
@@ -1118,6 +1208,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
         commentEditableNodeIds: message.commentEditableNodeIds,
         layoutCache,
         actions: lastActions,
+        slice: sliceController.snapshot(),
         exploration: explorationController.snapshot(),
       });
     }
@@ -1150,6 +1241,8 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     }
   } else if (message.type === "sparqlResult") {
     sparqlController.handleResult(message);
+  } else if (message.type === "slice") {
+    showSlice(message.slice);
   }
 });
 
@@ -1231,9 +1324,14 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * Keyboard for the exploration (NFR-003): Enter expands the selected node,
  * Backspace or Alt+Left goes back, also while a list button has focus. Picking
  * roots and expanding neighbors and "+N" groups work from the start list and
- * the connections list, which are ordinary buttons.
+ * the connections list, which are ordinary buttons. The same keys go back in
+ * a slice of the schema view (REQ-016).
  */
 function handleExplorationKey(e: KeyboardEvent): boolean {
+  const isBack = e.key === "Backspace" || (e.altKey && e.key === "ArrowLeft");
+  if (isBack && lastRenderedMode === "schema" && sliceController.current() && !isTypingTarget(e.target)) {
+    return sliceController.back();
+  }
   if (!explorationController.isExploring() || isTypingTarget(e.target)) {
     return false;
   }
@@ -1245,7 +1343,7 @@ function handleExplorationKey(e: KeyboardEvent): boolean {
       return true;
     }
   }
-  if (e.key === "Backspace" || (e.altKey && e.key === "ArrowLeft")) {
+  if (isBack) {
     explorationController.back();
     return true;
   }
@@ -1314,6 +1412,7 @@ try {
     documentKind = cached.documentKind;
     explorationController.restore(cached.exploration);
     lastActions = cached.actions;
+    sliceController.restore(cached.slice);
     isEditableDocument = cached.isEditableDocument;
     lastRenderedGeneration = cached.generation;
     viewMode = cached.viewMode;
