@@ -1,4 +1,5 @@
 import { actionCallers, type ObjectOntology, type OoApproval, type OoActionType, type OoParameter, type OoPropertyType, type OoRule } from "../model";
+import { describeLinkEnds, describeSetValues } from "./ruleText";
 
 /**
  * Converts action types into tool definitions an LLM agent can call.
@@ -82,12 +83,10 @@ function parameterSchema(ontology: ObjectOntology, parameter: OoParameter): Json
 // Ontology: actionTypes.exportOntology (REQ-040, REQ-008)
 function describeEffect(ontology: ObjectOntology, rule: OoRule): string {
   if (rule.op === "createLink" || rule.op === "deleteLink") {
-    const link = ontology.linkTypes.find((l) => l.apiName === rule.linkType);
-    const ends = link ? ` (${link.from.objectType} → ${link.to.objectType})` : "";
-    return `${rule.op} ${rule.linkType ?? ""}${ends}`;
+    return `${rule.op} ${rule.linkType ?? ""}${describeLinkEnds(ontology, rule)}`;
   }
-  const sets = Object.keys(rule.set);
-  return `${rule.op} ${rule.objectType ?? ""}${sets.length ? ` setting ${sets.join(", ")}` : ""}`;
+  const sets = describeSetValues(rule);
+  return `${rule.op} ${rule.objectType ?? ""}${sets ? ` setting ${sets}` : ""}`;
 }
 
 function describeApproval(approval: OoApproval): string {

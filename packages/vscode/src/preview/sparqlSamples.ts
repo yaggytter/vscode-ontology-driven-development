@@ -112,6 +112,11 @@ function labelFor(id: string): { name: string; description: string } | undefined
         name: vscode.l10n.t("9. Requirements and the elements that realize them"),
         description: vscode.l10n.t("Each requirement in the registry with the object types, links, actions and validations that reference it."),
       };
+    case "oo-actions-by-value":
+      return {
+        name: vscode.l10n.t("10. Which actions set a property to a value"),
+        description: vscode.l10n.t("Each fixed value that an action writes, such as status = cancelled."),
+      };
     default:
       return undefined;
   }

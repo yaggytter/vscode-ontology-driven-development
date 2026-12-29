@@ -110,12 +110,15 @@ Parameters:
   - shipment: Shipment (by primary key), required
   - vehicle: Vehicle (by primary key), required
 Effects:
-  - createLink shipmentVehicle
-  - modifyObject Shipment (sets status)
+  - createLink shipmentVehicle (Shipment $shipment → Vehicle $vehicle)
+  - modifyObject Shipment (sets status = assigned)
 Rejected unless:
   - The vehicle must be available (not on route or in maintenance).
+    expr: vehicle.status == 'available'
   - The shipment must fit in the vehicle's remaining capacity.
+    expr: vehicle.loadKg + shipment.weightKg <= vehicle.capacityKg
   - The vehicle must be based at the shipment's origin depot.
+    expr: vehicle.depot == shipment.originDepot
 Side effects:
   - The vehicle's driver receives the updated route.
 
@@ -126,11 +129,13 @@ Parameters:
   - fromVehicle: Vehicle (by primary key), required
   - toVehicle: Vehicle (by primary key), required
 Effects:
-  - deleteLink shipmentVehicle
-  - createLink shipmentVehicle
+  - deleteLink shipmentVehicle (Shipment $shipment → Vehicle $fromVehicle)
+  - createLink shipmentVehicle (Shipment $shipment → Vehicle $toVehicle)
 Rejected unless:
   - The shipment must not be delivered yet.
+    expr: shipment.status != 'delivered'
   - The target vehicle must be available and have room for the shipment.
+    expr: toVehicle.status == 'available' && toVehicle.loadKg + shipment.weightKg <= toVehicle.capacityKg
 
 ### markDelayed ("Mark shipment delayed")
 Parameters:
@@ -138,9 +143,10 @@ Parameters:
   - reason: string, required
   - newEta: timestamp, required — Best estimate of the new arrival time.
 Effects:
-  - modifyObject Shipment (sets status, delayReason, eta)
+  - modifyObject Shipment (sets status = delayed, delayReason = $reason, eta = $newEta)
 Rejected unless:
   - The shipment must not be delivered yet.
+    expr: shipment.status != 'delivered'
 Side effects:
   - The customer is notified of the delay and the new ETA on their preferred channel.
 
@@ -150,9 +156,10 @@ Parameters:
   - shipment: Shipment (by primary key), required
   - message: string, required — Plain-text message, at most 300 characters.
 Effects:
-  - modifyObject Shipment (sets customerNotified)
+  - modifyObject Shipment (sets customerNotified = true)
 Rejected unless:
   - The message must be between 1 and 300 characters.
+    expr: len(message) > 0 && len(message) <= 300
 Side effects:
   - An email or SMS is sent to the customer, using their preferred channel.
 

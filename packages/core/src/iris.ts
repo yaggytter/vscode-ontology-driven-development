@@ -50,6 +50,15 @@ export function ruleIri(ns: string, actionName: string, index: number): string {
   return `${ns}action/${actionName}/rule/${index + 1}`;
 }
 
+/** One property that a rule sets (REQ-042). */
+export function assignmentIri(ns: string, actionName: string, ruleIndex: number, propertyName: string): string {
+  return `${ruleIri(ns, actionName, ruleIndex)}/set/${propertyName}`;
+}
+
+export function triggerIri(ns: string, actionName: string): string {
+  return `${ns}action/${actionName}/trigger`;
+}
+
 /**
  * Requirement IDs may contain "." and "-" (P1 spec 4.1), so they get their
  * own `requirement/` segment: `Room.capacity` as an ID can never collide

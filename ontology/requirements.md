@@ -40,7 +40,7 @@ Turtle でアウトライン、ホバー、補完、シンボルの名前変更�
 アクション型の `trigger` に、システムが実行するときのきっかけを書く。`trigger` のないアクション型は、利用者（またはエージェント）が実行する。
 - `trigger` はマッピングで、`kind`（`event`：何かが起きたとき、`schedule`：決まった時刻や間隔）と `description`（いつ実行するかの一行の説明）を持つ。どちらも必須。
 - `kind` がない・値が違う、`description` がない・空・文字列でない、のどれかはエラー（1つの誤りに1件）。ほかのキーは未知のフィールドとして警告（`x-` は除く）。値のない `trigger:` は、書かなかったものとみなす。
-- 要約（REQ-041）、ツール定義（REQ-040）、アクションパネル（REQ-012）に表示する。RDF には出力しない。
+- 要約（REQ-041）、ツール定義（REQ-040）、アクションパネル（REQ-012）に表示する。RDF では、アクション型から `oont:trigger` でつながる `oont:Trigger`（`oont:kind` と `rdfs:comment`）にする。
 出典：`docs/ja/reference/object-ontology-format.md`（アクション型）。それまで `x-trigger` に書いていたものを正式なフィールドにした
 
 ### REQ-008 ルールに、その意味を平文で書ける（`description`）
@@ -70,7 +70,7 @@ Turtle でアウトライン、ホバー、補完、シンボルの名前変更�
 出典：`README.ja.md`（図の使いやすさ）
 
 ### REQ-012 アクションパネルにアクション型の定義を表示する
-パラメーター、変更内容、拒否条件（validation）、副作用、実行のきっかけ（`trigger`）、要件を表示し、関係する型を図で強調する。
+パラメーター、変更内容、拒否条件（validation）、副作用、実行のきっかけ（`trigger`）、要件を表示し、関係する型を図で強調する。変更内容には、`set` の値も `status = cancelled` の形（REQ-040）で表示する。
 出典：`README.ja.md`（Object Ontology の概要）
 
 ### REQ-013 ノードの配置を保存・復元し、JSON で書き出す
@@ -122,22 +122,31 @@ SELECT、ASK、CONSTRUCT、DESCRIBE を実行し、結果をテキストで表�
 出典：`README.ja.md`（SPARQLで検索する）
 
 ### REQ-032 SPARQL のサンプルクエリを用意する
-Semantic Web 用と Object Ontology 用に、選んで実行するだけで試せるクエリを用意する。
+Semantic Web 用と Object Ontology 用に、選んで実行するだけで試せるクエリを用意する。新しいクエリは一覧の最後に足し、今ある番号を変えない。
 出典：`README.ja.md`（SPARQLで検索する）
 
 ## エクスポート
 
 ### REQ-040 アクション型を AI エージェント用のツール定義として書き出す
 JSON Schema 形式（MCP や function calling で使う形）で書き出す。要件 ID はツール定義に含めない。`trigger` があるアクション型は、そのきっかけを説明に含める。
+- ルールの `set` は、値も説明に含める。書き方は `項目 = 値` で、要約とアクションパネルも同じ関数を使う。パラメーターの値は `$名前`。文字（日本語を含む）・数字・`_ . : + -` だけの値はそのまま、ほかの値と空の文字列は JSON の文字列として引用符で囲む。YAML の `0` と `"0"` は区別しない。
+- リンクを作る・消すルールは、両端の型と、つなぐパラメーターを `(Booking $bookingId → Member $organizer)` の形で書く。要約も同じ。
+- validation の式（`expr`）は含めない。長くなるため、説明文だけにする。
 - `callers`（REQ-009）に `agent` を含まないアクション型は出さない。
 - `oont export tools` では、`--actions a,b` で指定したアクション型だけを、オントロジーに書いた順で出せる。オントロジーにない名前、`callers` に `agent` を含まないアクション型、空の名前、`tools` 以外のエクスポートでの指定は、使い方のエラー（終了コード 2）で、何も書き出さない。
 出典：`docs/ja/ai/tutorial-6-object-ontology-ai-agents.md`
 
 ### REQ-041 LLM のコンテキストに入れる要約を書き出す
 Markdown の要約。要件台帳があるときは `## Requirements` 節を付ける。`trigger` があるアクション型は、そのきっかけを書く。
+- ルールの `set` の値と、リンクの両端を、REQ-040 と同じ書き方で書く。
+- validation の式（`expr`）を、説明文の次の行に `expr:` を付けて書く。式のない validation には行を足さない。複数行の式は改行を残し（1行につなぐと、行末のコメントが後ろの式を消すため）、2行目からの字下げをそろえる。
 出典：`docs/ja/ai/tutorial-6-object-ontology-ai-agents.md`
 
 ### REQ-042 Object Ontology を Turtle（OWL）として書き出す
+VS Code の SPARQL（REQ-030）も、同じ変換の結果に対して実行する。
+- ルールの `set` の1項目ごとに `oont:Assignment` を作り、ルールから `oont:assignment` でつなぐ。`oont:property` に項目、決まった値なら `oont:value`（項目の型のリテラル）、パラメーターなら `oont:valueParameter` を持つ。項目だけを示す `oont:sets` も残す。
+- validation ごとに `oont:Validation` を作る（要件を書いていないものにも）。式があれば、前後の空白を除いて `oont:expr` に入れる。
+- これで「予約を取消にする操作はどれか」に SPARQL で答えられる。
 出典：`docs/ja/reference/cli.md`
 
 ### REQ-043 拡張機能と CLI のエクスポート結果を一致させる

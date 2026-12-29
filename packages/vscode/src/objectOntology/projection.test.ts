@@ -135,4 +135,16 @@ describe("objectOntologyToQuads + SPARQL", () => {
       expect(result.rows.every((row) => row.element !== undefined)).toBe(true);
     }
   });
+
+  it("REQ-032 sample query oo-actions-by-value answers which action cancels a booking", async () => {
+    const text = readFileSync(join(SAMPLES_DIR, "room-booking.oont.yaml"), "utf8");
+    const last = OBJECT_ONTOLOGY_SAMPLE_QUERIES[OBJECT_ONTOLOGY_SAMPLE_QUERIES.length - 1];
+    expect(last.id).toBe("oo-actions-by-value");
+    const result = await runSparqlQuery(objectOntologyToQuads(load(text)), last.query);
+    expect(result.kind).toBe("bindings");
+    if (result.kind === "bindings") {
+      const cancelling = result.rows.filter((row) => row.property?.value === "status" && row.value?.value === "cancelled");
+      expect(cancelling.map((row) => row.action?.value)).toEqual(["cancelBooking"]);
+    }
+  });
 });

@@ -119,7 +119,7 @@ For completion while you type, `*.oont.json` uses the bundled JSON Schema direct
 Click **Actions** in the toolbar. A panel opens on the left with every action type. Select **Mark order served** to see:
 
 - **Parameters**: `order`, of type Order, required.
-- **Effects**: `modifyObject Order · set: status`.
+- **Effects**: `modifyObject Order · set: status = served`.
 - **Rejected unless**: Only an order that is being prepared can be served. The `expr` appears next to it in parentheses.
 
 Mark order served has no side effects. Select **Restock ingredient** to see one.
@@ -128,7 +128,7 @@ On the diagram, the object types the action touches get an orange outline. **Exp
 
 ## 7. Ask questions with SPARQL
 
-Click **SPARQL**. This is the same panel as in [Tutorial 4](tutorial-4-sparql.md), but **Examples:** now lists nine Object Ontology queries. They use only the `oont:` vocabulary (`urn:object-ontology:vocab#`), so they work on any `*.oont.yaml` file.
+Click **SPARQL**. This is the same panel as in [Tutorial 4](tutorial-4-sparql.md), but **Examples:** now lists ten Object Ontology queries. They use only the `oont:` vocabulary (`urn:object-ontology:vocab#`), so they work on any `*.oont.yaml` file.
 
 Choose **3. What can be done to each type?**:
 

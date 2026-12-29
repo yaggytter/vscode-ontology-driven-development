@@ -15,9 +15,9 @@ import {
   XSD,
   XSD_DATATYPE,
 } from "./vocabulary";
-import type { ObjectOntology, OoLinkSide, OoLinkType, OoObjectType, OoProperty } from "./model";
-import { actionAffectedTypes } from "./model";
-import { actionTypeIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, typeIri, validationIri } from "./iris";
+import type { ObjectOntology, OoLinkSide, OoLinkType, OoObjectType, OoProperty, OoRule } from "./model";
+import { actionAffectedTypes, findSchemaType } from "./model";
+import { actionTypeIri, assignmentIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
 
 const { namedNode, literal, quad } = DataFactory;
 
@@ -143,6 +143,30 @@ function emitRequirements(sink: QuadSink, ontology: ObjectOntology): void {
   }
 }
 
+/** What each property of a rule's `set` becomes: a value typed by the property, or a parameter. */
+// Ontology: actionTypes.exportOntology (REQ-042)
+function emitAssignments(sink: QuadSink, ontology: ObjectOntology, actionName: string, ruleIndex: number, rule: OoRule): void {
+  if (!rule.objectType) {
+    return;
+  }
+  const ns = ontology.namespace;
+  const r = ruleIri(ns, actionName, ruleIndex);
+  const properties = findSchemaType(ontology, rule.objectType)?.properties ?? [];
+  for (const [name, value] of Object.entries(rule.set)) {
+    const property = memberIri(ns, rule.objectType, name);
+    const a = assignmentIri(ns, actionName, ruleIndex, name);
+    sink.iri(r, `${OONT}sets`, property);
+    sink.iri(r, `${OONT}assignment`, a);
+    sink.iri(a, RDF_TYPE, `${OONT}Assignment`);
+    sink.iri(a, `${OONT}property`, property);
+    if (value.startsWith("$")) {
+      sink.iri(a, `${OONT}valueParameter`, parameterIri(ns, actionName, value.slice(1)));
+    } else {
+      sink.typed(a, `${OONT}value`, value, XSD_DATATYPE[properties.find((p) => p.apiName === name)?.type ?? "string"]);
+    }
+  }
+}
+
 function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
   const ns = ontology.namespace;
   for (const action of ontology.actionTypes) {
@@ -179,25 +203,27 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       if (rule.linkType) {
         sink.iri(r, `${OONT}linkType`, linkTypeIri(ns, rule.linkType));
       }
-      for (const property of Object.keys(rule.set)) {
-        if (rule.objectType) {
-          sink.iri(r, `${OONT}sets`, memberIri(ns, rule.objectType, property));
-        }
-      }
+      emitAssignments(sink, ontology, action.apiName, index, rule);
     });
     satisfies(sink, ns, iri, action.requirements);
     action.validations.forEach((validation, index) => {
       sink.text(iri, `${OONT}validation`, validation.description);
-      if (validation.requirements.length > 0) {
-        const v = validationIri(ns, action.apiName, index);
-        sink.iri(iri, `${OONT}validationRule`, v);
-        sink.iri(v, RDF_TYPE, `${OONT}Validation`);
-        sink.text(v, RDFS_LABEL, validation.description);
-        satisfies(sink, ns, v, validation.requirements);
-      }
+      const v = validationIri(ns, action.apiName, index);
+      sink.iri(iri, `${OONT}validationRule`, v);
+      sink.iri(v, RDF_TYPE, `${OONT}Validation`);
+      sink.text(v, RDFS_LABEL, validation.description);
+      sink.text(v, `${OONT}expr`, validation.expr?.trim());
+      satisfies(sink, ns, v, validation.requirements);
     });
     for (const effect of action.sideEffects) {
       sink.text(iri, `${OONT}sideEffect`, effect);
+    }
+    if (action.trigger) {
+      const t = triggerIri(ns, action.apiName);
+      sink.iri(iri, `${OONT}trigger`, t);
+      sink.iri(t, RDF_TYPE, `${OONT}Trigger`);
+      sink.text(t, `${OONT}kind`, action.trigger.kind);
+      sink.text(t, RDFS_COMMENT, action.trigger.description);
     }
     for (const caller of action.callers ?? []) {
       sink.text(iri, `${OONT}callers`, caller);

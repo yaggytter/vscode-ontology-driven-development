@@ -128,4 +128,18 @@ WHERE {
 }
 ORDER BY ?requirementId ?elementLabel`,
   ),
+  withPrefixes(
+    "oo-actions-by-value",
+    `# Which actions set a property to a fixed value? To ask about one value,
+# add for example: FILTER(?property = "status" && STR(?value) = "cancelled")
+SELECT ?property ?value ?action
+WHERE {
+  ?a a oont:ActionType ;
+     oont:apiName ?action ;
+     oont:rule/oont:assignment ?assignment .
+  ?assignment oont:property/oont:apiName ?property ;
+              oont:value ?value .
+}
+ORDER BY ?property ?value ?action`,
+  ),
 ];

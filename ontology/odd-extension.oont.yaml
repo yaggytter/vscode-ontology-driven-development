@@ -328,7 +328,7 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では、変更内容（set の値も）、trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。
     requirements: [REQ-011, REQ-012, REQ-007, REQ-008, REQ-009, REQ-044]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
@@ -446,7 +446,7 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。ツール定義と要約には trigger を含め、Turtle には含めない。ルールの description は、ツール定義・要約・Turtle（rdfs:comment）のすべてに含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。
+    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。trigger、ルールの description、set の値は、ツール定義・要約・Turtle のすべてに含める。set の値は「項目 = 値」と書き、パラメーターの値は $名前 と書く。リンクを作る・消すルールは、ツール定義と要約では、つなぐパラメーターも書く。validation の式は、要約と Turtle に含め、ツール定義には含めない。Turtle には、要件のない validation も含める。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。
     requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, REQ-044, NFR-001, REQ-051]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }

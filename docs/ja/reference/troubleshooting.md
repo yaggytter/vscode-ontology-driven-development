@@ -63,7 +63,7 @@
 
 ## エクスポートしたエージェント用ツールが検証ルールを守らない
 
-これは仕様です。`validations` とその `expr` は、モデルがルールを理解できるようにツールの説明文へ書き込むだけで、拡張機能は評価しません。モデルやサービスを呼び出すこともありません。同じチェックは、ツールを実行するコード（MCP サーバーやバックエンド）に実装してください。詳しくは [Object Ontology × AI エージェント](../ai/tutorial-6-object-ontology-ai-agents.md) を参照してください。[チュートリアル8](../ai/tutorial-8-claude-code-object-ontology.md) には、それらを確認し、確認処理がまだないアクションは拒否する MCP サーバーの実例があります。
+これは仕様です。`validations` の `description` は、モデルがルールを理解できるようにツールの説明文へ書き込むだけで（`expr` は要約と Turtle に出ます）、拡張機能は評価しません。モデルやサービスを呼び出すこともありません。同じチェックは、ツールを実行するコード（MCP サーバーやバックエンド）に実装してください。詳しくは [Object Ontology × AI エージェント](../ai/tutorial-6-object-ontology-ai-agents.md) を参照してください。[チュートリアル8](../ai/tutorial-8-claude-code-object-ontology.md) には、それらを確認し、確認処理がまだないアクションは拒否する MCP サーバーの実例があります。
 
 ## 要件の警告の意味が分からない
 

@@ -436,9 +436,27 @@
 <urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/rule/2> a oont:Rule;
     oont:op "modifyObject";
     oont:objectType :Shipment;
-    oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.status>.
-<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle> oont:validation "The vehicle must be available (not on route or in maintenance).", "The shipment must fit in the vehicle's remaining capacity.", "The vehicle must be based at the shipment's origin depot.";
-    oont:sideEffect "The vehicle's driver receives the updated route.".
+    oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.status>;
+    oont:assignment <urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/rule/2/set/status>.
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/rule/2/set/status> a oont:Assignment;
+    oont:property <urn:object-ontology:harbor-city-delivery-ops#Shipment.status>;
+    oont:value "assigned".
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle> oont:validation "The vehicle must be available (not on route or in maintenance).";
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/validation/1>.
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/validation/1> a oont:Validation;
+    rdfs:label "The vehicle must be available (not on route or in maintenance).";
+    oont:expr "vehicle.status == 'available'".
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle> oont:validation "The shipment must fit in the vehicle's remaining capacity.";
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/validation/2>.
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/validation/2> a oont:Validation;
+    rdfs:label "The shipment must fit in the vehicle's remaining capacity.";
+    oont:expr "vehicle.loadKg + shipment.weightKg <= vehicle.capacityKg".
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle> oont:validation "The vehicle must be based at the shipment's origin depot.";
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/validation/3>.
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle/validation/3> a oont:Validation;
+    rdfs:label "The vehicle must be based at the shipment's origin depot.";
+    oont:expr "vehicle.depot == shipment.originDepot".
+<urn:object-ontology:harbor-city-delivery-ops#action/assignVehicle> oont:sideEffect "The vehicle's driver receives the updated route.".
 <urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment> a oont:ActionType;
     rdfs:label "Reassign shipment";
     rdfs:comment "Move a shipment from one vehicle to another.";
@@ -473,7 +491,16 @@
 <urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment/rule/2> a oont:Rule;
     oont:op "createLink";
     oont:linkType <urn:object-ontology:harbor-city-delivery-ops#link/shipmentVehicle>.
-<urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment> oont:validation "The shipment must not be delivered yet.", "The target vehicle must be available and have room for the shipment.".
+<urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment> oont:validation "The shipment must not be delivered yet.";
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment/validation/1>.
+<urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment/validation/1> a oont:Validation;
+    rdfs:label "The shipment must not be delivered yet.";
+    oont:expr "shipment.status != 'delivered'".
+<urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment> oont:validation "The target vehicle must be available and have room for the shipment.";
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment/validation/2>.
+<urn:object-ontology:harbor-city-delivery-ops#action/reassignShipment/validation/2> a oont:Validation;
+    rdfs:label "The target vehicle must be available and have room for the shipment.";
+    oont:expr "toVehicle.status == 'available' && toVehicle.loadKg + shipment.weightKg <= toVehicle.capacityKg".
 <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed> a oont:ActionType;
     rdfs:label "Mark shipment delayed";
     oont:apiName "markDelayed";
@@ -502,9 +529,27 @@
 <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1> a oont:Rule;
     oont:op "modifyObject";
     oont:objectType :Shipment;
-    oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.status>, <urn:object-ontology:harbor-city-delivery-ops#Shipment.delayReason>, <urn:object-ontology:harbor-city-delivery-ops#Shipment.eta>.
+    oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.status>;
+    oont:assignment <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1/set/status>.
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1/set/status> a oont:Assignment;
+    oont:property <urn:object-ontology:harbor-city-delivery-ops#Shipment.status>;
+    oont:value "delayed".
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1> oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.delayReason>;
+    oont:assignment <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1/set/delayReason>.
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1/set/delayReason> a oont:Assignment;
+    oont:property <urn:object-ontology:harbor-city-delivery-ops#Shipment.delayReason>;
+    oont:valueParameter <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/parameter/reason>.
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1> oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.eta>;
+    oont:assignment <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1/set/eta>.
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/rule/1/set/eta> a oont:Assignment;
+    oont:property <urn:object-ontology:harbor-city-delivery-ops#Shipment.eta>;
+    oont:valueParameter <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/parameter/newEta>.
 <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed> oont:validation "The shipment must not be delivered yet.";
-    oont:sideEffect "The customer is notified of the delay and the new ETA on their preferred channel.".
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/validation/1>.
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed/validation/1> a oont:Validation;
+    rdfs:label "The shipment must not be delivered yet.";
+    oont:expr "shipment.status != 'delivered'".
+<urn:object-ontology:harbor-city-delivery-ops#action/markDelayed> oont:sideEffect "The customer is notified of the delay and the new ETA on their preferred channel.".
 <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer> a oont:ActionType;
     rdfs:label "Notify customer";
     rdfs:comment "Send a short status message about a shipment to its customer.";
@@ -528,9 +573,17 @@
 <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/rule/1> a oont:Rule;
     oont:op "modifyObject";
     oont:objectType :Shipment;
-    oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.customerNotified>.
+    oont:sets <urn:object-ontology:harbor-city-delivery-ops#Shipment.customerNotified>;
+    oont:assignment <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/rule/1/set/customerNotified>.
+<urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/rule/1/set/customerNotified> a oont:Assignment;
+    oont:property <urn:object-ontology:harbor-city-delivery-ops#Shipment.customerNotified>;
+    oont:value true.
 <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer> oont:validation "The message must be between 1 and 300 characters.";
-    oont:sideEffect "An email or SMS is sent to the customer, using their preferred channel.".
+    oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/validation/1>.
+<urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/validation/1> a oont:Validation;
+    rdfs:label "The message must be between 1 and 300 characters.";
+    oont:expr "len(message) > 0 && len(message) <= 300".
+<urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer> oont:sideEffect "An email or SMS is sent to the customer, using their preferred channel.".
 <urn:object-ontology:harbor-city-delivery-ops#Depot/D-01> a :Depot;
     rdfs:label "Harbor North Depot";
     <urn:object-ontology:harbor-city-delivery-ops#Depot.depotId> "D-01";

@@ -78,7 +78,7 @@ describe("trigger in exports", () => {
     expect(reserve.description).not.toContain("Trigger");
   });
 
-  it("REQ-007 exportOntology: leaves the trigger out of the Turtle projection", async () => {
-    expect(await objectOntologyToTurtle(ontology)).not.toContain("Every minute");
+  it("REQ-007 exportOntology: writes the trigger to the Turtle projection", async () => {
+    expect(await objectOntologyToTurtle(ontology)).toContain("Every minute");
   });
 });
