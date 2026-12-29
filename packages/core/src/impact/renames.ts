@@ -104,6 +104,7 @@ function actionWithNewNames(action: OoActionType, renames: Renames, record: (rec
   const parameters = renames.parameters.get(action.apiName) ?? NONE;
   const actionName = (name: string): string => renames.elements.actionTypes.get(name) ?? name;
   const parameterName = (name: string): string => parameters.get(name) ?? name;
+  const typeOf = (id: string): string => action.parameters.find((p) => p.id === id)?.objectType ?? "";
   /** `$item` and `item`. */
   const reference = (text: string): string => (text.startsWith("$") ? `$${parameterName(text.slice(1))}` : parameterName(text));
   const setup = <T extends OoExampleSetup>(example: T): T => ({
@@ -125,6 +126,7 @@ function actionWithNewNames(action: OoActionType, renames: Renames, record: (rec
     apiName: actionName(action.apiName),
     parameters: action.parameters.map((p) => ({ ...p, id: parameterName(p.id), ...(p.objectType === undefined ? {} : { objectType: newTypeName(renames, p.objectType) }) })),
     rules: action.rules.map(rule),
+    ...(action.allowedFrom ? { allowedFrom: action.allowedFrom.map((a) => ({ ...a, parameter: parameterName(a.parameter), property: newMemberName(renames, typeOf(a.parameter), a.property) })) } : {}),
     ...(action.reversedBy ? { reversedBy: action.reversedBy.map(actionName) } : {}),
     ...(action.exampleDefaults ? { exampleDefaults: setup(action.exampleDefaults) } : {}),
     ...(action.examples ? { examples: action.examples.map(setup) } : {}),

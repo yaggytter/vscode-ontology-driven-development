@@ -55,6 +55,11 @@ export function assignmentIri(ns: string, actionName: string, ruleIndex: number,
   return `${ruleIri(ns, actionName, ruleIndex)}/set/${propertyName}`;
 }
 
+/** One property in `allowedFrom` (REQ-080). */
+export function allowedFromIri(ns: string, { apiName }: { apiName: string }, { parameter, property }: { parameter: string; property: string }): string {
+  return `${ns}action/${apiName}/allowedFrom/${parameter}.${property}`;
+}
+
 export function triggerIri(ns: string, actionName: string): string {
   return `${ns}action/${actionName}/trigger`;
 }

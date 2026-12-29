@@ -150,11 +150,15 @@ function referencesOf(action: OoActionType, written: OoActionType, version: Vers
       ...Object.keys(rule.set).map((property) => ({ kind: "property" as const, name: `${type}.${property}`, text: `sets ${type}.${property}` })),
     ];
   });
+  const states = (action.allowedFrom ?? []).map(({ parameter, property }) => {
+    const name = `${action.parameters.find((p) => p.id === parameter)?.objectType ?? ""}.${property}`;
+    return { kind: "property" as const, name, text: `allowed from ${name}` };
+  });
   const ids = new Set([...action.requirements, ...action.validations.flatMap((v) => v.requirements)]);
   const expressions = written.validations.flatMap((v) => (v.expr?.trim() ? [v.expr] : []));
   const parsed = expressions.map((expression) => ({ expression, found: version.written.exprLanguage === "cel" ? read(expression, variablesOf(written)) : undefined }));
   return {
-    stated: [...rules, ...inputs, ...[...ids].map((id) => ({ kind: "requirement" as const, name: id, text: `names ${id}` }))],
+    stated: [...rules, ...states, ...inputs, ...[...ids].map((id) => ({ kind: "requirement" as const, name: id, text: `names ${id}` }))],
     inExpressions: new Set(parsed.flatMap(({ found }) => [...(found ?? [])].map(version.newName))),
     texts: parsed.flatMap(({ expression, found }) => (found ? [] : [expression])),
   };

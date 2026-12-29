@@ -470,7 +470,7 @@ Agent tools (2)
 | --- | --- | --- |
 | `breaks data` | Existing objects or links may no longer fit. | An object type, link type or property is gone or renamed; another `type`; an `enum` that is new or lost a value; a property that became required, or a new required one; another `primaryKey`; `cardinality` from `many` to `one`; another object type at the end of a link. |
 | `breaks tools` | An agent that calls the tool by its old definition may fail. | The tool is gone or renamed; an input is gone, renamed, has another type or takes another object type; an input that became required, or a new required one; an `enum` of an input that is new or lost a value. |
-| `behavior` | Nothing breaks, but the action does something else. | The conditions, rules, side effects, approval or trigger of an action. |
+| `behavior` | Nothing breaks, but the action does something else. | The conditions, rules, side effects, approval, trigger or allowed states of an action. |
 
 The marks compare the definitions only. `oont` does not see your data, so `breaks data` means "check whether a migration is needed". It does not mark a change of `unit`, of an interface or of the name of a link end, although they can matter. `behavior` does not count as breaking, and it does not say whether a condition became stricter. A changed `namespace` gets a line of its own, because every IRI in the Turtle export changes.
 

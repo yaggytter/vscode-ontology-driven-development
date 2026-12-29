@@ -1,5 +1,5 @@
 import { actionCallers, type ObjectOntology, type OoApproval, type OoActionType, type OoParameter, type OoPropertyType, type OoRule } from "../model";
-import { describeAlias, describeLinkEnds, describeSetValues } from "./ruleText";
+import { describeAlias, describeAllowedFrom, describeLinkEnds, describeSetValues } from "./ruleText";
 
 /**
  * Converts action types into tool definitions an LLM agent can call.
@@ -125,6 +125,9 @@ function describeAction(ontology: ObjectOntology, action: OoActionType): string 
   const effects = action.rules.map((rule) => `${describeEffect(ontology, rule)}${rule.description ? ` (${rule.description})` : ""}`);
   if (effects.length > 0) {
     lines.push(`Effects: ${effects.join("; ")}.`);
+  }
+  if (action.allowedFrom?.length) {
+    lines.push(`Allowed from: ${describeAllowedFrom(action).join("; ")}`);
   }
   if (action.validations.length > 0) {
     lines.push(`Preconditions (the call is rejected otherwise): ${action.validations.map((v) => v.description).join(" ")}`);

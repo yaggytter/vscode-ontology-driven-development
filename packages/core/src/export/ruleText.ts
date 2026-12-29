@@ -1,4 +1,4 @@
-import type { ObjectOntology, OoRule } from "../model";
+import type { ObjectOntology, OoActionType, OoRule } from "../model";
 
 /** Values that read clearly without quotes: letters of any script, digits and `_ . : + -`, or a `$parameter`. */
 const PLAIN_VALUE = /^\$?[\p{L}\p{M}\p{N}_.:+-]+$/u;
@@ -14,6 +14,12 @@ export function describeSetValues(rule: OoRule): string {
   return Object.entries(rule.set)
     .map(([property, value]) => `${property} = ${valueText(value)}`)
     .join(", ");
+}
+
+/** "booking.status = reserved or inUse; room.status = active": each part must hold. */
+// Ontology: actionTypes.exportOntology, actionTypes.selectElement (REQ-080)
+export function describeAllowedFrom({ allowedFrom = [] }: OoActionType): string[] {
+  return allowedFrom.map(({ parameter, property, values }) => `${parameter}.${property} = ${values.map(valueText).join(" or ")}`);
 }
 
 /** " as newBooking" when the rule names the object it creates. */

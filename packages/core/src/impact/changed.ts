@@ -104,7 +104,7 @@ function partOfLinkBreaksData({ path: [, field], values }: PartChange): boolean 
   return field === "objectType" || (field === "cardinality" && values?.new === "one");
 }
 
-const BEHAVIOR_PARTS = new Set(["rules", "validations", "sideEffects", "approval", "trigger"]);
+const BEHAVIOR_PARTS = new Set(["rules", "validations", "sideEffects", "approval", "trigger", "allowedFrom"]);
 /** What a validation says about itself, not about when it rejects. */
 const NAMES_OF_VALIDATION = new Set(["id", "requirements"]);
 

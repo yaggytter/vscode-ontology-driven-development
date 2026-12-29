@@ -187,6 +187,7 @@ actionTypes:
 | `reversible` | 真偽値 | いいえ | 元に戻すアクション型があるか。[元に戻せるかと承認](#元に戻せるかと承認)を参照。 |
 | `reversedBy` | API 名のリスト | いいえ | 元に戻すアクション型。`reversible: true` のときだけ書けます。 |
 | `approval` | マッピング | いいえ | 実行の前に、だれの承認が要るか。 |
+| `allowedFrom` | マッピング | いいえ | 実行できる状態。[実行できる状態](#実行できる状態)を参照。 |
 | `exampleDefaults` | マッピング | いいえ | どの例にも共通の値。[例](#例)を参照。 |
 | `examples` | リスト | いいえ | 通る例と断る例。[例](#例)を参照。 |
 | `requirements` | ID のリスト | いいえ | このアクションが実現する要件。 |
@@ -410,6 +411,31 @@ suspendRoom:
 - **要約、アクションパネル、Turtle**（`oont:reversible`、`oont:reversedBy`、`oont:approvalBy`、`oont:approvalDescription`）にも出ます。
 
 これは、エージェントと実装者に守ってほしいことを伝えるもので、呼び出しは止めません。承認を求めるのは、サーバーの側の仕事です。
+
+### 実行できる状態
+
+アクションを、モノがどの状態のときに実行できるかを書けます。
+
+```yaml
+cancelBooking:
+  allowedFrom:
+    booking: { status: [reserved] }
+  parameters:
+    booking: { type: objectRef, objectType: Booking, required: true }
+  validations:
+    - id: onlyReserved
+      description: 予約済みの予約だけを取り消せる。
+      expr: "booking.status == 'reserved'"
+```
+
+「`booking` の `status` が `reserved` のときだけ実行できる」と読みます。1段目には1つのモノを指すパラメーター（`objectRef`）、2段目にはその型の `enum` があるプロパティ、リストには値を書きます。リストの値は、どれか1つに当てはまれば実行できます。パラメーターやプロパティを2つ以上書いたら、すべてに当てはまるときだけです。
+
+**`allowedFrom` は、何も断りません。** 断るのは [validation](#validation) で、`allowedFrom` はその内容の宣言です。両方を書いてください。書いておくと、「承認のあとでも金額を変えられる操作はどれか」に、式を読まなくても答えられます。
+
+ないパラメーターやプロパティ、1つのモノを指さないパラメーター、`enum` のないプロパティ、`enum` にない値、空のリストはエラーです（`allowed-from-invalid`）。書かなければ「何も宣言していない」という意味で、「どの状態でもよい」という意味にはなりません。モノを作るだけのアクションには要りません。
+
+- **要約とエージェント用のツール定義の説明**に、`Allowed from: booking.status = reserved` と出ます。
+- **アクションパネルと Turtle** にも出ます。Turtle では、`oont:allowedFrom` の先に `oont:parameter`、`oont:property`、値ごとの `oont:value` があります。
 
 ### 例
 

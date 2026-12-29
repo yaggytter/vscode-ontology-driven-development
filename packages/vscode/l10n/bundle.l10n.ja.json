@@ -261,5 +261,6 @@
   "+{0} more: {1}": "ほか {0} 件: {1}",
   "{0} of {1} elements": "{1} 要素のうち {0}",
   "Show {0} more": "ほか {0} 件を表示",
-  "Earlier name": "前の名前"
+  "Earlier name": "前の名前",
+  "Allowed from": "実行できる状態"
 }

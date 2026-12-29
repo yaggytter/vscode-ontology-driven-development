@@ -29,6 +29,7 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`interface-property-missing`](#interface-property-missing) | warning |
 | [`reversed-by-invalid`](#reversed-by-invalid) | error |
 | [`approval-with-trigger`](#approval-with-trigger) | warning |
+| [`allowed-from-invalid`](#allowed-from-invalid) | error |
 | [`parameter-from-invalid`](#parameter-from-invalid) | error |
 | [`actor-type`](#actor-type) | error |
 | [`actor-optional`](#actor-optional) | error |
@@ -429,6 +430,29 @@ actionTypes:
 ```
 
 Fix: Remove one of them, or split the action in two: one that asks, and one that a person approves.
+
+### `allowed-from-invalid`
+
+`allowedFrom` names a state that cannot be: no such parameter, a parameter that is not one object, no such property, a property without an `enum`, or a value outside it. Or it is empty or not written as `{ parameter: { property: [values] } }`.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+actionTypes:
+  suspendRoom:
+    allowedFrom:
+      room: { status: [open] }
+    parameters:
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: suspended } }
+```
+
+Fix: Name a parameter with `type: objectRef`, a property of its type that has an `enum`, and values of that `enum` in a list.
 
 ### `parameter-from-invalid`
 
