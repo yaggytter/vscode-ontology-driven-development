@@ -11,6 +11,7 @@ export interface CheckedFile {
   /** As shown to the user: relative to cwd when the file is under it. */
   path: string;
   text: string;
+  lineStarts: number[];
   parsed: ParsedObjectOntology;
   diagnostics: OoDiagnostic[];
 }
@@ -45,28 +46,35 @@ export function checkFile(absolute: string, io: CliIo): CheckedFile {
   const path = displayPath(absolute, io);
   const text = readOrThrow(absolute, path);
   const parsed = checkObjectOntology(text, { fileExists: (source) => existsSync(resolve(dirname(absolute), source)) });
-  return { path, text, parsed, diagnostics: parsed.diagnostics };
+  return { path, text, lineStarts: lineStartsOf(text), parsed, diagnostics: parsed.diagnostics };
 }
 
 function count(files: readonly CheckedFile[], severity: OoDiagnostic["severity"]): number {
   return files.reduce((sum, file) => sum + file.diagnostics.filter((d) => d.severity === severity).length, 0);
 }
 
-/** 1-based line and column of a source offset (P1 spec 6.3). */
-function position(text: string, offset: number): { line: number; column: number } {
-  let line = 1;
-  let lineStart = 0;
-  for (let i = 0; i < offset && i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) {
-      line++;
-      lineStart = i + 1;
-    }
+/** Where each line starts. Made once for a file, because a large one can have thousands of diagnostics. */
+function lineStartsOf(text: string): number[] {
+  const starts = [0];
+  for (let end = text.indexOf("\n"); end !== -1; end = text.indexOf("\n", end + 1)) {
+    starts.push(end + 1);
   }
-  return { line, column: offset - lineStart + 1 };
+  return starts;
+}
+
+/** 1-based line and column of a source offset (P1 spec 6.3). */
+function position({ lineStarts }: CheckedFile, offset: number): { line: number; column: number } {
+  let low = 0;
+  let high = lineStarts.length;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    [low, high] = lineStarts[middle] <= offset ? [middle, high] : [low, middle];
+  }
+  return { line: low + 1, column: offset - lineStarts[low] + 1 };
 }
 
 export function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {
-  const { line, column } = position(file.text, diagnostic.range.start);
+  const { line, column } = position(file, diagnostic.range.start);
   return `${file.path}:${line}:${column}: ${diagnostic.severity}: ${diagnostic.message} [${diagnostic.code}]`;
 }
 
@@ -77,7 +85,7 @@ function fileReport(file: CheckedFile): object {
       severity: d.severity,
       code: d.code,
       message: d.message,
-      range: { start: position(file.text, d.range.start), end: position(file.text, d.range.end) },
+      range: { start: position(file, d.range.start), end: position(file, d.range.end) },
     })),
   };
 }
