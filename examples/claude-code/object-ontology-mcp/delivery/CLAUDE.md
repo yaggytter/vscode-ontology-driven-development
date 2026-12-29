@@ -26,6 +26,7 @@ Last-mile delivery for a fictional harbor city: depots, vehicles, drivers, shipm
 
 Use these exact API names. Objects are identified by their type's primary key.
 Only the actions listed below may change data; everything else is read-only.
+Expressions are written in CEL.
 
 ## Object types
 
@@ -159,7 +160,7 @@ Effects:
   - modifyObject Shipment (sets customerNotified = true)
 Rejected unless:
   - The message must be between 1 and 300 characters.
-    expr: len(message) > 0 && len(message) <= 300
+    expr: message.size() > 0 && message.size() <= 300
 Side effects:
   - An email or SMS is sent to the customer, using their preferred channel.
 

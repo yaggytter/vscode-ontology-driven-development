@@ -7,7 +7,8 @@
 
 <urn:object-ontology:harbor-city-delivery-ops#> a owl:Ontology;
     rdfs:label "Harbor City Delivery Ops";
-    rdfs:comment "Last-mile delivery for a fictional harbor city: depots, vehicles, drivers, shipments and their stops, plus the dispatch actions an AI agent may call.".
+    rdfs:comment "Last-mile delivery for a fictional harbor city: depots, vehicles, drivers, shipments and their stops, plus the dispatch actions an AI agent may call.";
+    oont:exprLanguage "cel".
 :Trackable a owl:Class, oont:Interface;
     rdfs:label "Trackable";
     rdfs:comment "Anything with a current position on the map.";
@@ -582,7 +583,7 @@
     oont:validationRule <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/validation/1>.
 <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer/validation/1> a oont:Validation;
     rdfs:label "The message must be between 1 and 300 characters.";
-    oont:expr "len(message) > 0 && len(message) <= 300".
+    oont:expr "message.size() > 0 && message.size() <= 300".
 <urn:object-ontology:harbor-city-delivery-ops#action/notifyCustomer> oont:sideEffect "An email or SMS is sent to the customer, using their preferred channel.".
 <urn:object-ontology:harbor-city-delivery-ops#Depot/D-01> a :Depot;
     rdfs:label "Harbor North Depot";

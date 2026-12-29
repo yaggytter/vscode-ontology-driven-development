@@ -3,7 +3,7 @@
 exports[`sample diagnostics are unchanged by format extensions (A1) > examples/claude-code/object-ontology-mcp/delivery/delivery-ops.oont.yaml 1`] = `
 [
   {
-    "at": "71:37",
+    "at": "72:37",
     "message": "No action sets Shipment.status to pending or delivered, and no example has them.",
     "severity": "info",
   },
@@ -13,7 +13,7 @@ exports[`sample diagnostics are unchanged by format extensions (A1) > examples/c
 exports[`sample diagnostics are unchanged by format extensions (A1) > examples/claude-code/object-ontology-mcp/support/support-desk.oont.yaml 1`] = `
 [
   {
-    "at": "59:37",
+    "at": "60:37",
     "message": "No action sets Refund.status to approved or rejected, and no example has them.",
     "severity": "info",
   },
@@ -33,7 +33,7 @@ exports[`sample diagnostics are unchanged by format extensions (A1) > packages/v
 exports[`sample diagnostics are unchanged by format extensions (A1) > packages/vscode/samples/delivery-ops.oont.yaml 1`] = `
 [
   {
-    "at": "71:37",
+    "at": "72:37",
     "message": "No action sets Shipment.status to pending or delivered, and no example has them.",
     "severity": "info",
   },
@@ -45,7 +45,7 @@ exports[`sample diagnostics are unchanged by format extensions (A1) > packages/v
 exports[`sample diagnostics are unchanged by format extensions (A1) > packages/vscode/samples/support-desk.oont.yaml 1`] = `
 [
   {
-    "at": "59:37",
+    "at": "60:37",
     "message": "No action sets Refund.status to approved or rejected, and no example has them.",
     "severity": "info",
   },

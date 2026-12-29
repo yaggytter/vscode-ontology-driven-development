@@ -26,6 +26,7 @@ Customer support for a fictional gadget shop: orders, tickets, refunds and the g
 
 Use these exact API names. Objects are identified by their type's primary key.
 Only the actions listed below may change data; everything else is read-only.
+Expressions are written in CEL.
 
 ## Object types
 
@@ -101,7 +102,7 @@ Rejected unless:
   - The amount must not exceed what is left of the order total after earlier refunds.
     expr: amountYen <= order.totalYen - order.refundedYen
   - The order must have been placed within the last 30 days.
-    expr: daysSince(order.placedOn) <= 30
+    expr: daysBetween(order.placedOn, dateIn(now, 'Asia/Tokyo')) <= 30
   - The amount must be 10,000 JPY or less; larger refunds need requestRefundApproval.
     expr: amountYen <= 10000
 Side effects:
@@ -123,7 +124,7 @@ Rejected unless:
   - The amount must not exceed what is left of the order total after earlier refunds.
     expr: amountYen <= order.totalYen - order.refundedYen
   - The order must have been placed within the last 30 days.
-    expr: daysSince(order.placedOn) <= 30
+    expr: daysBetween(order.placedOn, dateIn(now, 'Asia/Tokyo')) <= 30
 Side effects:
   - A support lead is asked to approve or reject the refund. No money moves until they do.
 
@@ -160,7 +161,7 @@ Effects:
   - modifyObject Ticket (sets status = closed)
 Rejected unless:
   - No refund on the ticket may still be waiting for approval.
-    expr: none(ticket.refunds, r => r.status == 'pendingApproval')
+    expr: !ticket.refunds.exists(r, r.status == 'pendingApproval')
 
 ## Example objects
 - Customer:

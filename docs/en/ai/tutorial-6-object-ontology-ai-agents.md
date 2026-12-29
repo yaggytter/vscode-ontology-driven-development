@@ -25,6 +25,7 @@ Open `delivery-ops.oont.yaml` and run **ODD: Export Ontology Summary for LLM Con
 
 Use these exact API names. Objects are identified by their type's primary key.
 Only the actions listed below may change data; everything else is read-only.
+Expressions are written in CEL.
 
 ### Vehicle
 A delivery van, truck or cargo bike.
@@ -248,14 +249,14 @@ Say dispatch also wants the driver to be on shift. Add a validation to `assignVe
         expr: "vehicle.driver.onShift"
 ```
 
-The Actions panel shows the new line under **Rejected unless** right away. Re-run the export, and the sentence appears in the tool's `Preconditions`. Then add the same check to your handler. Tool names come from the YAML keys, so renaming an action in the Inspector (which only writes `displayName`) leaves your server's tool names unchanged. Renaming a key does change them.
+The Actions panel shows the new line under **Rejected unless** right away. Re-run the export, and the sentence appears in the tool's `Preconditions`. Then make sure that your handler checks it too. The files here say `exprLanguage: cel`, so a handler can evaluate the `expr` itself, as the server in [tutorial 8](tutorial-8-claude-code-object-ontology.md) does. Tool names come from the YAML keys, so renaming an action in the Inspector (which only writes `displayName`) leaves your server's tool names unchanged. Renaming a key does change them.
 
 ## Limits and tips
 
 - **The file has no live data.** `objects:` holds example data for the summary, the diagram and SPARQL. Real objects come from your own systems through read tools.
 - **Name actions verb-first.** `assignVehicle` and `notifyCustomer` read like what they do. The model picks tools by name and description.
 - **Write descriptions for the model.** `description`, validation descriptions and side effects all end up in the tool description. Say when *not* to use an action, as `issueRefund` does.
-- **Keep validations human-readable.** The model reads the `description`. The `expr` is a hint for whoever implements the check.
+- **Keep validations human-readable.** The model reads the `description`. The `expr` is for whoever runs the check: with `exprLanguage: cel`, a server can evaluate it.
 
 ## Next steps
 

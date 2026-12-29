@@ -4,6 +4,7 @@
 # order OR-7002) is about a 24,800 JPY speaker: issueRefund is rejected, so the
 # agent must call requestRefundApproval and let lead SS-02 decide.
 objectOntology: 1
+exprLanguage: cel
 name: Lumen Gadgets Support Desk
 description: >-
   Customer support for a fictional gadget shop: orders, tickets, refunds and
@@ -112,7 +113,7 @@ actionTypes:
       - description: The amount must not exceed what is left of the order total after earlier refunds.
         expr: "amountYen <= order.totalYen - order.refundedYen"
       - description: The order must have been placed within the last 30 days.
-        expr: "daysSince(order.placedOn) <= 30"
+        expr: "daysBetween(order.placedOn, dateIn(now, 'Asia/Tokyo')) <= 30"
       - description: The amount must be 10,000 JPY or less; larger refunds need requestRefundApproval.
         expr: "amountYen <= 10000"
     sideEffects:
@@ -135,7 +136,7 @@ actionTypes:
       - description: The amount must not exceed what is left of the order total after earlier refunds.
         expr: "amountYen <= order.totalYen - order.refundedYen"
       - description: The order must have been placed within the last 30 days.
-        expr: "daysSince(order.placedOn) <= 30"
+        expr: "daysBetween(order.placedOn, dateIn(now, 'Asia/Tokyo')) <= 30"
     sideEffects:
       - A support lead is asked to approve or reject the refund. No money moves until they do.
 
@@ -175,7 +176,7 @@ actionTypes:
       - { op: modifyObject, objectType: Ticket, object: ticket, set: { status: closed } }
     validations:
       - description: No refund on the ticket may still be waiting for approval.
-        expr: "none(ticket.refunds, r => r.status == 'pendingApproval')"
+        expr: "!ticket.refunds.exists(r, r.status == 'pendingApproval')"
 
 objects:
   Customer:
