@@ -63,6 +63,7 @@ requirements:
   REQ-081: { title: 実行できる状態と、式と例の食い違いを知らせる, source: requirements.md }
   REQ-082: { title: 状態の移り変わりを図（Mermaid）として書き出す, source: requirements.md }
   REQ-083: { title: アクション型の中身の指紋を計算する, source: requirements.md }
+  REQ-090: { title: 決めた問いを変更のたびに聞き、確かめた答えと比べる, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
   NFR-003: { title: テーマ、キーボード、狭い幅で使える, source: requirements.md }
@@ -180,12 +181,12 @@ objectTypes:
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate、oont trace、oont commits、oont coverage、oont check、oont impact の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
-    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054, REQ-056, REQ-057]
+    description: oont validate、oont trace、oont commits、oont coverage、oont check、oont impact、oont questions の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
+    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054, REQ-056, REQ-057, REQ-090]
     primaryKey: runId
     properties:
       runId: { type: string }
-      command: { type: string, enum: [validate, trace, commits, coverage, check, impact], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査、check は設定ファイルに書いた検査をまとめて回すもの、impact は2つの版の変更の影響の一覧。 }
+      command: { type: string, enum: [validate, trace, commits, coverage, check, impact, questions], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査、check は設定ファイルに書いた検査をまとめて回すもの、impact は2つの版の変更の影響の一覧、questions は決めた問いの答えと、確かめた答えの比較。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -811,6 +812,31 @@ actionTypes:
         expr: "!('untraced' in failOn) || count(code) > 0"
     sideEffects:
       - 一覧を標準出力に書き、failOn に書いたものが1つでも当てはまれば終了コード 1 で終わる。
+
+  askQuestions:
+    displayName: CLI で決めた問いを聞く
+    description: oont questions。問いのファイル（ontologyQuestions 1）に書いた問いを、対象のオントロジーに聞き、同じファイルに書いた確かめた答えと比べる。問いは find（actionTypes か properties）と、where（書いた条件のすべて。リストはどれか1つ）、without（書いていない項目）で選ぶ。確かめた答えは、名前だけの expect か、名前と中身の指紋の reviewed のどちらか一方。増えた（new）、なくなった（gone）、中身が変わった（changed）、オントロジーにない名前や値で聞けない（cannot ask）、まだ答えがない（no answer yet）を分けて出し、どれも不合格にする。allowedFrom の条件では、その型の今あるモノを変えるのに allowedFrom を書いていないアクション型も、できるものとして答えに入れ、そのことを添える。指紋の作り方の版が違うときは、中身の変更とは別の文で知らせる。renamedFrom があれば前の名前を添えるが、合格にはしない。対象のオントロジーに知らない項目の警告があれば、答えが足りないかもしれないことを知らせる（終了コードは変えない）。直す行は出すが、問いのファイルは書き換えない。答えが正しいかは判定しない。1つの問いが聞けなくても、残りは聞く。答えは名前の順に並べる。ファイルを読むだけで、ネットワークに接続しない。
+    requirements: [REQ-090, REQ-083, REQ-080, REQ-051, NFR-001]
+    parameters:
+      paths: { type: "string[]", required: true, description: 問いのファイル。 }
+      runId: { type: string, required: true }
+      outputFormat: { type: string, enum: [text, json] }
+    rules:
+      - op: createObject
+        objectType: ValidationRun
+        set: { runId: $runId, command: questions, outputFormat: $outputFormat }
+    validations:
+      - description: 問いのファイルが1つ以上あり、すべて読め、知らない項目、足りない項目、型の違う値、両方書いた expect と reviewed がないこと。満たさなければ終了コード 2。
+        requirements: [REQ-090, REQ-051]
+        expr: "count(paths) > 0 && all(paths, p => exists(p) && count(questionFileProblems(p)) == 0)"
+      - description: 問いのファイルの ontology が指すファイルが、Object Ontology として読めること（YAML か JSON として解析できる）。満たさなければ終了コード 2 で、oont validate で詳細を見るよう伝える。
+        requirements: [REQ-090, REQ-051]
+        expr: "all(paths, p => parse(ontologyOf(p)).ontology != null)"
+      - description: 対象のオントロジーに、エラーの診断がないこと（警告はあってよい）。満たさなければ、そのファイルの問いは聞かず、診断を出して終了コード 1。
+        requirements: [REQ-090, REQ-051]
+        expr: "all(paths, p => count(filter(diagnosticsOf(ontologyOf(p)), d => d.severity == 'error')) == 0)"
+    sideEffects:
+      - 問いごとの結果を標準出力に書き、答えの違う問い、聞けない問い、答えのない問いが1つでもあれば終了コード 1 で終わる。
 
   exportReviewContext:
     displayName: AI レビューの材料を書き出す
