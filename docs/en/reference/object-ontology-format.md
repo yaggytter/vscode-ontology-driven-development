@@ -434,6 +434,13 @@ Read it as "only when the `status` of `booking` is `reserved`". The first level 
 
 An unknown parameter or property, a parameter that is not one object, a property without an `enum`, a value outside the `enum` and an empty list are errors (`allowed-from-invalid`). Leaving `allowedFrom` out says nothing: it does not mean "in any state". An action that only creates objects needs none.
 
+**When the two disagree, you get a warning** (`allowed-from-mismatch`):
+
+- With `exprLanguage: cel`, and when every validation of the action has an `expr`, each state is put into the expressions while all other values stay unknown. A state that is named but always rejected is reported, and so is a state that is left out but that no validation always rejects. The check follows `==`, `!=`, `in`, `!`, `&&`, `||`, `? :`, `has()` and values written in the expression. When a validation uses the state in another way, such as comparing it with another property, the check does not guess whether a left-out state is rejected.
+- An example that is `accepted` in a state that is left out is reported, also without `exprLanguage`.
+
+A state that no action sets and no example object has is an info (`allowed-from-unreachable`). A state that no action leaves is not reported: it can be an end state.
+
 - **The summary and the description of the agent tool** say `Allowed from: booking.status = reserved`.
 - **The Actions panel and Turtle** show it too. In Turtle, `oont:allowedFrom` leads to the `oont:parameter`, the `oont:property` and each `oont:value`.
 

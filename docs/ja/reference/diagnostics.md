@@ -30,6 +30,8 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`reversed-by-invalid`](#reversed-by-invalid) | エラー |
 | [`approval-with-trigger`](#approval-with-trigger) | 警告 |
 | [`allowed-from-invalid`](#allowed-from-invalid) | エラー |
+| [`allowed-from-mismatch`](#allowed-from-mismatch) | 警告 |
+| [`allowed-from-unreachable`](#allowed-from-unreachable) | お知らせ |
 | [`parameter-from-invalid`](#parameter-from-invalid) | エラー |
 | [`actor-type`](#actor-type) | エラー |
 | [`actor-optional`](#actor-optional) | エラー |
@@ -453,6 +455,61 @@ actionTypes:
 ```
 
 直し方：`type: objectRef` のパラメーターと、その型の `enum` があるプロパティを書き、値は `enum` にあるものをリストで書きます。
+
+### `allowed-from-mismatch`
+
+`allowedFrom` と validation、または `allowedFrom` と通る例が、違うことを言っています。`allowedFrom` にある状態を validation が必ず断る、`allowedFrom` にない状態を必ず断る validation がない、`allowedFrom` にない状態で通る例がある、のどれかです。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      status: { type: string, enum: [reserved, cancelled] }
+actionTypes:
+  cancelBooking:
+    allowedFrom:
+      booking: { status: [reserved, cancelled] }
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: modifyObject, objectType: Booking, object: booking, set: { status: cancelled } }
+    validations:
+      - { description: 取り消せるのは予約済みの予約だけ。, expr: "booking.status == 'reserved'" }
+objects:
+  Booking:
+    - { bookingId: B-1, status: reserved }
+```
+
+直し方：どちらが正しいかを確かめて、もう一方を直します。式と比べるのは、`exprLanguage: cel` があり、そのアクションのすべての validation に `expr` があるときだけです。[実行できる状態](object-ontology-format.md#実行できる状態)を参照してください。
+
+### `allowed-from-unreachable`
+
+`allowedFrom` に、どのアクションも入れず、例のオブジェクトにもない状態が書いてあります。そのプロパティを入れるアクションがあるときは、代わりに [`enum-value-unreachable`](#enum-value-unreachable) が出ます。
+
+```yaml
+objectTypes:
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      status: { type: string, enum: [reserved, archived] }
+actionTypes:
+  noteBooking:
+    allowedFrom:
+      booking: { status: [archived] }
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: modifyObject, objectType: Booking, object: booking }
+objects:
+  Booking:
+    - { bookingId: B-1, status: reserved }
+```
+
+直し方：その状態にするアクションを足すか、その状態を消します。ほかのシステムが入れる状態なら、そのままにするか、プロパティに `generated: true` を付けます。
 
 ### `parameter-from-invalid`
 

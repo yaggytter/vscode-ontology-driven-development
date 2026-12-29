@@ -30,6 +30,8 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`reversed-by-invalid`](#reversed-by-invalid) | error |
 | [`approval-with-trigger`](#approval-with-trigger) | warning |
 | [`allowed-from-invalid`](#allowed-from-invalid) | error |
+| [`allowed-from-mismatch`](#allowed-from-mismatch) | warning |
+| [`allowed-from-unreachable`](#allowed-from-unreachable) | info |
 | [`parameter-from-invalid`](#parameter-from-invalid) | error |
 | [`actor-type`](#actor-type) | error |
 | [`actor-optional`](#actor-optional) | error |
@@ -453,6 +455,61 @@ actionTypes:
 ```
 
 Fix: Name a parameter with `type: objectRef`, a property of its type that has an `enum`, and values of that `enum` in a list.
+
+### `allowed-from-mismatch`
+
+`allowedFrom` and the validations, or `allowedFrom` and an accepted example, do not say the same. Either a validation always rejects a state that `allowedFrom` names, or no validation always rejects a state that it leaves out, or an accepted example is in a state that it leaves out.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      status: { type: string, enum: [reserved, cancelled] }
+actionTypes:
+  cancelBooking:
+    allowedFrom:
+      booking: { status: [reserved, cancelled] }
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: modifyObject, objectType: Booking, object: booking, set: { status: cancelled } }
+    validations:
+      - { description: Only a reserved booking can be cancelled., expr: "booking.status == 'reserved'" }
+objects:
+  Booking:
+    - { bookingId: B-1, status: reserved }
+```
+
+Fix: Ask which of the two is right, and change the other. Expressions are compared only with `exprLanguage: cel` and when every validation of the action has an `expr`. See [Allowed states](object-ontology-format.md#allowed-states).
+
+### `allowed-from-unreachable`
+
+`allowedFrom` names a state that no action sets and no example object has. When an action does set the property, [`enum-value-unreachable`](#enum-value-unreachable) tells you instead.
+
+```yaml
+objectTypes:
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      status: { type: string, enum: [reserved, archived] }
+actionTypes:
+  noteBooking:
+    allowedFrom:
+      booking: { status: [archived] }
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: modifyObject, objectType: Booking, object: booking }
+objects:
+  Booking:
+    - { bookingId: B-1, status: reserved }
+```
+
+Fix: Add the action that leads to the state, or remove the state. Leave it when another system sets it, or mark the property with `generated: true`.
 
 ### `parameter-from-invalid`
 

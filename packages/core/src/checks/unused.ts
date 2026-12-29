@@ -55,41 +55,48 @@ export function checkUnused(ontology: ObjectOntology, { atValue, atKey, hasError
   }
 }
 
-/** Empty also when no action sets the property, or when one sets it to a value that callers choose freely. */
-function unreachableValues(ontology: ObjectOntology, type: OoObjectType, property: OoProperty): string[] {
-  const values = enumOf(property);
-  if (!values) {
-    return [];
-  }
-  const reached = new Set<string>();
-  let isSet = false;
+export interface ReachedValues {
+  /** What the actions set, and what the example objects have. */
+  values: ReadonlySet<string>;
+  isSetByAction: boolean;
+  /** An action sets it to a value that callers choose freely. */
+  isAnyValue: boolean;
+}
+
+export function reachedValues(ontology: ObjectOntology, type: OoObjectType, property: Pick<OoProperty, "apiName">): ReachedValues {
+  const values = new Set<string>();
+  let [isSetByAction, isAnyValue] = [false, false];
   for (const action of ontology.actionTypes) {
     for (const [index, rule] of action.rules.entries()) {
       if (rule.objectType === undefined || !Object.hasOwn(rule.set, property.apiName) || !typesFit(ontology, type.apiName, rule.objectType)) {
         continue;
       }
-      isSet = true;
+      isSetByAction = true;
       const value = rule.set[property.apiName];
       if (!value.startsWith("$")) {
-        reached.add(value);
+        values.add(value);
         continue;
       }
       const source = resolveReference(action, index, value);
       const choices = source?.kind === "parameter" && source.parameter.type === "string" && source.parameter.enumValues?.length ? source.parameter.enumValues : undefined;
-      if (!choices) {
-        return [];
-      }
-      choices.forEach((choice) => reached.add(choice));
+      isAnyValue ||= choices === undefined;
+      choices?.forEach((choice) => values.add(choice));
     }
   }
-  if (!isSet) {
+  for (const record of ontology.objects.filter((o) => o.objectType === type.apiName)) {
+    [record.values.get(property.apiName)].flat().forEach((item) => values.add(String(item)));
+  }
+  return { values, isSetByAction, isAnyValue };
+}
+
+/** Empty also when no action sets the property, or when one sets it to a value that callers choose freely. */
+export function unreachableValues(ontology: ObjectOntology, type: OoObjectType, property: OoProperty): string[] {
+  const values = enumOf(property);
+  if (!values) {
     return [];
   }
-  for (const record of ontology.objects.filter((o) => o.objectType === type.apiName)) {
-    const value = record.values.get(property.apiName);
-    (Array.isArray(value) ? value : [value]).forEach((item) => reached.add(String(item)));
-  }
-  return values.filter((value) => !reached.has(value));
+  const reached = reachedValues(ontology, type, property);
+  return reached.isSetByAction && !reached.isAnyValue ? values.filter((value) => !reached.values.has(value)) : [];
 }
 
 /** URLs, absolute paths and network shares, which are never looked up: a check must not reach outside (NFR-001). */
