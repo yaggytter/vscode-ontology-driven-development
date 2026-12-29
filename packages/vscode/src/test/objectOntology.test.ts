@@ -47,6 +47,7 @@ suite("Ontology-Driven Development — Object Ontology", () => {
       "ontologyDrivenDevelopment.exportAgentTools",
       "ontologyDrivenDevelopment.exportContextSummary",
       "ontologyDrivenDevelopment.exportObjectOntologyTurtle",
+      "ontologyDrivenDevelopment.exportStateDiagram",
       "ontologyDrivenDevelopment.convertObjectOntologyToYaml",
     ]) {
       assert.ok(commands.includes(id), `expected command ${id} to be registered`);
@@ -159,9 +160,9 @@ suite("Ontology-Driven Development — Object Ontology", () => {
     );
   });
 
-  const EXPORTS = ["exportAgentTools", "exportContextSummary", "exportObjectOntologyTurtle"];
+  const EXPORTS = ["exportAgentTools", "exportContextSummary", "exportObjectOntologyTurtle", "exportStateDiagram"];
   const EXPORTABLE =
-    "objectOntology: 1\nname: Fleet\nobjectTypes:\n  Truck: { primaryKey: id, properties: { id: string } }\nactionTypes:\n  addTruck:\n    parameters: { id: { type: string } }\n    rules:\n      - { op: createObject, objectType: Truck, set: { id: $id } }\n";
+    "objectOntology: 1\nname: Fleet\nobjectTypes:\n  Truck: { primaryKey: id, properties: { id: string, status: { type: string, enum: [idle, sold] } } }\nactionTypes:\n  sellTruck:\n    allowedFrom: { truck: { status: [idle] } }\n    parameters: { truck: { type: objectRef, objectType: Truck } }\n    rules: [{ op: modifyObject, objectType: Truck, object: truck, set: { status: sold } }]\n  addTruck:\n    parameters: { id: { type: string } }\n    rules:\n      - { op: createObject, objectType: Truck, set: { id: $id } }\n";
 
   async function untitledDocumentsAfterExport(command: string, content: string): Promise<number> {
     const source = await vscode.workspace.openTextDocument({ language: "yaml", content });
@@ -170,6 +171,15 @@ suite("Ontology-Driven Development — Object Ontology", () => {
     await vscode.commands.executeCommand(`ontologyDrivenDevelopment.${command}`);
     return vscode.workspace.textDocuments.filter((d) => d.isUntitled && !before.has(d)).length;
   }
+
+  test("REQ-082 exportOntology: opens no document when no action type has allowedFrom", async () => {
+    assert.strictEqual(await untitledDocumentsAfterExport("exportStateDiagram", EXPORTABLE.replace("    allowedFrom: { truck: { status: [idle] } }\n", "")), 0);
+  });
+
+  test("REQ-082, REQ-043 exportOntology: opens the same state diagram as the CLI", async () => {
+    await untitledDocumentsAfterExport("exportStateDiagram", EXPORTABLE);
+    assert.strictEqual(vscode.window.activeTextEditor?.document.getText(), "stateDiagram-v2\n  %% Truck.status\n  idle --> sold: sellTruck\n  %% Not drawn (sets no state): addTruck\n  %% No action leaves: sold\n");
+  });
 
   for (const command of EXPORTS) {
     test(`REQ-043 exportOntology: ${command} opens nothing when the ontology has errors`, async () => {

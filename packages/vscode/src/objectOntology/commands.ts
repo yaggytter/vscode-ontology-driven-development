@@ -5,6 +5,7 @@ import {
   agentToolsJson,
   buildAgentTools,
   buildContextSummary,
+  buildStateDiagram,
   checkObjectOntology,
   type ObjectOntology,
   objectOntologyToTurtle,
@@ -95,6 +96,20 @@ export async function exportTurtle(uri?: vscode.Uri): Promise<void> {
     await objectOntologyToTurtle(ontology),
     vscode.l10n.t("Exported the ontology as Turtle (OWL + oont: vocabulary)."),
   );
+}
+
+// Ontology: actionTypes.exportOntology (REQ-082, REQ-043)
+export async function exportStateDiagram(uri?: vscode.Uri): Promise<void> {
+  const ontology = await loadOntology(uri);
+  if (!ontology) {
+    return;
+  }
+  const diagram = buildStateDiagram(ontology);
+  if (diagram === "") {
+    void vscode.window.showInformationMessage(vscode.l10n.t("There is nothing to draw: no action type says with allowedFrom in which states it can run."));
+    return;
+  }
+  await showUntitled("plaintext", diagram, vscode.l10n.t("Exported a state diagram as Mermaid text. Paste it into a mermaid code block in Markdown."));
 }
 
 // Ontology: actionTypes.convertForEditing (REQ-023)

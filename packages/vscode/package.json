@@ -220,6 +220,11 @@
         "category": "%extension.category%"
       },
       {
+        "command": "ontologyDrivenDevelopment.exportStateDiagram",
+        "title": "%command.exportStateDiagram.title%",
+        "category": "%extension.category%"
+      },
+      {
         "command": "ontologyDrivenDevelopment.convertObjectOntologyToYaml",
         "title": "%command.convertObjectOntologyToYaml.title%",
         "category": "%extension.category%"
@@ -264,6 +269,10 @@
         },
         {
           "command": "ontologyDrivenDevelopment.exportObjectOntologyTurtle",
+          "when": "(resourceFilename =~ /\\.oont\\.(ya?ml|json)$/ || ontologyDrivenDevelopment.isObjectOntology)"
+        },
+        {
+          "command": "ontologyDrivenDevelopment.exportStateDiagram",
           "when": "(resourceFilename =~ /\\.oont\\.(ya?ml|json)$/ || ontologyDrivenDevelopment.isObjectOntology)"
         },
         {

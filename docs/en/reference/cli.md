@@ -31,6 +31,7 @@ oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
+oont export states  <file> [--type <ObjectType.property>] [-o <out>]
 oont export cases   <file> [--actions <name>,...] [-o <out>]
 oont [<command>] --help
 oont --version
@@ -48,6 +49,7 @@ oont --version
 | `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
+| `export states` | Draws how actions change the state of an object, as Mermaid text, like **ODD: Export State Diagram (Mermaid)...**. |
 | `export cases` | Writes the examples of the action types as JSON that tests of your implementation can run. |
 | `--help`, `-h` | Prints the usage text and exits with code 0. After a command (`oont validate --help`) it does the same and does not run the command. |
 | `--version`, `-v` | Prints the CLI version. |
@@ -348,7 +350,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `ontology` | Yes | Files and directories, as for `oont validate`. |
 | `code`, `tests`, `results` | No | As `--code`, `--test` and `--results` of [`oont trace`](#oont-trace) and [`oont coverage`](#oont-coverage). `tests` needs `code`. |
 | `strict` | No | Warnings fail the checks too. Default: `false`. |
-| `exports` | No | Files that [`oont export`](#oont-export) wrote and that must be up to date: `kind` (`tools`, `summary`, `turtle` or `cases`), the `ontology` file, the `file`, and `actions` as for `--actions`. |
+| `exports` | No | Files that [`oont export`](#oont-export) wrote and that must be up to date: `kind` (`tools`, `summary`, `turtle`, `states` or `cases`), the `ontology` file, the `file`, `actions` as for `--actions`, and `type` as for `--type` of `export states`. |
 | `commits` | No | For `--commits`: the `ontology` file and `since`, as for [`oont commits`](#oont-commits). Its own `code` names the paths whose changes need a trailer, when they are more than the `code` above: `[package.json, src]`. `failOn: [none]` is `--fail-on none`. |
 
 - Paths start at the folder of the configuration file. `--config <file>` names another file. Folders above are not searched.
@@ -540,6 +542,32 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 ```
 
 A sample of the summary output is in [the ODD tutorial](../odd/tutorial-requirements-to-ontology.md#7-check-it-with-the-cli).
+
+### `oont export states`
+
+```sh
+oont export states room-booking.oont.yaml                         # every property that allowedFrom names
+oont export states room-booking.oont.yaml --type Booking.status   # only this one
+```
+
+Draws how the actions change the state of an object, from their [`allowedFrom`](object-ontology-format.md#allowed-states) and their rules. The output is [Mermaid](https://mermaid.js.org/) text. In a `mermaid` code block, GitHub shows it as a diagram:
+
+```mermaid
+stateDiagram-v2
+  %% Booking.status
+  [*] --> reserved: reserveRoom
+  reserved --> cancelled: cancelBooking
+  reserved --> inUse: checkIn
+  reserved --> released: releaseNoShow
+  %% No action leaves: inUse, cancelled, released
+```
+
+- An arrow from `[*]` is a creation, an arrow to `[*]` a deletion. An action that does not change the state is an arrow back to the same state.
+- When a rule sets the state to a parameter (`status: $newStatus`), there is an arrow to each value of its `enum`.
+- `%% Not drawn (no allowedFrom)` names the actions that change the state without saying from which one. The command does not guess that they run in every state. `%% Not drawn (sets no state)` names actions that create the object without a state. These notes are comments, so read them in the text.
+- `%% No action leaves` names the states without an arrow to another one: end states, or something you forgot.
+- Two or more properties become frames in one diagram.
+- When no `allowedFrom` names the property, nothing is written, also not with `-o`. A note goes to standard error, and the exit code is 0.
 
 ### `oont export cases`
 

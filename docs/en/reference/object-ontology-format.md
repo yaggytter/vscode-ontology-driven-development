@@ -443,6 +443,7 @@ A state that no action sets and no example object has is an info (`allowed-from-
 
 - **The summary and the description of the agent tool** say `Allowed from: booking.status = reserved`.
 - **The Actions panel and Turtle** show it too. In Turtle, `oont:allowedFrom` leads to the `oont:parameter`, the `oont:property` and each `oont:value`.
+- **[`oont export states`](cli.md#oont-export-states)** draws the states and the actions between them as a diagram.
 
 ### Examples
 

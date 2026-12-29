@@ -4,7 +4,7 @@ import { suggestion } from "./checks/suggestion";
 /** `oont.config.yaml`, which says what `oont check` runs (REQ-056). It has no place for commands to run. */
 
 export const CONFIG_FILE_NAME = "oont.config.yaml";
-export const EXPORT_KINDS_IN_CONFIG = ["tools", "summary", "turtle", "cases"] as const;
+export const EXPORT_KINDS_IN_CONFIG = ["tools", "summary", "turtle", "states", "cases"] as const;
 /** What `oont commits --fail-on` takes. */
 export const COMMIT_FAILURES = ["none"] as const;
 export type CommitFailure = (typeof COMMIT_FAILURES)[number];
@@ -19,6 +19,8 @@ export interface ConfigExport {
   ontology: string;
   file: string;
   actions?: string[];
+  /** The property of a state diagram, as `Booking.status`. */
+  type?: string;
 }
 
 export interface ProjectConfig {
@@ -95,20 +97,24 @@ function readExports(reader: ConfigReader, value: unknown): ConfigExport[] {
   }
   return value.map((item: unknown, index) => {
     const where = `exports[${index}]`;
-    const fields = reader.fields(item, where, ["kind", "ontology", "file", "actions"]);
+    const fields = reader.fields(item, where, ["kind", "ontology", "file", "actions", "type"]);
     const kind = fields.get("kind");
     const isKind = (name: unknown): name is ConfigExportKind => EXPORT_KINDS_IN_CONFIG.some((k) => k === name);
     if (!isKind(kind)) {
       reader.problems.push(`${where}.kind must be ${EXPORT_KINDS_IN_CONFIG.slice(0, -1).join(", ")} or ${EXPORT_KINDS_IN_CONFIG.slice(-1)[0]}.`);
     } else if (fields.has("actions") && !KINDS_WITH_ACTIONS.includes(kind)) {
       reader.problems.push(`${where}.actions works only with kind tools and kind cases.`);
+    } else if (fields.has("type") && kind !== "states") {
+      reader.problems.push(`${where}.type works only with kind states.`);
     }
+    const type = reader.text(fields, "type", `${where}.`);
     const actions = reader.texts(fields, "actions", `${where}.`);
     return {
       kind: isKind(kind) ? kind : "tools",
       ontology: reader.requiredText(fields, "ontology", `${where}.`),
       file: reader.requiredText(fields, "file", `${where}.`),
       ...(actions.length > 0 ? { actions } : {}),
+      ...(type === undefined ? {} : { type }),
     };
   });
 }

@@ -31,6 +31,7 @@ oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
+oont export states  <file> [--type <ObjectType.property>] [-o <out>]
 oont export cases   <file> [--actions <name>,...] [-o <out>]
 oont [<command>] --help
 oont --version
@@ -48,6 +49,7 @@ oont --version
 | `export tools` | エージェントが呼べるアクション型を、AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
+| `export states` | モノの状態がアクションでどう移り変わるかを、Mermaid の文字で書き出します。**ODD: 状態遷移図 (Mermaid) をエクスポート...** と同じ内容です。 |
 | `export cases` | アクション型の例を、実装のテストに流せる JSON で書き出します。 |
 | `--help`、`-h` | 使い方を表示し、終了コード 0 で終わります。コマンドの後ろ（`oont validate --help`）でも同じで、コマンドは実行しません。 |
 | `--version`、`-v` | CLI の版を表示します。 |
@@ -350,7 +352,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `ontology` | はい | ファイルとディレクトリ。`oont validate` と同じ。 |
 | `code`、`tests`、`results` | いいえ | [`oont trace`](#oont-trace) と [`oont coverage`](#oont-coverage) の `--code`、`--test`、`--results` と同じ。`tests` には `code` が必要。 |
 | `strict` | いいえ | 警告も失敗にする。省略すると `false`。 |
-| `exports` | いいえ | [`oont export`](#oont-export) で書き出し、最新に保つファイル。`kind`（`tools`、`summary`、`turtle`、`cases`）、`ontology`（元のファイル）、`file`（書き出したファイル）、`actions`（`--actions` と同じ）を書く。 |
+| `exports` | いいえ | [`oont export`](#oont-export) で書き出し、最新に保つファイル。`kind`（`tools`、`summary`、`turtle`、`states`、`cases`）、`ontology`（元のファイル）、`file`（書き出したファイル）、`actions`（`--actions` と同じ）、`type`（`export states` の `--type` と同じ）を書く。 |
 | `commits` | いいえ | `--commits` で使う。`ontology`（ファイル）と `since` は [`oont commits`](#oont-commits) と同じ。トレーラーを求めるパスが上の `code` より広いときは、`commits` の中にも `code` を書く（`[package.json, src]` など）。`failOn: [none]` は `--fail-on none` と同じ。 |
 
 - パスは、設定ファイルのあるディレクトリから数えます。別のファイルを使うには `--config <file>` を付けます。上のディレクトリは探しません。
@@ -542,6 +544,32 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 ```
 
 要約の出力例は [ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md#7-cli-で確かめる)にあります。
+
+### `oont export states`
+
+```sh
+oont export states room-booking.oont.yaml                         # allowedFrom に出てくるプロパティのすべて
+oont export states room-booking.oont.yaml --type Booking.status   # 1つだけ
+```
+
+アクションの [`allowedFrom`](object-ontology-format.md#実行できる状態)とルールから、モノの状態がどう移り変わるかを図にします。出力は [Mermaid](https://mermaid.js.org/) の文字です。`mermaid` のコードブロックに貼ると、GitHub では図になります。
+
+```mermaid
+stateDiagram-v2
+  %% Booking.status
+  [*] --> reserved: reserveRoom
+  reserved --> cancelled: cancelBooking
+  reserved --> inUse: checkIn
+  reserved --> released: releaseNoShow
+  %% No action leaves: inUse, cancelled, released
+```
+
+- `[*]` から出る線は作成、`[*]` へ入る線は削除です。状態を変えないアクションは、同じ状態に戻る線になります。
+- ルールが状態にパラメーターを入れるとき（`status: $newStatus`）は、その `enum` の値すべてに線を引きます。
+- `%% Not drawn (no allowedFrom)` は、状態を変えるのに、どの状態からかを書いていないアクションです。どの状態からでもできる、とは決めつけません。`%% Not drawn (sets no state)` は、状態を入れずにモノを作るアクションです。どちらも図には出ないコメントなので、文字のほうで読んでください。
+- `%% No action leaves` は、ほかの状態へ出ていく線のない状態です。終わりの状態か、書き忘れです。
+- プロパティが2つ以上あるときは、1つの図の中で枠に分けます。
+- そのプロパティが `allowedFrom` に1つも出てこなければ、`-o` を付けても何も書きません。標準エラーに知らせて、終了コード 0 で終わります。
 
 ### `oont export cases`
 

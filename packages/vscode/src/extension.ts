@@ -59,6 +59,10 @@ export function activate(context: vscode.ExtensionContext): void {
       const { exportTurtle } = await import("./objectOntology/commands");
       await exportTurtle(uri instanceof vscode.Uri ? uri : undefined);
     }),
+    vscode.commands.registerCommand("ontologyDrivenDevelopment.exportStateDiagram", async (uri?: vscode.Uri) => {
+      const { exportStateDiagram } = await import("./objectOntology/commands");
+      await exportStateDiagram(uri instanceof vscode.Uri ? uri : undefined);
+    }),
     vscode.commands.registerCommand("ontologyDrivenDevelopment.convertObjectOntologyToYaml", async (uri?: vscode.Uri) => {
       const { convertToYaml } = await import("./objectOntology/commands");
       await convertToYaml(uri instanceof vscode.Uri ? uri : undefined);

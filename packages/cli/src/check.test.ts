@@ -141,6 +141,21 @@ describe("oont check", () => {
     expect((await run(["check", "--config", "ontology/ci.yaml"])).code).toBe(0);
   });
 
+  it("REQ-082 checkProject: compares a state diagram, and wants no file when there is nothing to draw", async () => {
+    const loans = "objectOntology: 1\nname: Loans\nobjectTypes:\n  Loan: { primaryKey: id, properties: { id: string, status: { type: string, enum: [out, back] } } }\nactionTypes:\n  giveBack:\n    allowedFrom: { loan: { status: [out] } }\n    parameters: { loan: { type: objectRef, objectType: Loan } }\n    rules: [{ op: modifyObject, objectType: Loan, object: loan, set: { status: back } }]\n";
+    write("ontology/loans.oont.yaml", loans);
+    write("oont.config.yaml", "oontConfig: 1\nontology: [ontology/loans.oont.yaml]\nexports: [{ kind: states, ontology: ontology/loans.oont.yaml, file: loan.mmd, type: Loan.status }]\n");
+    const command = /Run: oont (.*)/.exec((await run(["check"])).out)?.[1] ?? "";
+    expect(command).toBe("export states ontology/loans.oont.yaml --type Loan.status -o loan.mmd");
+    await run(command.split(" "));
+    expect((await run(["check"])).code).toBe(0);
+    write("ontology/loans.oont.yaml", loans.replace("    allowedFrom: { loan: { status: [out] } }\n", ""));
+    const stale = await run(["check"]);
+    expect([stale.code, stale.out]).toEqual([1, expect.stringContaining("loan.mmd is out of date. Delete it: No allowedFrom names Loan.status, so there is no diagram.")]);
+    rmSync(join(dir, "loan.mmd"));
+    expect((await run(["check"])).code).toBe(0);
+  });
+
   it("REQ-056, REQ-051 checkProject: compares the other exports when one cannot be read", async () => {
     write("agent/tools.json", "{}\n");
     write("oont.config.yaml", `${CONFIG}exports: [{ kind: tools, ontology: missing.oont.yaml, file: a.json }, { kind: tools, ontology: ontology/app.oont.yaml, file: agent/tools.json, actions: [lend] }, { kind: tools, ontology: ontology/app.oont.yaml, file: agent/tools.json }]\n`);

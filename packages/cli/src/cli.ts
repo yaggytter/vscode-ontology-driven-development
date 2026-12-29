@@ -35,6 +35,7 @@ const USAGE = `Usage:
   oont export tools   <file> [--actions <name>,...] [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
+  oont export states  <file> [--type <ObjectType.property>] [-o <out>]
   oont export cases   <file> [--actions <name>,...] [-o <out>]
   oont [<command>] --help
   oont --version
@@ -90,6 +91,8 @@ review-context
           ontology and code diffs. No LLM is called; an agent does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
+          "states" draws a Mermaid diagram of how actions change each
+          property that allowedFrom names (with --type, only that one).
           "cases" writes the examples as JSON that tests of your code can run:
           the data before, the input, and what to expect.
           Nothing is written when the file has errors. The tools are the action

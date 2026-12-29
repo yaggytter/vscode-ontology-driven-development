@@ -224,6 +224,7 @@ See [Format Support](docs/en/reference/format-support.md) for parser and editing
 | ODD: Export Actions as AI Agent Tools (JSON Schema)... | — |
 | ODD: Export Ontology Summary for LLM Context... | — |
 | ODD: Export Object Ontology as Turtle (OWL)... | — |
+| ODD: Export State Diagram (Mermaid)... | — |
 | ODD: Convert Object Ontology JSON to YAML for Editing... | — |
 
 `Cmd+Shift+O` / `Ctrl+Shift+O` remains VS Code's built-in **Go to Symbol in Editor** command.

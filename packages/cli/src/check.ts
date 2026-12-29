@@ -3,7 +3,7 @@ import { dirname, relative, resolve } from "node:path";
 import { CONFIG_FILE_NAME, parseProjectConfig, type ConfigExport, type ProjectConfig } from "@yaggytter/object-ontology-core";
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, reportFormat, UsageError, type CliIo } from "./args";
 import { checkCommits } from "./commits";
-import { makeExport } from "./export";
+import { makeExport, noStates } from "./export";
 import { readOrThrow } from "./files";
 import type { CheckResult } from "./report";
 import { coverageFiles, traceFiles, type RootOptions } from "./rootChecks";
@@ -47,9 +47,9 @@ interface Folders {
   config: string;
 }
 
-function exportCommandOf({ kind, ontology: from, file: to, actions }: ConfigExport, { current, config }: Folders): string {
+function exportCommandOf({ kind, ontology: from, file: to, actions, type }: ConfigExport, { current, config }: Folders): string {
   const [ontology, file] = [from, to].map((path) => relative(current, resolve(config, path)));
-  return ["oont export", kind, quoted(ontology), ...(actions ? [`--actions ${actions.join(",")}`] : []), `-o ${quoted(file)}`].join(" ");
+  return ["oont export", kind, quoted(ontology), ...(actions ? [`--actions ${actions.join(",")}`] : []), ...(type === undefined ? [] : [`--type ${type}`]), `-o ${quoted(file)}`].join(" ");
 }
 
 const withoutCarriageReturns = (text: string): string => text.replace(/\r\n/g, "\n");
@@ -63,7 +63,7 @@ interface ExportProblem {
 async function exportProblem(item: ConfigExport, folders: Folders, io: CliIo): Promise<ExportProblem | undefined> {
   const failed = (message: string, exitCode = EXIT_FAILED): ExportProblem => ({ file: item.file, message: `${item.file} ${message}`, exitCode });
   try {
-    const exported = await makeExport({ kind: item.kind, file: item.ontology, actions: item.actions }, io);
+    const exported = await makeExport({ kind: item.kind, file: item.ontology, actions: item.actions, type: item.type }, io);
     if (!exported.ok && exported.problem !== undefined) {
       return failed(`cannot be compared: ${exported.problem}`, EXIT_USAGE);
     }
@@ -72,6 +72,9 @@ async function exportProblem(item: ConfigExport, folders: Folders, io: CliIo): P
       return failed(`cannot be compared, because ${item.ontology} has errors:${errors.join("")}`);
     }
     const absolute = resolve(folders.config, item.file);
+    if (item.kind === "states" && exported.output === "") {
+      return existsSync(absolute) ? failed(`is out of date. Delete it: ${noStates(item.type)}`) : undefined;
+    }
     if (!existsSync(absolute)) {
       return failed(`does not exist. Run: ${exportCommandOf(item, folders)}`);
     }

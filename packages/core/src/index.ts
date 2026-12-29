@@ -16,6 +16,7 @@ export * from "./vocabulary";
 export * from "./export/agentTools";
 export * from "./export/contextSummary";
 export * from "./export/turtle";
+export { buildStateDiagram, stateTypeProblem } from "./export/stateDiagram";
 export * from "./export/cases";
 export * from "./export/ruleText";
 export { describeExampleSetup } from "./export/exampleText";
