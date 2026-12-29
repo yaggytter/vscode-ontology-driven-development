@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **The Meeting Room Booking sample has examples** of what each action accepts and refuses, and names for its conditions. The tutorial [From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md) shows how to write them, and the ODD skill asks for them.
 - **`oont check` runs all checks with one command.** Write what to check in [`oont.config.yaml`](docs/en/reference/cli.md#oont-check): `validate`, `trace`, `coverage`, exported files that must be up to date, and with `--commits` the commits. All of them run even when one fails, and it says what did not run. The file has no place for commands, and an unknown field is an error.
 - **`oont coverage` can read the results of your tests.** With `--results reports/junit.xml` (JUnit XML), a validation needs a test that passed, not only a name in a test file, and so does every example. `oont` does not run the tests. `oont trace` and `oont coverage` also take `--test <path>` for tests whose file names do not look like tests.
 - **Run the examples against your implementation.** `oont export cases` writes every example as JSON: the data before, the input, the person who acts, the time, and what to expect, with all data after the rules. You write an adapter that calls your code; [`examples/cases-nodejs`](examples/cases-nodejs/) has a complete one, and the agent skill a template. What the rules alone do not decide is not compared, and the JSON says why.

@@ -1,6 +1,6 @@
 # Reviewing a change against the ontology
 
-This is the AI review of ontology-driven development (gate G7). People review the ontology diff; an agent reviews the code against the ontology. The deterministic gates (`oont validate`, `oont trace`, `oont coverage`, `oont commits`, tests) run first. This review looks for what they cannot see: whether the code does what the named elements say, and nothing else.
+This is the AI review of ontology-driven development (gate G7). People review the ontology diff; an agent reviews the code against the ontology. The deterministic gates (the tests and `oont check --commits <base>..HEAD`) run first. This review looks for what they cannot see: whether the code does what the named elements say, and nothing else.
 
 ## Who reviews
 
@@ -13,7 +13,7 @@ Give the reviewer only this:
 1. **The review context** from the CLI. It lists the commits and their trailers, the named elements as written in the ontology, their requirements, the commits that claim no behavior change, and the ontology and code diffs:
 
    ```sh
-   oont review-context origin/main..HEAD --ontology ontology/<project>.oont.yaml --code src -o review-context.md
+   oont review-context origin/main..HEAD --ontology ontology/<project>.oont.yaml --code src --code test --code oont.config.yaml -o review-context.md
    ```
 
 2. **The ontology summary**, for the elements that the change touches without naming them: `oont export summary ontology/<project>.oont.yaml`.
@@ -30,7 +30,8 @@ Work through the named elements one by one, then the rest of the diff.
 3. **Undeclared behavior.** Does the diff do anything that no named element describes: a new write, a new rejection, a new side effect (a message, a file, a network call)?
 4. **`Ontology: none` claims.** Does any commit that claims no behavior change actually change behavior?
 5. **Cross-cutting requirements.** Does the diff touch a cross-cutting requirement (`NFR-…`: security, privacy, accessibility, locality)? Flag it for a person, even if everything else matches.
-6. **The ontology diff itself**, when there is one. Does it contradict other elements or the requirements list? Does it hide a decision that should be an open question?
+6. **Tests that check nothing.** A test that names a validation counts as coverage, whatever is in it. Does each test that names an element compare the result with what the element says? Does an adapter for `oont export cases` call the real code, or does it return the expected result or refuse on its own? Is a test, a path or an export gone from `oont.config.yaml`? Use `kind: test`.
+7. **The ontology diff itself**, when there is one. Does it contradict other elements or the requirements list? Does it hide a decision that should be an open question? Do the `description`, the `expr` and the examples of a validation say the same? When an example changed together with its expression, name the requirement that asks for it.
 
 ## Findings
 
@@ -51,7 +52,7 @@ Report each finding as one JSON object. A finding must name an element (or `none
 | --- | --- |
 | `element` | `<section>.<apiName>`, or `none` |
 | `verdict` | `match`, `mismatch`, `unclear` |
-| `kind` | `parameter`, `rule`, `validation`, `side-effect`, `property`, `cardinality`, `undeclared-behavior`, `false-none-claim`, `cross-cutting`, `ontology-conflict` |
+| `kind` | `parameter`, `rule`, `validation`, `side-effect`, `property`, `cardinality`, `undeclared-behavior`, `false-none-claim`, `test`, `cross-cutting`, `ontology-conflict` |
 | `evidence` | `file:line` and what is there, compared with what the element says |
 | `action` | what would resolve it: change the code, or change the ontology (which goes back to people) |
 | `blocking` | `true` when the change must not merge as it is |

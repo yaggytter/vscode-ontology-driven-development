@@ -73,6 +73,26 @@ actionTypes:
     reversedBy: [cancelBooking]
     description: Book a room for a time range.
     requirements: [REQ-001, REQ-002, REQ-003, REQ-007]
+    exampleDefaults:
+      input: { bookingId: B-NEW, room: R-A, organizer: U-01, attendees: 2, startsAt: "2026-11-20T10:00:00+09:00", endsAt: "2026-11-20T11:00:00+09:00" }
+    examples:
+      - { name: 定員ちょうどは通る, input: { attendees: 4 }, expect: accepted }
+      - { name: 定員を1人超えると断る, input: { attendees: 5 }, expect: { rejectedBy: [capacity] } }
+      - { name: 利用停止の会議室は断る, input: { room: R-C }, expect: { rejectedBy: [roomActive] } }
+      - { name: 終了が開始と同じなら断る, input: { endsAt: "2026-11-20T10:00:00+09:00" }, expect: { rejectedBy: [endAfterStart] } }
+      - { name: 1分だけの予約は通る, input: { endsAt: "2026-11-20T10:01:00+09:00" }, expect: accepted }
+      - { name: 前の予約と1分重なると断る, input: { room: R-B, startsAt: "2026-11-19T15:59:00+09:00", endsAt: "2026-11-19T17:00:00+09:00" }, expect: { rejectedBy: [noOverlap] } }
+      - { name: 次の予約と1分重なると断る, input: { room: R-B, startsAt: "2026-11-19T14:00:00+09:00", endsAt: "2026-11-19T15:01:00+09:00" }, expect: { rejectedBy: [noOverlap] } }
+      - { name: ほかの予約をまるごと含むと断る, input: { room: R-B, startsAt: "2026-11-19T14:00:00+09:00", endsAt: "2026-11-19T17:00:00+09:00" }, expect: { rejectedBy: [noOverlap] } }
+      - { name: 利用中の予約と重なると断る, input: { room: R-A, startsAt: "2026-11-18T10:30:00+09:00", endsAt: "2026-11-18T11:30:00+09:00" }, expect: { rejectedBy: [noOverlap] } }
+      - { name: 前の予約が終わる時刻からは通る, input: { room: R-B, startsAt: "2026-11-19T16:00:00+09:00", endsAt: "2026-11-19T17:00:00+09:00" }, expect: accepted }
+      - { name: 次の予約が始まる時刻までは通る, input: { room: R-B, startsAt: "2026-11-19T14:00:00+09:00", endsAt: "2026-11-19T15:00:00+09:00" }, expect: accepted }
+      - { name: ほかの会議室の予約とは重なってよい, input: { room: R-A, startsAt: "2026-11-19T15:00:00+09:00", endsAt: "2026-11-19T16:00:00+09:00" }, expect: accepted }
+      - name: 取り消された予約とは重なってよい
+        given: { Booking: [ { bookingId: B-1003, status: cancelled } ] }
+        input: { room: R-B, startsAt: "2026-11-19T15:00:00+09:00", endsAt: "2026-11-19T16:00:00+09:00" }
+        expect: accepted
+      - { name: 解放された予約とは重なってよい, input: { room: R-B, startsAt: "2026-11-18T13:00:00+09:00", endsAt: "2026-11-18T14:00:00+09:00" }, expect: accepted }
     parameters:
       bookingId: { type: string, required: true }
       room: { type: objectRef, objectType: Room, required: true }
@@ -92,16 +112,20 @@ actionTypes:
       - { op: createLink, linkType: bookingRoom, from: bookingId, to: room }
       - { op: createLink, linkType: bookingOrganizer, from: bookingId, to: organizer }
     validations:
-      - description: The end time must be after the start time.
+      - id: endAfterStart
+        description: The end time must be after the start time.
         requirements: [REQ-001]
         expr: "endsAt > startsAt"
-      - description: The room must not be suspended.
+      - id: roomActive
+        description: The room must not be suspended.
         requirements: [REQ-007]
         expr: "room.status == 'active'"
-      - description: Attendees must not exceed the room capacity.
+      - id: capacity
+        description: Attendees must not exceed the room capacity.
         requirements: [REQ-003]
         expr: "attendees <= room.capacity"
-      - description: No other reserved or in-use booking of the same room may overlap.
+      - id: noOverlap
+        description: No other reserved or in-use booking of the same room may overlap.
         requirements: [REQ-002]
         expr: "!room.bookings.exists(b, b.status in ['reserved', 'inUse'] && b.startsAt < endsAt && startsAt < b.endsAt)"
 
@@ -110,16 +134,26 @@ actionTypes:
     reversible: false
     description: The organizer cancels a booking before it starts.
     requirements: [REQ-004]
+    exampleDefaults: { now: "2026-11-19T14:59:59+09:00", actor: U-02, input: { booking: B-1003 } }
+    examples:
+      - { name: 開始の1秒前は取り消せる, expect: accepted }
+      - { name: 開始時刻になったら断る, now: "2026-11-19T15:00:00+09:00", expect: { rejectedBy: [notStarted] } }
+      - { name: ほかの人は取り消せない, actor: U-01, expect: { rejectedBy: [organizerOnly] } }
+      - name: 取消済みは断る
+        given: { Booking: [ { bookingId: B-1003, status: cancelled } ] }
+        expect: { rejectedBy: [notStarted] }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
       requestedBy: { type: objectRef, objectType: Member, from: actor }
     rules:
       - { op: modifyObject, objectType: Booking, object: booking, set: { status: cancelled } }
     validations:
-      - description: Only the organizer can cancel.
+      - id: organizerOnly
+        description: Only the organizer can cancel.
         requirements: [REQ-004]
         expr: "booking.organizer == requestedBy"
-      - description: Only a reserved booking that has not started can be cancelled.
+      - id: notStarted
+        description: Only a reserved booking that has not started can be cancelled.
         requirements: [REQ-004]
         expr: "booking.status == 'reserved' && now < booking.startsAt"
 
@@ -128,6 +162,13 @@ actionTypes:
     reversible: false
     description: Start using a booked room within 15 minutes of the start time.
     requirements: [REQ-005]
+    exampleDefaults: { input: { booking: B-1003 } }
+    examples:
+      - { name: 15分前ちょうどは通る, input: { checkedInAt: "2026-11-19T14:45:00+09:00" }, expect: accepted }
+      - { name: 15分後ちょうどは通る, input: { checkedInAt: "2026-11-19T15:15:00+09:00" }, expect: accepted }
+      - { name: 15分と1秒前は断る, input: { checkedInAt: "2026-11-19T14:44:59+09:00" }, expect: { rejectedBy: [within15min] } }
+      - { name: 15分と1秒後は断る, input: { checkedInAt: "2026-11-19T15:15:01+09:00" }, expect: { rejectedBy: [within15min] } }
+      - { name: 利用中の予約は断る, input: { booking: B-1001, checkedInAt: "2026-11-18T10:00:00+09:00" }, expect: { rejectedBy: [reservedOnly] } }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
       checkedInAt: { type: timestamp, required: true }
@@ -137,10 +178,12 @@ actionTypes:
         object: booking
         set: { status: inUse, checkedInAt: $checkedInAt }
     validations:
-      - description: Only a reserved booking can be checked in.
+      - id: reservedOnly
+        description: Only a reserved booking can be checked in.
         requirements: [REQ-005]
         expr: "booking.status == 'reserved'"
-      - description: Check-in must be within 15 minutes before or after the start time.
+      - id: within15min
+        description: Check-in must be within 15 minutes before or after the start time.
         requirements: [REQ-005]
         expr: "booking.startsAt - duration('15m') <= checkedInAt && checkedInAt <= booking.startsAt + duration('15m')"
 
@@ -155,12 +198,18 @@ actionTypes:
     trigger:
       kind: schedule
       description: Every minute, for bookings with no check-in 15 minutes after the start time.
+    exampleDefaults: { now: "2026-11-19T15:15:00+09:00", input: { booking: B-1003 } }
+    examples:
+      - { name: 15分ちょうどで解放する, expect: accepted }
+      - { name: 14分59秒では断る, now: "2026-11-19T15:14:59+09:00", expect: { rejectedBy: [noShow] } }
+      - { name: 利用中の予約は断る, input: { booking: B-1001 }, expect: { rejectedBy: [noShow] } }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
       - { op: modifyObject, objectType: Booking, object: booking, set: { status: released } }
     validations:
-      - description: Only a reserved booking that is 15 minutes past its start can be released.
+      - id: noShow
+        description: Only a reserved booking that is 15 minutes past its start can be released.
         requirements: [REQ-006]
         expr: "booking.status == 'reserved' && now - booking.startsAt >= duration('15m')"
     sideEffects:
@@ -174,13 +223,18 @@ actionTypes:
     approval:
       by: reviewer
       description: Another admin agrees, because future bookings of the room stay but cannot be used.
+    exampleDefaults: { input: { room: R-A } }
+    examples:
+      - { name: 管理者は停止できる, actor: U-02, expect: accepted }
+      - { name: 管理者でなければ断る, actor: U-01, expect: { rejectedBy: [adminOnly] } }
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
       requestedBy: { type: objectRef, objectType: Member, from: actor }
     rules:
       - { op: modifyObject, objectType: Room, object: room, set: { status: suspended } }
     validations:
-      - description: Only an admin can suspend a room.
+      - id: adminOnly
+        description: Only an admin can suspend a room.
         requirements: [REQ-007]
         expr: "requestedBy.role == 'admin'"
 

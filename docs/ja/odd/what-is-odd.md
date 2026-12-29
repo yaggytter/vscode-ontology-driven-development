@@ -48,7 +48,7 @@ DDD を置き換えるものではありません。オントロジーで概念�
 | レビュー | 業務担当者と図を見ながら、概念と操作に合意する。確認した問いと答えを残す | レビュー済みのオントロジー、確認事項の記録 | 図、Inspector の**要件**欄、**アクション**パネル |
 | 設計 | オントロジーをモジュール、DB、API に割り当て、コンテキストの境界を決める | 設計ドキュメント | SPARQL による依存関係の分析、要件ごとの要素の一覧 |
 | 実装 | オントロジーを根拠に実装する。AI エージェントにはオントロジーをコンテキストとして渡す | コード、テスト | `oont export summary`・`oont export tools`（拡張機能のエクスポートと同じ内容） |
-| 検証 | 実装がオントロジーと合っているか確かめる。アクション型ごとにテストがあるかを見る | テスト結果 | 今は手作業 |
+| 検証 | 実装がオントロジーと合っているか確かめる。アクション型ごとにテストがあるかを見る | テスト結果 | [`oont check`](../reference/cli.md#oont-check)、[例を流すテスト](../reference/cli.md#oont-export-cases)。残りはレビューで見る |
 
 要件が変わったときは、コードより先にオントロジーを直します。オントロジーの差分が、そのまま変更の影響範囲の説明になります。「Booking を変更するアクションはどれか」のような影響範囲は SPARQL で調べられます。
 
@@ -94,14 +94,14 @@ DDD を置き換えるものではありません。オントロジーで概念�
 | 書きながら誤りに気づく | 「問題」パネル（参照切れ、未知のフィールド、[要件の診断](../reference/object-ontology-format.md#要件の診断)） |
 | 業務担当者とレビューする | 図（`Cmd+Alt+O` / `Ctrl+Alt+O`）、Inspector の**要件**欄、**アクション**パネル |
 | 要件をたどる | SPARQL のサンプル **9. 要件と、それを実現する要素**、LLM 向け要約の `## Requirements` 節 |
-| CI やエージェントから検証する | [`oont validate`](../reference/cli.md) |
+| CI やエージェントから検証する | [`oont validate`](../reference/cli.md)。検査をまとめて回すなら [`oont check`](../reference/cli.md#oont-check) |
 | AI エージェントにオントロジーを渡す | `oont export summary`・`oont export tools`、または対応する **ODD: ...エクスポート** コマンド（[チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md)） |
 | 用語集や外部の知識とつなぐ | 拡張機能の Semantic Web 側の機能（OWL・RDF・SKOS のファイル、Object Ontology の Turtle エクスポート）（[オントロジー方式の選び方](../learn/choosing-ontology-style.md)） |
 
 ## 現時点の制約
 
 - ツールは、validation の `expr` が説明文と同じ意味かを確かめません。`exprLanguage: cel` と書けば、[書き方が正しいか](../reference/object-ontology-format.md#式)と、[例](../reference/object-ontology-format.md#例)のとおりの結果になるかは検査します。例に書かなかった場合のことは分かりません。
-- 実装がオントロジーと合っているかの検証は、今は手作業です。
+- 実装がオントロジーと合っているかを、ツールだけでは決められません。`oont check` は、トレースやテストの抜けを見つけます。[例](../reference/cli.md#oont-export-cases)をテストに流せば、例と違う動きも見つかります。副作用、例にない入力、何も確かめていないテストは、レビューで見ます。
 - 一覧や検索のような読み取り専用の問い合わせを書く場所は、まだありません。必要なら要件一覧の側に残してください。
 
 ## 次のステップ

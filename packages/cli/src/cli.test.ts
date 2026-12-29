@@ -557,13 +557,13 @@ describe("oont <command> --help", () => {
 
 // Ontology: actionTypes.exportCases
 describe("oont export cases", () => {
-  const EXAMPLES = join(REPO_ROOT, "packages", "core", "fixtures", "room-booking.examples.oont.yaml");
+  const EXAMPLES = join(REPO_ROOT, "packages", "vscode", "samples", "room-booking.oont.yaml");
   const titles = (out: string): string[] => (JSON.parse(out) as CasesDocument).cases.map((c) => c.title);
 
   it("REQ-046 exportCases: writes the examples, or those of the named action types", async () => {
     const all = await runAsync(["export", "cases", EXAMPLES]);
     expect([all.code, all.err]).toEqual([0, ""]);
-    expect(titles(all.out)).toHaveLength(22);
+    expect(titles(all.out)).toHaveLength(28);
     expect(all.out).not.toContain("afterOmitted");
     const some = await runAsync(["export", "cases", EXAMPLES, "--actions", "suspendRoom,checkIn", "-o", "cases.json"]);
     expect([some.code, some.out]).toEqual([0, ""]);

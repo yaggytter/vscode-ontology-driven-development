@@ -33,4 +33,15 @@ describe("the expressions people copy", () => {
     expect(ontology?.exprLanguage).toBe("cel");
     expect(diagnostics.filter((d) => d.severity !== "info")).toEqual([]);
   });
+
+  it.each(ontologies.filter(([name]) => name !== "cafe-orders.oont.yaml" && name !== "plant-maintenance.oont.yaml"))("REQ-060 createSample: every condition of %s has an example that passes and one that only it rejects", (_, text) => {
+    const { ontology, diagnostics } = parseObjectOntology(text);
+    const actions = (ontology?.actionTypes ?? []).filter((action) => action.validations.length > 0);
+    expect(actions.length).toBeGreaterThan(0);
+    for (const action of actions) {
+      const rejectedBy = (action.examples ?? []).map(({ expect: expected }) => (expected?.outcome === "rejected" ? expected.rejectedBy.join() : expected?.outcome));
+      expect(rejectedBy, action.apiName).toEqual(expect.arrayContaining(["accepted", ...action.validations.map(({ id }) => id)]));
+    }
+    expect(diagnostics.map((d) => d.code)).not.toContain("example-not-evaluated");
+  });
 });

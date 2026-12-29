@@ -61,8 +61,14 @@ actionTypes:
         objectType: Booking
         set: { bookingId: $bookingId, startsAt: $startsAt, endsAt: $endsAt }
       - { op: createLink, linkType: bookingRoom, from: bookingId, to: room }
+    exampleDefaults:                 # what the examples below have in common
+      input: { bookingId: B-NEW, room: R-A, startsAt: "2026-01-05T11:00:00Z", endsAt: "2026-01-05T12:00:00Z" }
+    examples:                        # run through the expressions, and through the code with export cases
+      - { name: From the time the other booking ends, expect: accepted }
+      - { name: One minute earlier, input: { startsAt: "2026-01-05T10:59:00Z" }, expect: { rejectedBy: [noOverlap] } }
     validations:
-      - description: No other booking of the same room may overlap.
+      - id: noOverlap                # tests name it: reserveRoom/noOverlap
+        description: No other booking of the same room may overlap.
         requirements: [REQ-002]
         expr: "!room.bookings.exists(b, b.startsAt < endsAt && startsAt < b.endsAt)"
     sideEffects:

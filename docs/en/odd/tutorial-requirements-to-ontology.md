@@ -377,9 +377,60 @@ oont export tools room-booking.oont.yaml -o room-booking.tools.json
 
 [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md) and [Tutorial 8](../ai/tutorial-8-claude-code-object-ontology.md) show how to use these files with an AI agent.
 
-## 8. Compare with the sample
+## 8. Write examples of what passes and what is refused
 
-Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, an `x-retention` note, and example objects. Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
+A condition can be written correctly and still say the wrong thing. Examples find that, and people who do not read expressions can check them.
+
+Give the capacity condition of `reserveRoom` a short name:
+
+```yaml
+      - id: capacity
+        description: Attendees must not exceed the room capacity.
+        requirements: [REQ-003]
+        expr: "attendees <= room.capacity"
+```
+
+Under `requirements:` of `reserveRoom`, add two examples: the last number that passes, and the first one that does not. `exampleDefaults` holds what they have in common.
+
+```yaml
+    exampleDefaults:
+      input: { bookingId: B-1, room: R-A, organizer: U-01, startsAt: "2026-11-20T10:00:00+09:00", endsAt: "2026-11-20T11:00:00+09:00" }
+    examples:
+      - { name: Exactly as many people as seats, input: { attendees: 4 }, expect: accepted }
+      - { name: One person more than seats, input: { attendees: 5 }, expect: { rejectedBy: [capacity] } }
+```
+
+The examples need some data. Add it at the end of the file:
+
+```yaml
+objects:
+  Member:
+    - { memberId: U-01, name: Sato, role: staff }
+  Room:
+    - { roomId: R-A, name: Room A, capacity: 4, status: active }
+```
+
+`oont validate` now runs the examples through the expressions:
+
+```text
+$ oont validate room-booking.oont.yaml
+room-booking.oont.yaml:63:5: info: No example of reserveRoom is rejected by "The room must not be suspended.", "No other reserved or in-use booking of the same room may overlap.". [validation-example-missing]
+1 file checked: 0 errors, 0 warnings, 1 info
+```
+
+The info names the conditions that have no example yet. Now change `<=` in the capacity condition to `<`, and validate again. Among the lines is this one:
+
+```text
+room-booking.oont.yaml:64:83: error: Example "Exactly as many people as seats" expects accepted, but capacity is false: attendees < room.capacity (attendees = 4, room.capacity = 4). [example-mismatch]
+```
+
+The expression is still valid, but it refuses a full room. Change it back to `<=`. The result to expect has to come from the requirement: if you copy it from the expression, the two agree even when both are wrong.
+
+You can run the same examples against your own code: see [`oont export cases`](../reference/cli.md#oont-export-cases).
+
+## 9. Compare with the sample
+
+Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, an `x-retention` note, and example objects. Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
 
 ## What you did
 
@@ -387,6 +438,7 @@ Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontol
 - Turned requirements into object types, links, actions and validations.
 - Connected every element to its requirements, and let `requirement-unreferenced` show what was still missing and `requirement-undefined` catch a typo.
 - Reviewed the result in the diagram, Inspector, Actions panel and SPARQL.
+- Wrote examples, and let them find a wrong condition.
 - Checked it with `oont validate` and produced the agent context with `oont export summary`.
 
 ## Next steps
