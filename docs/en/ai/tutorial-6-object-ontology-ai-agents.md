@@ -158,7 +158,7 @@ The message is 175 characters, within the 300-character limit. The agent does no
 Two things the extension does **not** do:
 
 - **It does not read live data.** In this walkthrough the agent learns V-101's status from the summary's example objects. In a real deployment, the agent needs read tools, such as "get vehicle" or "list a depot's vehicles", from your own server. The export contains only the actions, which are the writes.
-- **It does not enforce validations.** `expr` strings are never evaluated by the extension. Whatever executes the tool must check "available", "capacity" and "same depot" itself, and return a rejection the model can read.
+- **It does not enforce validations.** The extension does not check the `expr` strings when an action runs. Whatever executes the tool must check "available", "capacity" and "same depot" itself, and return a rejection the model can read.
 
 ## 4. Wire it up
 

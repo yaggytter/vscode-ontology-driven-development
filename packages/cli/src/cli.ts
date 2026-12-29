@@ -10,7 +10,7 @@ import {
   agentToolsJson,
   buildContextSummary,
   objectOntologyToTurtle,
-  parseObjectOntology,
+  checkObjectOntology,
   sharedNamespaceInfo,
   type ObjectOntology,
   type OoDiagnostic,
@@ -163,7 +163,7 @@ function validateCommand(args: readonly string[], io: CliIo): number {
 function checkFile(absolute: string, io: CliIo): CheckedFile {
   const path = displayPath(absolute, io);
   const text = readOrThrow(absolute, path);
-  const parsed = parseObjectOntology(text, { fileExists: (source) => existsSync(resolve(dirname(absolute), source)) });
+  const parsed = checkObjectOntology(text, { fileExists: (source) => existsSync(resolve(dirname(absolute), source)) });
   return { path, text, parsed, diagnostics: parsed.diagnostics };
 }
 

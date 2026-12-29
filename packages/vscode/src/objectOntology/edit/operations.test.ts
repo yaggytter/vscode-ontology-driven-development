@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseObjectOntology } from "@yaggytter/object-ontology-core";
+import { checkObjectOntology, parseObjectOntology } from "@yaggytter/object-ontology-core";
 import { applySplice, formatScalar } from "./yamlEdit";
 import {
   planAddLinkType,
@@ -179,5 +179,18 @@ describe("Object Ontology diagram edits", () => {
     const ontology = cleanParse(text);
     expect(ontology.objectTypes.map((t) => t.apiName)).toEqual(["Depot", "Truck"]);
     expect(ontology.linkTypes[0].from.name).toBe("homeDepot");
+  });
+});
+
+describe("examples and edits", () => {
+  it("REQ-078 editFromDiagram: an example that does not fit the expressions does not stop an edit", () => {
+    const text = `${DOC}actionTypes:
+  load:
+    parameters: { kg: { type: integer, required: true } }
+    validations: [{ id: light, description: Light enough., expr: kg < 4 }]
+    examples: [{ name: Four, input: { kg: 4 }, expect: accepted }]
+`.replace("name: Fleet", "exprLanguage: cel\nname: Fleet");
+    expect(checkObjectOntology(text).diagnostics.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["example-mismatch"]);
+    expect(planSetDisplayName(text, `${NS}Vehicle`, "Truck").ok).toBe(true);
   });
 });

@@ -21,7 +21,7 @@ import type { FileExists } from "./checks/unused";
 import { MAX_OBJECT_RECORDS } from "./limits";
 import { readActionTypes } from "./readActions";
 import { invalidRequirementIdMessage, isEmpty, isValidRequirementId, MAX_DOCUMENT_LENGTH, parseTypeName, ParseBudgetExceeded, rangeOf, Reader, withExtensions, type Entry } from "./reader";
-import { validateOntology } from "./validate";
+import { validateOntology, type ValidationInputs } from "./validate";
 
 export { EXTENSION_FIELD_PATTERN, isValidRequirementId, MAX_DOCUMENT_LENGTH, MAX_NODE_VISITS, MAX_REQUIREMENT_ID_LENGTH, rangeOf, REQUIREMENT_ID_PATTERN } from "./reader";
 
@@ -31,6 +31,8 @@ export interface ParsedObjectOntology {
   diagnostics: OoDiagnostic[];
   /** The YAML document — kept for source locations and surgical edits. */
   document: Document.Parsed;
+  /** Where some elements are written, for `checkObjectOntology`. */
+  sources?: Pick<ValidationInputs, "exprNodes" | "exampleIndexes">;
 }
 
 export interface ParseOptions {
@@ -452,5 +454,5 @@ function readDocument(document: Document.Parsed, { fileExists }: ParseOptions): 
   checkRequirementReferences(reader, registry);
 
   diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, { objectNodes: objects.nodes, exprNodes: reader.exprNodes, exampleIndexes: reader.exampleIndexes, readDiagnostics: reader.diagnostics, fileExists }));
-  return { ontology, diagnostics, document };
+  return { ontology, diagnostics, document, sources: { exprNodes: reader.exprNodes, exampleIndexes: reader.exampleIndexes } };
 }

@@ -165,7 +165,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
   return diagnostics;
 }
 
-function valueRange(document: Document, path: YamlPath): SourceRange {
+export function valueRange(document: Document, path: YamlPath): SourceRange {
   for (let depth = path.length; depth >= 0; depth--) {
     const node = nodeAt(document, path.slice(0, depth));
     if (node?.range) {

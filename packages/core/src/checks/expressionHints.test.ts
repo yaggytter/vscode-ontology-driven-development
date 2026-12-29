@@ -1,6 +1,7 @@
 // Ontology: actionTypes.diagnoseDocument
 import { describe, expect, it } from "vitest";
-import { createChecker, type ExprObjectType, type ExprType } from "./cel";
+import { createChecker } from "./cel";
+import type { ExprObjectType, ExprType } from "./celEnvironment";
 import { syntaxHint } from "./expressionHints";
 
 const one = (type: ExprType["type"], objectType?: string): ExprType => ({ type, isArray: false, objectType });

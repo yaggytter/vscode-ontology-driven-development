@@ -50,6 +50,7 @@ requirements:
   REQ-075: { title: CEL の式の名前、型、結果を検査する, source: requirements.md }
   REQ-076: { title: validation に短い名前 id を付けられる, source: requirements.md }
   REQ-077: { title: アクション型に、通る例と断る例を書ける, source: requirements.md }
+  REQ-078: { title: 例を式に流して、食い違いを知らせる, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
   NFR-003: { title: テーマ、キーボード、狭い幅で使える, source: requirements.md }
@@ -214,8 +215,8 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。パラメーターの from は actor だけを書け（値がなければエラー）、objectRef の1つの値で、required が false でなく、1つのアクションに1つまでであることを検査する。from が actor のパラメーターがあるアクション型に trigger があるか、callers が system を含めば警告にする。validation の id は、API 名と同じ形で、同じアクション型の中で重ならないことを検査する（値がなければエラー）。examples と exampleDefaults は、名前と期待、値の型と enum、必須の入力、操作する人（actor）、式が使う now、given と objects にいないモノ、rejectedBy の id を検査し、どれもエラーにする。examples のあるアクション型だけ、真になる例か偽になる例のない validation をお知らせで出す。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。ルールの as は createObject だけに書け、後のルールからだけ指せる（違えばエラー）。generated のプロパティを set に書いたら警告にする。変更・削除の対象、リンクの両端、作るときの主キーと必須のプロパティ、外部キーの型の食い違いや書き忘れは、お知らせで出す。set の値と例のデータが、プロパティの型や enum に合わないこと、例に必須のプロパティがないこと、例のリンク先がないこと、cardinality が one の端に2つ以上の相手があることも、お知らせで出す。どの操作でもならない enum の値、rules のないアクション型、式のない validation、source のファイルがない要件も、お知らせで出す（source の URL と絶対パスは調べない）。exprLanguage は cel だけを書け、書いたファイルでは validation の式を CEL として検査する。構文が読めない、知らない名前や関数を使っている、型が合わない、結果が真偽値でない、enum にない文字と比べている、日時・長さ・日付の決まった文字が読めないときはエラー、変数を1つも使っていないときと、式の中で使えない名前のパラメーター・プロパティ・リンクの端は警告にする。使える変数はパラメーターと now、足す関数は date・dateIn・daysBetween・abs。よくある書き間違いには、CEL での書き方をメッセージに書く。式は実行しない。書いていないファイルの式は検査しない。
-    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-071, REQ-072, REQ-073, REQ-074, REQ-075, REQ-076, REQ-077]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。パラメーターの from は actor だけを書け（値がなければエラー）、objectRef の1つの値で、required が false でなく、1つのアクションに1つまでであることを検査する。from が actor のパラメーターがあるアクション型に trigger があるか、callers が system を含めば警告にする。validation の id は、API 名と同じ形で、同じアクション型の中で重ならないことを検査する（値がなければエラー）。examples と exampleDefaults は、名前と期待、値の型と enum、必須の入力、操作する人（actor）、式が使う now、given と objects にいないモノ、rejectedBy の id を検査し、どれもエラーにする。examples のあるアクション型だけ、真になる例か偽になる例のない validation をお知らせで出す。exprLanguage が cel のファイルでは、例ごとに validation の式を評価し、expect との食い違いと、式が途中で落ちたことをエラーで出す。式のない条件、matches を使う条件、深く入れ子になりすぎた条件、例のモノが読める上限に達したファイル、評価の回数の上限を超えた分は評価せず、何を見なかったかをお知らせで出す。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。ルールの as は createObject だけに書け、後のルールからだけ指せる（違えばエラー）。generated のプロパティを set に書いたら警告にする。変更・削除の対象、リンクの両端、作るときの主キーと必須のプロパティ、外部キーの型の食い違いや書き忘れは、お知らせで出す。set の値と例のデータが、プロパティの型や enum に合わないこと、例に必須のプロパティがないこと、例のリンク先がないこと、cardinality が one の端に2つ以上の相手があることも、お知らせで出す。どの操作でもならない enum の値、rules のないアクション型、式のない validation、source のファイルがない要件も、お知らせで出す（source の URL と絶対パスは調べない）。exprLanguage は cel だけを書け、書いたファイルでは validation の式を CEL として検査する。構文が読めない、知らない名前や関数を使っている、型が合わない、結果が真偽値でない、enum にない文字と比べている、日時・長さ・日付の決まった文字が読めないときはエラー、変数を1つも使っていないときと、式の中で使えない名前のパラメーター・プロパティ・リンクの端は警告にする。使える変数はパラメーターと now、足す関数は date・dateIn・daysBetween・abs。よくある書き間違いには、CEL での書き方をメッセージに書く。式を実行するのは、例を評価するときだけ。書いていないファイルの式は検査しない。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-071, REQ-072, REQ-073, REQ-074, REQ-075, REQ-076, REQ-077, REQ-078]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -372,8 +373,8 @@ actionTypes:
 
   editFromDiagram:
     displayName: 図から編集する
-    description: 図の操作から変更候補をメモリ上で作り、再パースして意図した変更だけが起きたと確かめてから、ソース文書に反映する。どれかの条件を満たさなければ拒否し、文書は変えない。Object Ontology では YAML の該当箇所だけを差し替えるので、コメントと x- フィールドは残る。テキストの直接編集と F2 の名前変更はこのアクションではない。
-    requirements: [REQ-020, REQ-021, REQ-022, REQ-004]
+    description: 図の操作から変更候補をメモリ上で作り、再パースして意図した変更だけが起きたと確かめてから、ソース文書に反映する。どれかの条件を満たさなければ拒否し、文書は変えない。Object Ontology では YAML の該当箇所だけを差し替えるので、コメントと x- フィールドは残る。例と式の食い違いでは拒否しない。テキストの直接編集と F2 の名前変更はこのアクションではない。
+    requirements: [REQ-020, REQ-021, REQ-022, REQ-004, REQ-078]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       editId: { type: string, required: true }
@@ -486,7 +487,7 @@ actionTypes:
   validateOntologies:
     displayName: CLI で検証する
     description: oont validate。指定したファイルとディレクトリの Object Ontology を検証し、診断を出す。ディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。2つ以上のファイルの namespace が同じなら（省略時に作った値も含む）、該当するファイルごとにお知らせ（namespace-shared）を相手のファイル名と一緒に出す。要件の source が指すファイルがあるかは、オントロジーのファイルの場所から調べる。ファイルだけを読み、ネットワークに接続しない。
-    requirements: [REQ-050, REQ-051, REQ-002, REQ-003, REQ-073, REQ-074, REQ-075, NFR-001]
+    requirements: [REQ-050, REQ-051, REQ-002, REQ-003, REQ-073, REQ-074, REQ-075, REQ-078, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }

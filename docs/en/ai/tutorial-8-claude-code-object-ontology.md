@@ -223,7 +223,7 @@ Each tool call goes through `src/server.ts`. It re-reads `workspace.json`, the o
 
 1. **The person who acts** fills the parameters with [`from: actor`](../reference/object-ontology-format.md#the-person-who-acts). A call that passes one is rejected, and so is every call of such an action when nobody is signed in. The two ontologies here have no such parameter, so you will not see this unless you add one. If you do, export the tools and the summary again with the new version, or the agent still sees an input that the server refuses. The server takes the person from the environment variable `ACTOR_ID`, which you can set under `env` in `.mcp.json`. **This is not authentication:** the server believes whoever starts it.
 2. **Arguments** are checked against the action's parameters: required, type, enum, and whether each referenced object exists (`src/actions.ts`).
-3. **Preconditions** are looked up in `src/guards/<ontology>.ts` by their `expr` text. The extension never evaluates `expr`; this is where it gets implemented. A precondition with no check rejects the action.
+3. **Preconditions** are looked up in `src/guards/<ontology>.ts` by their `expr` text. The extension never stops an action; this is where the check gets implemented. A precondition with no check rejects the action.
 4. **Rules** (`createObject`, `modifyObject`, `createLink`, ...) are applied to a copy of the data, so a call is applied completely or not at all.
 5. The call goes into the **audit log**, with the person who acted, and the action's side effects go into the **outbox** in `state.json`.
 

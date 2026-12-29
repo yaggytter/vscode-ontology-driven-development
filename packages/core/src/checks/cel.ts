@@ -1,33 +1,29 @@
 import { Environment, ParseError, TypeError as CelTypeError, type ASTNode } from "@marcbachmann/cel-js";
 import type { OoDiagnosticCode } from "../diagnosticCodes";
 import { isValidApiName } from "../iris";
-import type { OoParameterType } from "../model";
+import {
+  ANY,
+  celType,
+  childrenOf,
+  createEnvironment,
+  DURATION,
+  isNode,
+  MACROS_WITH_VARIABLE,
+  memberOf,
+  NOW,
+  OBJECT_PREFIX,
+  ownNames,
+  TIMESTAMP,
+  type CheckedNode,
+  type ExprType,
+  type Member,
+  type Types,
+} from "./celEnvironment";
 import { durationHint, functionHint, operatorHint, syntaxHint, type Operand } from "./expressionHints";
 import { suggestion } from "./suggestion";
 import { listValues, valueFits } from "./values";
 
-/**
- * Everything the tools need from the CEL library. No other file may import
- * it, and none of its types may leave the package: it has one maintainer,
- * and this keeps it replaceable. Nothing here evaluates an expression of the
- * user, except for literals such as duration('15m').
- */
-
-/** The type of a variable, a property or a link end. */
-export interface ExprType {
-  type: OoParameterType;
-  isArray: boolean;
-  /** For an objectRef; the checks accept anything when the table does not have the type. */
-  objectType?: string;
-  enumValues?: readonly string[];
-}
-
-export interface ExprObjectType {
-  /** Properties and link ends. Without it, not all of them are known, and the checks accept any name. */
-  fields?: ReadonlyMap<string, ExprType>;
-  /** The interfaces it implements or extends: `==` may compare it with an object of one of them. */
-  interfaces?: readonly string[];
-}
+/** Checks an expression without evaluating it, except for literals such as duration('15m'). */
 
 /** Offsets into the expression. */
 export interface ExpressionProblem {
@@ -45,26 +41,6 @@ export interface CheckOptions {
 /** An empty list when the expression is valid CEL and fits the types. */
 export type ExpressionChecker = (expression: string, variables: ReadonlyMap<string, ExprType>, options?: CheckOptions) => ExpressionProblem[];
 
-/** The time when the action runs. */
-const NOW = "now";
-const TIMESTAMP = "google.protobuf.Timestamp";
-const DURATION = "google.protobuf.Duration";
-/** No name of an ontology can hide these: those all start with OBJECT_PREFIX. */
-const DATE = "calendar.Date";
-const OBJECT_PREFIX = "oont.";
-const ANY = "dyn";
-const MACROS_WITH_VARIABLE = new Set(["all", "exists", "exists_one", "filter", "map"]);
-
-const CEL_TYPES: Readonly<Record<Exclude<OoParameterType, "objectRef">, string>> = {
-  string: "string",
-  integer: "int",
-  decimal: "double",
-  double: "double",
-  boolean: "bool",
-  date: DATE,
-  timestamp: TIMESTAMP,
-  geopoint: ANY,
-};
 
 const plain = new Environment({ unlistedVariablesAreDyn: true });
 /** The library accepts any name after a value of these types. */
@@ -95,14 +71,9 @@ export function usesNow(expression: string): boolean {
   }
 }
 
-/** The library gives every node the type it found, but does not declare it. */
-type CheckedNode = ASTNode & { checkedType?: { name: string } };
-
-type Types = ReadonlyMap<string, ExprObjectType>;
-
 // Ontology: actionTypes.diagnoseDocument (REQ-074, REQ-075)
 export function createChecker(types: Types): ExpressionChecker {
-  const environment = environmentFor(types);
+  const { environment } = createEnvironment(types);
   return (expression, variables, { anyVariable = false } = {}) => {
     try {
       const scoped = environment.clone({ unlistedVariablesAreDyn: anyVariable });
@@ -121,56 +92,6 @@ export function createChecker(types: Types): ExpressionChecker {
       return [syntaxProblem(expression, error)];
     }
   };
-}
-
-function environmentFor(types: Types): Environment {
-  const environment = new Environment();
-  const never = (): never => {
-    throw new Error("Expressions are only checked, never evaluated.");
-  };
-  environment.registerType(DATE, { ctor: class {}, fields: {} });
-  for (const operator of ["==", "<", "<=", ">", ">="]) {
-    environment.registerOperator(`${DATE} ${operator} ${DATE}`, never);
-  }
-  environment.registerFunction(`date(string): ${DATE}`, never);
-  environment.registerFunction(`dateIn(${TIMESTAMP}, string): ${DATE}`, never);
-  environment.registerFunction(`daysBetween(${DATE}, ${DATE}): int`, never);
-  environment.registerFunction("abs(int): int", never);
-  environment.registerFunction("abs(double): double", never);
-  environment.registerVariable(NOW, TIMESTAMP);
-  const known = [...types].filter(([name]) => name.split(".").every(isValidApiName));
-  for (const [name, { fields }] of known) {
-    // Types point to each other, so each needs a class of its own before the fields are resolved.
-    const schema = fields && Object.assign(Object.create(null), Object.fromEntries([...fields].map(([field, type]) => [field, celType(type, types)])));
-    environment.registerType(OBJECT_PREFIX + name, { ctor: class {}, ...(schema ? { fields: schema } : {}) });
-  }
-  const compared = new Set<string>();
-  for (const [name, { interfaces = [] }] of known) {
-    environment.registerOperator(`${OBJECT_PREFIX}${name} == ${OBJECT_PREFIX}${name}`, never);
-    for (const other of interfaces.filter((i) => i !== name && types.has(i))) {
-      // Two interfaces may extend each other by mistake, and each pair can be registered only once.
-      const pair = [name, other].sort().join(" ");
-      if (compared.has(pair)) {
-        continue;
-      }
-      compared.add(pair);
-      // The library adds the other direction.
-      environment.registerOperator(`${OBJECT_PREFIX}${name} == ${OBJECT_PREFIX}${other}`, never);
-      environment.registerOperator(`${OBJECT_PREFIX}${name} in list<${OBJECT_PREFIX}${other}>`, never);
-      environment.registerOperator(`${OBJECT_PREFIX}${other} in list<${OBJECT_PREFIX}${name}>`, never);
-    }
-  }
-  return environment;
-}
-
-function celType({ type, isArray, objectType }: ExprType, types: Types): string {
-  const single = type !== "objectRef" ? CEL_TYPES[type] : objectType !== undefined && types.has(objectType) ? OBJECT_PREFIX + objectType : ANY;
-  return isArray ? `list<${single}>` : single;
-}
-
-/** The name of a type as the ontology writes it. */
-function ownNames(text: string): string {
-  return text.replaceAll(OBJECT_PREFIX, "").replaceAll(TIMESTAMP, "timestamp").replaceAll(DURATION, "duration").replaceAll(DATE, "date");
 }
 
 function syntaxProblem(expression: string, error: unknown): ExpressionProblem {
@@ -232,25 +153,6 @@ function operand(node: ASTNode): Operand {
 }
 
 const MEMBER_ERRORS: ReadonlySet<string> = new Set(["no_such_key", "cannot_index_type", "invalid_index_type"]);
-
-/** `room.capacity` or `room['capacity']`. */
-interface Member {
-  owner: ASTNode;
-  name: string;
-  start: number;
-  end: number;
-}
-
-function memberOf(node: ASTNode): Member | undefined {
-  if (node.op === ".") {
-    return { owner: node.args[0], name: node.args[1], start: node.pos, end: node.end };
-  }
-  if (node.op !== "[]") {
-    return undefined;
-  }
-  const [owner, key] = node.args;
-  return key.op === "value" && typeof key.args === "string" ? { owner, name: key.args, start: key.start, end: key.end } : undefined;
-}
 
 function unknownMember({ name, start, end }: Member, ownerType: string, types: Types): ExpressionProblem {
   return ownerType.startsWith(OBJECT_PREFIX)
@@ -447,12 +349,4 @@ function isReadable(name: string, text: string): boolean {
 
 function choices(label: string, type: ExprType | undefined): Choices | undefined {
   return type?.type === "string" && type.enumValues?.length ? { label, values: type.enumValues } : undefined;
-}
-
-function childrenOf(node: ASTNode): ASTNode[] {
-  return ([node.args] as unknown[]).flat(3).filter(isNode);
-}
-
-function isNode(value: unknown): value is ASTNode {
-  return typeof value === "object" && value !== null && "op" in value;
 }

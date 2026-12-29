@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DIAGNOSTIC_CODES, diagnosticDocsUrl } from "./diagnosticCodes";
 import { MAX_OBJECT_RECORDS } from "./limits";
-import { MAX_DOCUMENT_LENGTH, parseObjectOntology } from "./parse";
+import { checkObjectOntology } from "./check";
+import { MAX_DOCUMENT_LENGTH } from "./parse";
 import { sharedNamespaceInfo } from "./sharedNamespaces";
 
 const HEADER = "objectOntology: 1\nname: Example\n";
@@ -18,7 +19,7 @@ function sections(language: string): Map<string, { text: string; example?: strin
 }
 
 function codesOf(text: string): string[] {
-  return parseObjectOntology(text, { fileExists: (path) => path === "requirements.md" }).diagnostics.map((d) => d.code);
+  return checkObjectOntology(text, { fileExists: (path) => path === "requirements.md" }).diagnostics.map((d) => d.code);
 }
 
 function withHeader(example: string): string {
@@ -58,7 +59,7 @@ describe("diagnostic codes", () => {
   });
 
   it("REQ-050 validateOntologies: a code for files that share a namespace", () => {
-    const parsed = parseObjectOntology(HEADER);
+    const parsed = checkObjectOntology(HEADER);
     const found = sharedNamespaceInfo([{ path: "a", parsed }, { path: "b", parsed }]);
     expect(found.get("a")?.code).toBe("namespace-shared");
   });

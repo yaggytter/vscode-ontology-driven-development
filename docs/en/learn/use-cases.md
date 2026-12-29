@@ -47,7 +47,7 @@ Sample: [`plant-maintenance.oont.yaml`](../../../packages/vscode/samples/plant-m
 
 **Style: Object Ontology.** The approval threshold is a business rule attached to one action. Putting it in the ontology means the agent sees the rule in the tool description, and the backend that executes the tool enforces it.
 
-**What the agent does.** Ticket TK-301 (customer CU-01, order OR-7001) is about cracked earbuds worth 4,800 JPY, under the 10,000 JPY limit, so the agent calls `issueRefund`. Ticket TK-302 (customer CU-02, order OR-7002) is about a crushed 24,800 JPY speaker; `issueRefund` would be rejected, so the agent calls `requestRefundApproval`, which creates a pending refund for lead SS-02 Ada Brooks. The extension does not evaluate the validation expressions. Rejecting the oversized refund is your backend's job.
+**What the agent does.** Ticket TK-301 (customer CU-01, order OR-7001) is about cracked earbuds worth 4,800 JPY, under the 10,000 JPY limit, so the agent calls `issueRefund`. Ticket TK-302 (customer CU-02, order OR-7002) is about a crushed 24,800 JPY speaker; `issueRefund` would be rejected, so the agent calls `requestRefundApproval`, which creates a pending refund for lead SS-02 Ada Brooks. The extension does not stop an action. Rejecting the oversized refund is your backend's job.
 
 Sample: [`support-desk.oont.yaml`](../../../packages/vscode/samples/support-desk.oont.yaml). Tutorial: [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md).
 

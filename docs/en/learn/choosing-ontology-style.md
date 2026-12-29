@@ -84,7 +84,7 @@ The YAML says what an agent **may do**: `assignVehicle` takes a shipment and a v
 
 The Turtle says what **is the case**, in terms any RDF tool can read: V-102 is a Vehicle, `:carriedBy` has an inverse `:carries`, labels exist in English and Japanese. It can answer "which available vehicle at D-01 has spare capacity?" with SPARQL. It cannot say that reassigning a shipment is an allowed operation, which parameters it takes, or that the customer must be notified afterwards. OWL states facts; it has no first-class actions.
 
-Neither side enforces rules inside the viewer. The Object Ontology's `expr` strings are documentation for people and agents; the extension does not evaluate them, and your MCP server or backend must check them when it executes a tool call. On the OWL side, `owl:FunctionalProperty` on `:carriedBy` does not reject a second vehicle either: under OWL semantics a reasoner would conclude that the two vehicles are the same individual, and this viewer runs no reasoner at all.
+Neither side enforces rules inside the viewer. The Object Ontology's `expr` strings are documentation for people and agents; the extension does not stop an action, and your MCP server or backend must check them when it executes a tool call. On the OWL side, `owl:FunctionalProperty` on `:carriedBy` does not reject a second vehicle either: under OWL semantics a reasoner would conclude that the two vehicles are the same individual, and this viewer runs no reasoner at all.
 
 ## 4. Decision checklist
 

@@ -6,6 +6,7 @@ export * from "./diagnosticCodes";
 export * from "./iris";
 export * from "./limits";
 export * from "./parse";
+export * from "./check";
 export * from "./validate";
 export type { FileExists } from "./checks/unused";
 export * from "./sharedNamespaces";

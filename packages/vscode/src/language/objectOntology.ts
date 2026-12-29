@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import * as vscode from "vscode";
 import { OBJECT_ONTOLOGY_GLOB } from "@yaggytter/object-ontology-core";
 import { detectDocumentObjectOntology } from "../objectOntology/detectDocument";
-import { diagnosticDocsUrl, keyRangeAt, type OoSeverity, parseObjectOntology } from "@yaggytter/object-ontology-core";
+import { checkObjectOntology, diagnosticDocsUrl, keyRangeAt, type OoSeverity, parseObjectOntology } from "@yaggytter/object-ontology-core";
 import type { Document } from "yaml";
 
 const DEBOUNCE_MS = 300;
@@ -42,7 +42,7 @@ export function registerDiagnostics(): vscode.Disposable {
       collection.delete(document.uri);
       return;
     }
-    const { diagnostics } = parseObjectOntology(document.getText(), { fileExists: fileExistsNextTo(document) });
+    const { diagnostics } = checkObjectOntology(document.getText(), { fileExists: fileExistsNextTo(document) });
     collection.set(
       document.uri,
       diagnostics.map((d) => {
