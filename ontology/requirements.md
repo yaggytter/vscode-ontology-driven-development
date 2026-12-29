@@ -444,6 +444,19 @@ validation の式（`expr`）は、今まで人が読むだけのものだった
 - 式や `allowedFrom` に誤りがあるアクションは比べず、その誤りだけを出す。図からの編集は、この警告では止めない。
 出典：`docs/ja/reference/object-ontology-format.md`（実行できる状態）
 
+### REQ-082 状態の移り変わりを図（Mermaid）として書き出す
+`oont export states <file> [--type <型.プロパティ>]` と、拡張機能のコマンドで、`allowedFrom` とルールの `set` から Mermaid の状態遷移図の文字を作る。
+- 対象は、`allowedFrom` に出てくるプロパティ。`--type` で1つに絞る。型やプロパティがなければ使い方の誤り（終了コード 2）。
+- 1つなら、そのまま1つの図。2つ以上なら、1つの図の中に、プロパティごとの枠を作る。
+- `createObject` が入れる値へは `[*]` から、`deleteObject` は `[*]` へ線を引く。`set` の値が `$パラメーター` なら、その `enum`（なければプロパティの `enum`）の全部に線を引く。`set` しない操作は、同じ状態に戻る線にする。同じアクションの中で先に作ったモノを後のルールが変えたら、最後の値を使う。
+- 状態を変えるのに `allowedFrom` のない操作は、線を引かずに `%% Not drawn (no allowedFrom): …` と書く。**どの状態からでもできる、とは決めつけない。** 状態を入れずに作る操作も `%% Not drawn (sets no state): …` と書く。
+- 出ていく線のない状態は `%% No action leaves: …` と書く。描かなかった操作があれば `%% No drawn action leaves: …` とする。
+- 線のない状態も図に出す。Mermaid で名前に使えない値（空白、日本語、`end` など）は、別の名前を付けて、書いてある値を表示する。
+- `allowedFrom` が1つもなければ、何も書かず、ファイルも作らずに、そのことを標準エラーに出して終了コード 0。拡張機能では、文書を作らずに知らせる。
+- 拡張機能と CLI の内容は同じ（REQ-043）。`oont check` の `exports` の `kind` にも `states` を書け、`type` で絞れる。
+- 画面の中に状態遷移図は作らない。
+出典：`docs/ja/reference/cli.md`（`oont export states`）
+
 ## 横断的な要件
 
 ### NFR-001 ローカルで処理し、外部に送らない
