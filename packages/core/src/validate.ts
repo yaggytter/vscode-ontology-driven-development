@@ -5,7 +5,16 @@ import { checkObjects } from "./checks/objects";
 import type { Report as CheckReport } from "./checks/report";
 import { checkRuleTargets } from "./checks/ruleTargets";
 import { checkSetValues } from "./checks/setValues";
+import { checkUnused, type FileExists } from "./checks/unused";
 import { keyRangeAt, nodeAt, type YamlPath } from "./locate";
+
+export interface ValidationInputs {
+  /** The nodes of the example objects, in the order of `ontology.objects`. */
+  objectNodes: readonly Node[];
+  /** What was wrong with the shape of the file: what these are about may be missing from the model. */
+  readDiagnostics: readonly OoDiagnostic[];
+  fileExists?: FileExists;
+}
 
 type Report = (path: YamlPath, message: string, code: OoDiagnosticCode, severity?: OoSeverity) => void;
 
@@ -18,7 +27,7 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
  * parser; this only sees well-formed elements.
  */
 // Ontology: actionTypes.diagnoseDocument (REQ-002, REQ-003, REQ-004, REQ-044)
-export function validateOntology(ontology: ObjectOntology, document: Document, objectNodes: readonly Node[]): OoDiagnostic[] {
+export function validateOntology(ontology: ObjectOntology, document: Document, { objectNodes, readDiagnostics, fileExists }: ValidationInputs): OoDiagnostic[] {
   const diagnostics: OoDiagnostic[] = [];
   const at: Report = (path, message, code, severity = "error") => {
     diagnostics.push({ message, code, severity, range: keyRangeAt(document, path) ?? valueRange(document, path) });
@@ -137,6 +146,12 @@ export function validateOntology(ontology: ObjectOntology, document: Document, o
   checkRuleTargets(ontology, atValue);
   checkSetValues(ontology, atValue);
   diagnostics.push(...checkObjects(ontology, document, objectNodes));
+  const errors = [...readDiagnostics, ...diagnostics].filter((d) => d.severity === "error");
+  const hasErrorIn = (path: YamlPath): boolean => {
+    const range = nodeAt(document, path)?.range;
+    return range != null && errors.some((d) => d.range.start >= range[0] && d.range.end <= range[2]);
+  };
+  checkUnused(ontology, { atValue, atKey: at, hasErrorIn }, fileExists);
   return diagnostics;
 }
 

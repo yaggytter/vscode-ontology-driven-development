@@ -44,6 +44,7 @@ requirements:
   REQ-070: { title: 作ったばかりのモノを as で指し、システムが決める値に generated を付ける, source: requirements.md }
   REQ-071: { title: 変更の対象とリンクの両端を検査する, source: requirements.md }
   REQ-072: { title: set の値と例のデータを、書いてある型と突き合わせる, source: requirements.md }
+  REQ-073: { title: 使われていないものを知らせる, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
   NFR-003: { title: テーマ、キーボード、狭い幅で使える, source: requirements.md }
@@ -158,7 +159,7 @@ objectTypes:
       filesChecked: { type: integer }
       errorCount: { type: integer }
       warningCount: { type: integer }
-      infoCount: { type: integer, description: validate だけが持つ。お知らせの件数。1件以上のときだけ出し、終了コードには影響しない。 }
+      infoCount: { type: integer, description: validate と trace が持つ。お知らせの件数。1件以上のときだけ出し、終了コードには影響しない。 }
       uncheckedActionTypeCount: { type: integer, description: coverage だけが持つ。バリデーションがあるのに、テストのファイルが見つからず調べなかったアクション型の数。0 のときも出す。終了コードには影響しない。 }
       exitCode: { type: integer, description: "0：エラーなし、1：エラーあり（--strict なら警告も）、2：使い方やファイルの問題。" }
 
@@ -208,8 +209,8 @@ linkTypes:
 actionTypes:
   diagnoseDocument:
     displayName: 文書を診断する
-    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。ルールの as は createObject だけに書け、後のルールからだけ指せる（違えばエラー）。generated のプロパティを set に書いたら警告にする。変更・削除の対象、リンクの両端、作るときの主キーと必須のプロパティ、外部キーの型の食い違いや書き忘れは、お知らせで出す。set の値と例のデータが、プロパティの型や enum に合わないこと、例に必須のプロパティがないこと、例のリンク先がないこと、cardinality が one の端に2つ以上の相手があることも、お知らせで出す。
-    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, REQ-071, REQ-072]
+    description: 文書の診断を作り直す。未知のフィールドがあっても読み込みは続け、x- で始まるキーには診断を出さない。アクション型の trigger は kind（event か schedule）と空でない description を必須として検査し、値のない trigger は書かなかったものとみなす。ルールの description は空白だけでない文字列であることを検査し、値のない description は書かなかったものとみなす。アクション型の callers は user・agent・system の空でないリストであることを検査し、同じ値の繰り返しは警告にし、値のない callers は書かなかったものとみなす。reversible は真偽値、reversedBy は reversible が true のときだけ書ける、ほかの実在するアクション型の空でないリスト、approval は by（requester か reviewer）と空でない description を必須として検査し、approval と trigger の両方があれば警告にする。値のない3つは書かなかったものとみなす。namespace を省いていて name に ASCII 以外の文字があれば、省略時の namespace がほかのオントロジーと同じになりうることをお知らせ（namespace-ambiguous）で出す。ルールの as は createObject だけに書け、後のルールからだけ指せる（違えばエラー）。generated のプロパティを set に書いたら警告にする。変更・削除の対象、リンクの両端、作るときの主キーと必須のプロパティ、外部キーの型の食い違いや書き忘れは、お知らせで出す。set の値と例のデータが、プロパティの型や enum に合わないこと、例に必須のプロパティがないこと、例のリンク先がないこと、cardinality が one の端に2つ以上の相手があることも、お知らせで出す。どの操作でもならない enum の値、rules のないアクション型、式のない validation、source のファイルがない要件も、お知らせで出す（source の URL と絶対パスは調べない）。
+    requirements: [REQ-002, REQ-003, REQ-004, REQ-007, REQ-008, REQ-009, REQ-044, REQ-070, REQ-071, REQ-072, REQ-073]
     trigger: { kind: event, description: 文書を開いたときと編集したとき（入力が落ち着くのを待つ）。 }
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
@@ -479,8 +480,8 @@ actionTypes:
 
   validateOntologies:
     displayName: CLI で検証する
-    description: oont validate。指定したファイルとディレクトリの Object Ontology を検証し、診断を出す。ディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。2つ以上のファイルの namespace が同じなら（省略時に作った値も含む）、該当するファイルごとにお知らせ（namespace-shared）を相手のファイル名と一緒に出す。ファイルだけを読み、ネットワークに接続しない。
-    requirements: [REQ-050, REQ-051, REQ-002, REQ-003, NFR-001]
+    description: oont validate。指定したファイルとディレクトリの Object Ontology を検証し、診断を出す。ディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。2つ以上のファイルの namespace が同じなら（省略時に作った値も含む）、該当するファイルごとにお知らせ（namespace-shared）を相手のファイル名と一緒に出す。要件の source が指すファイルがあるかは、オントロジーのファイルの場所から調べる。ファイルだけを読み、ネットワークに接続しない。
+    requirements: [REQ-050, REQ-051, REQ-002, REQ-003, REQ-073, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }
@@ -502,7 +503,7 @@ actionTypes:
 
   checkTrace:
     displayName: CLI でトレースを検査する
-    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。テストのファイル（カレントディレクトリの中ならそこからの、外なら --code からの相対パスで判定する）のコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。*.oont.* のファイルとテキストでないファイルは、直接指定しても読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。テストのファイル（カレントディレクトリの中ならそこからの、外なら --code からの相対パスで判定する）のコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。行の途中にあって数えなかった Ontology コメントは、お知らせで示す。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。*.oont.* のファイルとテキストでないファイルは、直接指定しても読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-052, REQ-051, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
@@ -525,7 +526,7 @@ actionTypes:
         requirements: [REQ-051, REQ-052]
         expr: "all(files(paths), f => parse(f).ontology != null)"
     sideEffects:
-      - 問題を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。
+      - 問題を標準出力に書き、エラーがあれば（--strict なら警告も）終了コード 1 で終わる。お知らせは終了コードを変えず、1件以上のときだけ集計に件数を足す。
 
   checkCommits:
     displayName: CLI でオントロジー先行を検査する

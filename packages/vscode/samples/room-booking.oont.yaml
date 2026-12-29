@@ -6,7 +6,7 @@ description: >-
   requirement references), and x- fields carry notes for later phases.
 
 requirements:
-  REQ-001: { title: 会議室を時間指定で予約できる, source: docs/requirements.md }
+  REQ-001: { title: 会議室を時間指定で予約できる }
   REQ-002: 同じ会議室で時間帯が重なる予約はできない
   REQ-003: 参加人数が定員を超える予約はできない
   REQ-004: 予約者は開始前なら取り消せる

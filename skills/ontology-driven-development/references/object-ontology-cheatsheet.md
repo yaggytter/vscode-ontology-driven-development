@@ -112,6 +112,10 @@ objects:                             # examples, not real data
 
 `rule-alias-invalid` (error) and `generated-property-set` (warning) are about `as` and `generated`. The others are info for now and will become errors or warnings: `rule-reference-type` (an object of the wrong type), `rule-object-missing`, `rule-end-missing`, `create-key-unset`, `create-required-unset`, `foreign-key-type`, `set-value-type`, `set-enum-value`, `set-parameter-type`, and for `objects:` `object-value-type`, `object-enum-value`, `object-required-missing`, `object-link-missing`, `object-link-cardinality`. Fix them; do not leave them because they pass. `set-parameter-open` stays info: give the parameter an `enum` if callers choose the value. Write a `timestamp` with its offset, such as `2026-12-29T10:00:00+09:00`.
 
+## Info about what is not used
+
+`enum-value-unreachable` (no action and no example has the value), `action-no-rules`, `validation-no-expr` and `requirement-source-missing` stay info. They need not be mistakes, but read each one: an action may be missing. `oont trace` also tells about `Ontology:` comments after code on the same line, which it ignores.
+
 ## Requirement diagnostics
 
 | Code | Severity | When |

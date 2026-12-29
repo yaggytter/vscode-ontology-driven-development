@@ -53,6 +53,10 @@ export const DIAGNOSTIC_CODES = [
   "requirement-duplicate-reference",
   "requirement-id-invalid",
   "requirement-title-missing",
+  "enum-value-unreachable",
+  "action-no-rules",
+  "validation-no-expr",
+  "requirement-source-missing",
   "namespace-ambiguous",
   "namespace-shared",
 ] as const;

@@ -4,6 +4,7 @@ import { actionCallers, type ObjectOntology } from "./model";
 import { agentActionProblem, agentToolsJson, buildAgentTools } from "./export/agentTools";
 import { buildContextSummary } from "./export/contextSummary";
 import { objectOntologyToTurtle } from "./export/turtle";
+import { withoutUnused } from "../test/diagnostics";
 
 // Ontology: actionTypes.diagnoseDocument, actionTypes.exportOntology
 
@@ -29,7 +30,7 @@ ${callers}    parameters:
 function read(callers: string): { ontology: ObjectOntology; found: [string, string][] } {
   const { ontology, diagnostics } = parseObjectOntology(withCallers(callers));
   if (!ontology) throw new Error("test ontology did not parse");
-  return { ontology, found: diagnostics.map((d) => [d.severity, d.message]) };
+  return { ontology, found: withoutUnused(diagnostics).map((d) => [d.severity, d.message]) };
 }
 
 const toolNames = (ontology: ObjectOntology, actions?: string[]): string[] => buildAgentTools(ontology, { actions }).tools.map((t) => t.name);

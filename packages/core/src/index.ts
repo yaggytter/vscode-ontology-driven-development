@@ -7,6 +7,7 @@ export * from "./iris";
 export * from "./limits";
 export * from "./parse";
 export * from "./validate";
+export type { FileExists } from "./checks/unused";
 export * from "./sharedNamespaces";
 export * from "./locate";
 export * from "./toQuads";

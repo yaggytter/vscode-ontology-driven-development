@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { asksForHelp, EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
 import { commitsCommand } from "./commits";
 import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
@@ -161,7 +161,7 @@ function validateCommand(args: readonly string[], io: CliIo): number {
 function checkFile(absolute: string, io: CliIo): CheckedFile {
   const path = displayPath(absolute, io);
   const text = readOrThrow(absolute, path);
-  const parsed = parseObjectOntology(text);
+  const parsed = parseObjectOntology(text, { fileExists: (source) => existsSync(resolve(dirname(absolute), source)) });
   return { path, text, parsed, diagnostics: parsed.diagnostics };
 }
 

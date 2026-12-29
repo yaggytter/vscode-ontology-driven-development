@@ -194,6 +194,7 @@ oont trace --format json ontology --code src --code test   # 要素ごとのフ�
 | アクション型が、テスト以外のどのファイルのコメントにも名指しされていない（実装がない）。 | 警告 |
 | アクション型が、どのテストのファイルのコメントにも名指しされていない（テストがない）。 | 警告 |
 | コメントで名指しした要素が、検査したどのオントロジーにもない。 | エラー |
+| コードの後ろに書いたコメントが、要素を名指ししている。数えないので、独立した行に書く。コメントより前に引用符がある行は、文字列とみなして調べない | お知らせ |
 
 オブジェクト型・インターフェース・リンク型もコメントで名指しできますが、必須ではありません。`oont trace` はファイルを文字列として読むだけで、テストが本当にそのアクションを確かめているかは分かりません。
 
@@ -204,7 +205,7 @@ src/lending/lend.ts:12: error: actionTypes.lendItem is not in the ontology.
 1 file checked against 24 code files: 1 error, 1 warning
 ```
 
-JSON のレポートには、オントロジーごとの `files[].problems[]`（`severity`、`kind`、`element`、`message`）、未知の要素を名指ししたコメントの `code[]`（`path` と `line` 付き）、コメントで名指しされた要素ごとの実装とテストのファイルの `elements`（`implementedBy` と `tests`）、`files`・`codeFiles`・`errors`・`warnings` を持つ `summary` が入ります。要素のコードを探すには `elements` を使います。
+JSON のレポートには、オントロジーごとの `files[].problems[]`（`severity`、`kind`、`element`、`message`）、未知の要素を名指ししたコメントと、数えなかったコメントの `code[]`（`kind`・`path`・`line` 付き）、コメントで名指しされた要素ごとの実装とテストのファイルの `elements`（`implementedBy` と `tests`）、`files`・`codeFiles`・`errors`・`warnings`（お知らせがあれば `info` も）を持つ `summary` が入ります。要素のコードを探すには `elements` を使います。
 
 ## `oont coverage`
 

@@ -192,6 +192,7 @@ A comment in a test file traces the element to its tests; any other comment trac
 | An action type is named by no comment outside test files (no implementation). | warning |
 | An action type is named by no comment in a test file (no tests). | warning |
 | A comment names an element that none of the checked ontologies has. | error |
+| A comment after code on the same line names an element. It is ignored; put it on a line of its own. Lines with a quote before the comment are taken as text and skipped. | info |
 
 Object types, interfaces and link types may be named in comments, but they need not be. `oont trace` reads the files as text; it does not tell whether the tests really exercise the action.
 
@@ -202,7 +203,7 @@ src/lending/lend.ts:12: error: actionTypes.lendItem is not in the ontology.
 1 file checked against 24 code files: 1 error, 1 warning
 ```
 
-The JSON report has `files[].problems[]` for the ontologies (`severity`, `kind`, `element`, `message`), `code[]` for comments naming unknown elements (with `path` and `line`), `elements` with the `implementedBy` and `tests` files of each element that a comment names, and `summary` with `files`, `codeFiles`, `errors` and `warnings`. Use `elements` to find the code of an element.
+The JSON report has `files[].problems[]` for the ontologies (`severity`, `kind`, `element`, `message`), `code[]` for comments naming unknown elements and for ignored comments (with `kind`, `path` and `line`), `elements` with the `implementedBy` and `tests` files of each element that a comment names, and `summary` with `files`, `codeFiles`, `errors` and `warnings`, and `info` when there is some. Use `elements` to find the code of an element.
 
 ## `oont coverage`
 

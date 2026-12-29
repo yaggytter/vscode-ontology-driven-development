@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseObjectOntology } from "./parse";
+import { withoutUnused } from "../test/diagnostics";
 
 // Ontology: actionTypes.diagnoseDocument
 
@@ -41,7 +42,7 @@ describe("x- extension fields (F2)", () => {
   const ontology = parsed.ontology!;
 
   it("does not report x- fields", () => {
-    expect(parsed.diagnostics).toEqual([]);
+    expect(withoutUnused(parsed.diagnostics)).toEqual([]);
   });
 
   it("keeps x- values on the top level", () => {

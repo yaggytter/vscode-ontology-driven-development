@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_DOCUMENT_LENGTH, parseObjectOntology } from "./parse";
 import { actionAffectedTypes } from "./model";
+import { withoutUnused } from "../test/diagnostics";
 
 // The fixtures are the extension's bundled samples (packages/vscode/samples).
 const SAMPLES_DIR = join(__dirname, "..", "..", "vscode", "samples");
@@ -212,7 +213,7 @@ objectTypes:
   it("parses the bundled cafe sample cleanly", () => {
     const text = readFileSync(join(SAMPLES_DIR, "cafe-orders.oont.yaml"), "utf8");
     const { ontology, diagnostics } = parseObjectOntology(text);
-    expect(diagnostics).toEqual([]);
+    expect(withoutUnused(diagnostics)).toEqual([]);
     expect(ontology?.actionTypes.map((a) => a.apiName)).toEqual(["placeOrder", "markServed", "restockIngredient"]);
     const placeOrder = ontology!.actionTypes[0];
     expect(actionAffectedTypes(ontology!, placeOrder)).toEqual(["MenuItem", "Order"]);
