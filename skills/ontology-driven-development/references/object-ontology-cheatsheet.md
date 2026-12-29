@@ -6,7 +6,7 @@ This is a summary for writing `*.oont.yaml` quickly. The full rules are in the [
 
 - Name the file `*.oont.yaml`, `*.oont.yml` or `*.oont.json`. A plain `.yaml` file is not treated as an ontology.
 - Start the file with `objectOntology: 1`.
-- Write `exprLanguage: cel` to have the tools check every `expr` as [CEL](https://cel.dev/). Errors: `expr-language-unknown`, `expr-syntax`. Do not write it when the expressions are not CEL; leave out `expr` for a condition that CEL cannot say.
+- Write `exprLanguage: cel` to have the tools check every `expr` as [CEL](https://cel.dev/). Expressions can use the parameters (without `$`), `now`, properties, link ends (`booking.organizer.role`, `room.bookings.exists(b, b.status == 'reserved')`), the functions of CEL, and `date`, `dateIn(now, 'Asia/Tokyo')`, `daysBetween` and `abs`. Write `price == 1.0` for a decimal, `duration('15m')` for a length of time, and `has(x.y)` before using a value that may be missing. Do not write `exprLanguage` when the expressions are not CEL; leave out `expr` for a condition that CEL cannot say.
 - API names (type, property, link, link end, interface, action and parameter keys) must match `^[A-Za-z][A-Za-z0-9_]*$`.
 - Unknown fields are warnings; keys starting with `x-` are allowed and ignored. Keep file paths and other implementation details out: the code names the ontology in `// Ontology: actionTypes.reserveRoom` comments.
 
