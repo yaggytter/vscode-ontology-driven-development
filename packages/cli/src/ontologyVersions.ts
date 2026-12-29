@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { checkObjectOntology, detectObjectOntology, type ObjectOntology, type ParsedObjectOntology } from "@yaggytter/object-ontology-core";
 import { UsageError, type CliIo } from "./args";
 import { displayPath, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
-import { ABBREV_LENGTH, fromRepoRoot, Git, mergeBase, splitRange } from "./git";
+import { ABBREV_LENGTH, Git, mergeBase, repoPaths, splitRange } from "./git";
 
 /** Two versions of an ontology, from files or from the local `git`. */
 
@@ -58,7 +58,7 @@ function readAt(git: Git, commit: string, path: string, label: string): Version 
 export function readRange(command: string, range: string, ontology: string, io: CliIo): Versions {
   const { base, head } = splitRange(command, range);
   const git = new Git(io.cwd);
-  const path = fromRepoRoot(git.run(["rev-parse", "--show-prefix"]).trim(), ontology);
+  const path = repoPaths(git)(ontology);
   const start = mergeBase(git, base, head);
   const headCommit = git.run(["rev-parse", "--verify", "--end-of-options", `${head}^{commit}`]).trim();
   const current = readAt(git, headCommit, path, `${path}@${head}`);

@@ -30,13 +30,16 @@
         "additionalProperties": false,
         "required": ["kind", "ontology", "file"],
         "properties": {
-          "kind": { "enum": ["tools", "summary", "turtle", "cases"] },
+          "kind": { "enum": ["tools", "summary", "turtle", "states", "cases"] },
           "ontology": { "$ref": "#/definitions/text", "description": "The file that is exported." },
           "file": { "$ref": "#/definitions/text", "description": "The file that oont export wrote." },
-          "actions": { "$ref": "#/definitions/texts", "description": "The action types of --actions, for tools and cases." }
+          "actions": { "$ref": "#/definitions/texts", "description": "The action types of --actions, for tools and cases." },
+          "type": { "$ref": "#/definitions/text", "description": "The property of --type, for states, such as Booking.status." }
         },
-        "if": { "required": ["actions"] },
-        "then": { "properties": { "kind": { "enum": ["tools", "cases"] } } }
+        "allOf": [
+          { "if": { "required": ["actions"] }, "then": { "properties": { "kind": { "enum": ["tools", "cases"] } } } },
+          { "if": { "required": ["type"] }, "then": { "properties": { "kind": { "const": "states" } } } }
+        ]
       }
     },
     "commits": {

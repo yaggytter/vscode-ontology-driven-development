@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { posix } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, posix, relative } from "node:path";
 import { UsageError } from "./args";
 
 /**
@@ -23,7 +24,7 @@ function failure(command: string, error: unknown): UsageError {
 }
 
 export class Git {
-  constructor(private readonly cwd: string) {}
+  constructor(readonly cwd: string) {}
 
   run(args: readonly string[]): string {
     try {
@@ -57,14 +58,23 @@ export class Git {
   }
 }
 
-/** A path given relative to the current directory, as a path relative to the repository root ("" for the root). */
-export function fromRepoRoot(prefix: string, path: string): string {
-  const joined = posix.normalize(posix.join(prefix, path.replace(/\\/g, "/")));
-  if (joined === "." || joined === "./") return "";
-  if (joined.startsWith("../") || joined === ".." || posix.isAbsolute(joined)) {
-    throw new UsageError(`${path} is outside the Git repository.`);
-  }
-  return joined.replace(/\/+$/, "");
+/** A path given as the user writes it, absolute or from the current directory, as a path from the repository root ("" for the root). */
+export function repoPaths(git: Git): (path: string) => string {
+  const prefix = git.run(["rev-parse", "--show-prefix"]).trim();
+  return (path) => {
+    const fromCwd = isAbsolute(path) ? relative(realpathSync(git.cwd), realPath(path)) : path;
+    const joined = posix.normalize(posix.join(prefix, fromCwd.replace(/\\/g, "/")));
+    if (joined === "." || joined === "./") return "";
+    if (joined.startsWith("../") || joined === ".." || posix.isAbsolute(joined)) {
+      throw new UsageError(`${path} is outside the Git repository.`);
+    }
+    return joined.replace(/\/+$/, "");
+  };
+}
+
+/** Real paths, because a link such as /tmp would look like another place. What is not there any more may still be in the history. */
+function realPath(path: string): string {
+  return existsSync(path) || dirname(path) === path ? realpathSync(path) : join(realPath(dirname(path)), basename(path));
 }
 
 /** `base..head` with both ends; `...` and single revisions are refused. */

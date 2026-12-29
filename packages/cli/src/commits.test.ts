@@ -108,6 +108,13 @@ describe("oont commits", () => {
     expect(result.out).toContain("6 commits checked: 3 errors\n");
   });
 
+  it("REQ-053 checkCommits: takes absolute paths", async () => {
+    const [absolute, fromRoot] = [["commits", "main", "--ontology", join(repo, "ontology/app.oont.yaml"), "--code", join(repo, "src")], ["commits", "main", "--ontology", "ontology/app.oont.yaml", "--code", "src"]];
+    const result = await run(absolute);
+    expect(result.out).toContain("6 commits checked: ");
+    expect(result).toEqual(await run(fromRoot));
+  });
+
   it("REQ-053 checkCommits: writes json", async () => {
     const result = await run(["commits", "main", ...BASE_ARGS, "--since", sha.bare, "--format", "json"]);
     expect(JSON.parse(result.out)).toEqual({

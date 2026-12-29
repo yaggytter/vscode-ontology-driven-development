@@ -2,7 +2,7 @@ import { checkCommit, COMMIT_FAILURES, isCommitFailure, OBJECT_ONTOLOGY_FILE_PAT
 import { EXIT_FAILED, EXIT_OK, parse, plural, reportFormat, UsageError } from "./args";
 import type { CliIo } from "./args";
 import { printResult, type CheckResult } from "./report";
-import { commitSubjectAndTrailers, fromRepoRoot, Git, listCommits } from "./git";
+import { commitSubjectAndTrailers, Git, listCommits, repoPaths } from "./git";
 
 /**
  * `oont commits`: gate G3 over a Git history. Reads commits with the local
@@ -90,9 +90,9 @@ export interface CommitOptions {
 // Ontology: actionTypes.checkCommits (REQ-053, REQ-051)
 export function checkCommits({ range, ontology, code, since, failOn = [] }: CommitOptions, io: CliIo): CheckResult {
   const git = new Git(io.cwd);
-  const prefix = git.run(["rev-parse", "--show-prefix"]).trim();
-  const codePaths = code.map((path) => fromRepoRoot(prefix, path));
-  const ontologyAt = ontologyReader(git, fromRepoRoot(prefix, ontology));
+  const fromRoot = repoPaths(git);
+  const codePaths = code.map(fromRoot);
+  const ontologyAt = ontologyReader(git, fromRoot(ontology));
   const shas = listCommits(git, range, since);
   const found = shas.flatMap((sha) => checkOne(git, sha, codePaths, ontologyAt));
   const problems = failOn.includes("none") ? found.map((p): CommitProblem => ({ ...p, severity: "error" })) : found;

@@ -546,7 +546,10 @@
           },
           "trigger": {
             "description": "What runs the action when no user does (REQ-007). Omit it for an action that a user or an agent runs.",
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": false,
             "required": [
               "kind",
@@ -571,7 +574,10 @@
           },
           "callers": {
             "description": "Who may call the action (REQ-009). Omit it for users and agents. An action without agent is left out of the agent tools.",
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "minItems": 1,
             "items": {
               "enum": [
@@ -583,11 +589,17 @@
           },
           "reversible": {
             "description": "Whether an action type in this ontology can undo the action (REQ-044). Omit it to say nothing.",
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "reversedBy": {
             "description": "API names of the action types that undo the action. Needs reversible: true.",
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "minItems": 1,
             "items": {
               "type": "string"
@@ -595,7 +607,10 @@
           },
           "approval": {
             "description": "Whose approval the action needs before it runs (REQ-044).",
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": false,
             "required": [
               "by",

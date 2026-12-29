@@ -1,5 +1,5 @@
-import { existsSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { statSync, writeFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { analyzeImpact, buildContextSummary, checkObjectOntology, sliceOntology, type ParsedObjectOntology } from "@yaggytter/object-ontology-core";
 import { EXIT_OK, parse, UsageError, type CliIo } from "./args";
 import { requireObjectOntologyFile, statOrThrow } from "./files";
@@ -34,18 +34,9 @@ interface Source {
 
 const CAN_START = /^(?:objectTypes|interfaces|linkTypes|actionTypes)\./;
 
-/** Git takes paths from the working directory. Real paths, because a link such as /tmp would look like another place. */
-function fromWorkingDirectory(file: string, cwd: string): string {
-  if (!isAbsolute(file)) {
-    return file;
-  }
-  const folder = dirname(file);
-  return join(relative(realpathSync(cwd), existsSync(folder) ? realpathSync(folder) : folder), basename(file));
-}
-
 /** The file at `<head>`, and what changed since the branch started. */
 function readChanged(file: string, range: string, io: CliIo): Source {
-  const versions = readRange("slice", range, fromWorkingDirectory(file, io.cwd), io);
+  const versions = readRange("slice", range, file, io);
   const { changed } = analyzeImpact(versions.old?.ontology, versions.new.ontology);
   const starts = changed.filter((c) => c.change !== "removed" && CAN_START.test(c.element)).map((c) => c.element);
   const others = changed.filter((c) => !starts.includes(c.element)).map((c) => (c.change === "removed" ? `${c.element} (removed)` : c.element));

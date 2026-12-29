@@ -95,6 +95,12 @@ describe("oont review-context", () => {
     expect(codePart).not.toContain("objectOntology");
   });
 
+  it("REQ-055 exportReviewContext: takes absolute paths", async () => {
+    const absolute = await run(["review-context", `${sha.base}..${sha.tidy}`, "--ontology", join(repo, "ontology/app.oont.yaml"), "--code", join(repo, "src")]);
+    expect(absolute.out).toContain("actionTypes.borrowItem");
+    expect(absolute).toEqual(await run(["review-context", `${sha.base}..${sha.tidy}`, "--ontology", "ontology/app.oont.yaml", "--code", "src"]));
+  });
+
   it("REQ-055 exportReviewContext: leaves out commits before --since", async () => {
     const result = await run(["review-context", `${sha.base}..${sha.tidy}`, "--ontology", "ontology/app.oont.yaml", "--since", sha.tidy]);
     expect(result.out).not.toContain(`\`${sha.code}\``);

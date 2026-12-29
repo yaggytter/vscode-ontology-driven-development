@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
 import { parse } from "yaml";
+import { checkObjectOntology } from "./check";
 
 // Ontology: actionTypes.diagnoseDocument
 
@@ -62,6 +63,13 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     expect(validate(file("old"))).toBe(true);
     expect(validate(file(null))).toBe(true);
     expect(validate(file("old-name"))).toBe(false);
+  });
+
+  it("REQ-007, REQ-009, REQ-044 diagnoseDocument: accepts trigger, callers, reversible, reversedBy and approval without a value, as the parser does", () => {
+    const text = "objectOntology: 1\nname: T\nactionTypes:\n  open:\n    trigger:\n    callers:\n    reversible:\n    reversedBy:\n    approval:\n";
+    expect(checkObjectOntology(text).diagnostics.filter((d) => d.severity !== "info")).toEqual([]);
+    expect(validate(parse(text))).toBe(true);
+    expect(validate(parse(text.replace("callers:", "callers: []")))).toBe(false);
   });
 
   it("REQ-080 diagnoseDocument: accepts allowedFrom, and rejects what names no property or no value", () => {
