@@ -1,11 +1,11 @@
 import { Environment, ParseError, TypeError as CelTypeError, type ASTNode } from "@marcbachmann/cel-js";
 import type { OoDiagnosticCode } from "../diagnosticCodes";
-import { isValidApiName } from "../iris";
 import {
   ANY,
   celType,
   childrenOf,
   createEnvironment,
+  declareVariables,
   DURATION,
   isNode,
   MACROS_WITH_VARIABLE,
@@ -13,11 +13,14 @@ import {
   NOW,
   OBJECT_PREFIX,
   ownNames,
+  PARAMS,
+  PARAMS_TYPE,
   TIMESTAMP,
   type CheckedNode,
   type ExprType,
   type Member,
   type Types,
+  withParams,
 } from "./celEnvironment";
 import { durationHint, functionHint, operatorHint, syntaxHint, type Operand } from "./expressionHints";
 import { suggestion } from "./suggestion";
@@ -75,19 +78,17 @@ export function usesNow(expression: string): boolean {
 export function createChecker(types: Types): ExpressionChecker {
   const { environment } = createEnvironment(types);
   return (expression, variables, { anyVariable = false } = {}) => {
+    // When some parameters could not be read, params may be one of them.
+    const known = anyVariable ? types : withParams(types, variables);
     try {
       const scoped = environment.clone({ unlistedVariablesAreDyn: anyVariable });
-      for (const [name, type] of variables) {
-        if (isValidApiName(name) && !isReservedName(name, "variable")) {
-          scoped.registerVariable(name, celType(type, types));
-        }
-      }
+      declareVariables(scoped, variables, known, (name) => isReservedName(name, "variable"));
       const parsed = scoped.parse(expression);
       const result = parsed.check();
       if (!result.valid) {
-        return [typeProblem(expression, result.error, types, [...variables.keys(), NOW])];
+        return [typeProblem(expression, result.error, known, [...variables.keys(), NOW])];
       }
-      return new Inspection(types, variables).run(parsed.ast, result.type ?? ANY);
+      return new Inspection(known, variables).run(parsed.ast, result.type ?? ANY);
     } catch (error) {
       return [syntaxProblem(expression, error)];
     }
@@ -130,10 +131,17 @@ function typeProblem(expression: string, error: unknown, types: Types, variables
     return unknownMember(member, typeNameOf(member.owner) ?? ANY, types);
   }
   const code = error.code === "no_matching_overload" ? "expr-unknown-function" : "expr-type";
-  return { code, message: (node && hintFor(node)) ?? ownNames(error.summary), start, end };
+  return { code, message: (node && hintFor(node, types.has(PARAMS_TYPE) ? variables.filter((name) => name !== NOW) : [])) ?? ownNames(error.summary), start, end };
 }
 
-function hintFor(node: ASTNode): string | undefined {
+/** `parameters` are the names that can follow `params.`. */
+function hintFor(node: ASTNode, parameters: readonly string[]): string | undefined {
+  // Inside items.exists(a, ...), a is not the parameter.
+  const inputs = parameters.filter((name) => !new RegExp(`\\(\\s*${name}\\s*,`).test(node.input));
+  if (node.op === "id" && inputs.includes(node.args) && isInsideHas(node)) {
+    return `has() takes a value after a dot. Use has(${PARAMS}.${node.args}).`;
+  }
+  const operand = (part: ASTNode): Operand => operandOf(part, inputs);
   if (node.op === "call") {
     return functionHint(node.args[0], node.args[1].map(operand), node.input.slice(0, node.start), node.input.slice(node.end));
   }
@@ -143,11 +151,17 @@ function hintFor(node: ASTNode): string | undefined {
 
 const SIMPLE_NODES: ReadonlySet<string> = new Set(["id", "value", ".", "[]", "call", "rcall", "list"]);
 
-function operand(node: ASTNode): Operand {
+function isInsideHas(node: ASTNode): boolean {
+  return /\bhas\(\s*$/.test(node.input.slice(0, node.start));
+}
+
+function operandOf(node: ASTNode, inputs: readonly string[]): Operand {
+  const text = node.input.slice(node.start, node.end).replace(/\s+/g, " ");
+  const isField = node.op === "." && objectTypeOf(node.args[0]) !== undefined;
   return {
-    text: node.input.slice(node.start, node.end).replace(/\s+/g, " "),
+    text,
     type: ownNames((node as CheckedNode).checkedType?.name ?? ANY),
-    isField: node.op === "." && objectTypeOf(node.args[0]) !== undefined,
+    presence: isField ? text : node.op === "id" && inputs.includes(node.args) ? `${PARAMS}.${text}` : undefined,
     isSimple: SIMPLE_NODES.has(node.op),
   };
 }
@@ -165,7 +179,8 @@ function unknownVariable(name: string, variables: readonly string[]): string {
 }
 
 function unknownField(name: string, owner: string, types: Types): string {
-  return `${owner} has no property or link "${name}".${suggestion(name, [...(types.get(owner)?.fields?.keys() ?? [])])}`;
+  const missing = owner === PARAMS_TYPE ? `The action has no parameter "${name}".` : `${owner} has no property or link "${name}".`;
+  return `${missing}${suggestion(name, [...(types.get(owner)?.fields?.keys() ?? [])])}`;
 }
 
 function typeNameOf(node: ASTNode): string | undefined {
@@ -279,7 +294,7 @@ class Inspection {
     const member = memberOf(node);
     const owner = member && objectTypeOf(member.owner);
     if (member && owner !== undefined) {
-      return choices(`${owner}.${member.name}`, this.types.get(owner)?.fields?.get(member.name));
+      return choices(`${ownNames(OBJECT_PREFIX + owner)}.${member.name}`, this.types.get(owner)?.fields?.get(member.name));
     }
     // An item of a list has the values of the list.
     return node.op === "[]" && !member ? this.choicesOf(node.args[0], scope) : undefined;

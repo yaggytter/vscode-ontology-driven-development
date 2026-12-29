@@ -2,7 +2,7 @@ import { isScalar, type Node } from "yaml";
 import type { YamlPath } from "../locate";
 import type { ObjectOntology, OoActionType, OoDiagnostic, OoProperty, OoValidation, SourceRange } from "../model";
 import { createChecker, isReservedName, type ExpressionProblem } from "./cel";
-import type { ExprObjectType, ExprType } from "./celEnvironment";
+import { PARAMS, type ExprObjectType, type ExprType } from "./celEnvironment";
 import type { Report } from "./report";
 
 export interface ExpressionInputs {
@@ -118,7 +118,15 @@ function checkNames(ontology: ObjectOntology, { atKey, atValue }: ExpressionInpu
     check(atValue, ["linkTypes", link.apiName, "to", "name"], link.to.name, "field");
   }
   for (const action of ontology.actionTypes) {
-    action.parameters.forEach((p) => check(atKey, ["actionTypes", action.apiName, "parameters", p.id], p.id, "variable"));
+    for (const { id } of action.parameters) {
+      const path = ["actionTypes", action.apiName, "parameters", id];
+      if (id === PARAMS) {
+        const message = `In the expressions of this action, ${PARAMS} is this parameter. They cannot ask which inputs were passed.`;
+        atKey(path, message, "expr-reserved-name", "warning");
+      } else {
+        check(atKey, path, id, "variable");
+      }
+    }
   }
 }
 

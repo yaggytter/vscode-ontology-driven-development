@@ -1,21 +1,24 @@
 import { EvaluationError, type ASTNode, type Environment } from "@marcbachmann/cel-js";
-import { isValidApiName } from "../iris";
 import { valueText } from "../export/ruleText";
 import { isReservedName } from "./cel";
 import {
   CalendarDate,
-  celType,
   childrenOf,
   createEnvironment,
+  declareVariables,
   identityOf,
   isNode,
   MACROS_WITH_VARIABLE,
   memberOf,
+  NOW,
   ownNames,
+  PARAMS,
+  paramsObject,
   type CelObject,
   type CheckedNode,
   type ExprType,
   type Types,
+  withParams,
 } from "./celEnvironment";
 import { valueFits } from "./values";
 
@@ -57,7 +60,8 @@ export type Values = ReadonlyMap<string, unknown>;
 
 export interface CompiledExpression {
   usesMatches: boolean;
-  run: (values: Values) => Outcome;
+  /** `inputs` by the name of their parameter, without those that are not passed. */
+  run: (inputs: Values, now?: unknown) => Outcome;
 }
 
 export interface Evaluator {
@@ -91,17 +95,13 @@ export function createEvaluator(types: Types, budget: Budget): Evaluator {
     newObject,
     compile: (expression, variables) => {
       const scoped = environment.clone();
-      for (const [name, type] of variables) {
-        if (isValidApiName(name) && !isReservedName(name, "variable")) {
-          scoped.registerVariable(name, celType(type, types));
-        }
-      }
-      return compile(scoped, expression, budget);
+      declareVariables(scoped, variables, withParams(types, variables), (name) => isReservedName(name, "variable"));
+      return compile(scoped, expression, budget, !variables.has(PARAMS));
     },
   };
 }
 
-function compile(environment: Environment, expression: string, budget: Budget): CompiledExpression | undefined {
+function compile(environment: Environment, expression: string, budget: Budget, hasParams: boolean): CompiledExpression | undefined {
   const plain = environment.parse(expression);
   // This gives the nodes their types.
   plain.check();
@@ -115,8 +115,8 @@ function compile(environment: Environment, expression: string, budget: Budget): 
   const paths = pathsIn(plain.ast);
   return {
     usesMatches: callsMatches(plain.ast),
-    run: (values) => {
-      const context = Object.fromEntries(values);
+    run: (inputs, now) => {
+      const context = { ...Object.fromEntries(inputs), ...(hasParams ? { [PARAMS]: paramsObject(inputs) } : {}), ...(now === undefined ? {} : { [NOW]: now }) };
       try {
         budget.spend(cost);
         const value: unknown = counted(context);

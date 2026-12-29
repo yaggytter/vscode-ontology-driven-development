@@ -126,6 +126,32 @@ describe("examples against the expressions", () => {
     expect(holds(expr)).toBe(expected);
   });
 
+  it("REQ-075 diagnoseDocument: has(params.x) tells whether the input was passed", () => {
+    expect(holds("has(params.note)")).toBe(false);
+    expect(holds("has(params.note)", "note: ''")).toBe(true);
+    expect(holds("!has(params.note) || note.size() > 0", "note: x")).toBe(true);
+    expect(holds("!has(params.note) || note.size() > 0", "note: ''")).toBe(false);
+    expect(holds("params.room == room && params.room.bookings[0].room == params.room")).toBe(true);
+    expect(() => holds("params.note == 'x'")).toThrow("params.note has no value. Use has(params.note).");
+  });
+
+  it.each([
+    ["now", "has(params.now) && params.now == 'x'", "now: x"],
+    ["constructor", "constructor == 'b' && has(params.room)", "constructor: b"],
+    ["constructor", "has(params.room)", ""],
+    ["toString", "!has(params.toString)", ""],
+  ])("REQ-075 diagnoseDocument: params with a parameter named %s: %s", (name, expr, input) => {
+    const text = document({ validations: validation(expr), examples: `      - { name: a, ${input ? `input: { ${input} }, ` : ""}expect: accepted }\n` }).replace("      note: ", `      ${name}: { type: string }\n      note: `);
+    const messages = checkObjectOntology(text).diagnostics.filter((d) => d.code.startsWith("example-") && d.severity === "error").map((d) => d.message);
+    expect(messages).toEqual([]);
+  });
+
+  it("REQ-075 diagnoseDocument: a parameter named params that is not passed has no value", () => {
+    const text = document({ validations: validation("params == 'x'"), examples: "      - { name: a, expect: accepted }\n" }).replace("      note: ", "      params: { type: string }\n      note: ");
+    const [error] = checkObjectOntology(text).diagnostics.filter((d) => d.code === "example-expr-error");
+    expect(error.message).toContain("params has no value, because the example does not pass it.");
+  });
+
   it("REQ-078 diagnoseDocument: a parameter with an interface, and one with a list", () => {
     expect(holds("place.capacity == 1 && place != room", "place: D-1")).toBe(true);
     expect(holds("place == room", "place: R-1")).toBe(true);

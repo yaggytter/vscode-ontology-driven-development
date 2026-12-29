@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **省略できる入力が渡されたかを、式で聞けるようになりました**（`!has(params.reason) || reason.size() > 0`）。`params` には、渡された入力が入ります。`params` という名前のパラメーターがあるアクションでは、今までどおりそのパラメーターを指し、警告（`expr-reserved-name`）で知らせます。
 - **Object Ontology のサンプルの式が、すべて CEL になりました。** 配送と問い合わせ対応も CEL で書いてあります。[チュートリアル8](docs/ja/ai/tutorial-8-claude-code-object-ontology.md)の MCP サーバーは、この式をそのまま評価するので、条件を変えてもコードを書き足さずに効きます。式のない条件には関数が必要で、どちらもなければ断ります。返金の「30日以内」は、24時間ごとではなく、日本の日付で数えるようになりました。
 - **会議室予約のサンプルに、通る例と断る例が付きました。** 条件にも短い名前があります。書き方はチュートリアル[要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)にあり、ODD のスキルも例を書くよう求めます。
 - **`oont check` で、検査をまとめて回せます。** [`oont.config.yaml`](docs/ja/reference/cli.md#oont-check) に、`validate`、`trace`、`coverage`、最新に保つ書き出しファイルを書きます。`--commits` を付けると、コミットも検査します。1つが落ちても残りも回し、回さなかった検査は理由と一緒に出します。設定にコマンドを書く場所はなく、知らない項目はエラーにします。

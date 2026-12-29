@@ -4,7 +4,7 @@ import { MAX_EXAMPLE_STEPS, MAX_OBJECT_RECORDS } from "../limits";
 import type { YamlPath } from "../locate";
 import type { ObjectOntology, OoActionType, OoExample, OoObjectRecord, OoPropertyType, OoValidation } from "../model";
 import { Budget, celValue, createEvaluator, type CompiledExpression, type Evaluator, type Outcome, type Values } from "./celEvaluator";
-import { identityOf, NOW, type CelObject, type ExprObjectType, type ExprType } from "./celEnvironment";
+import { identityOf, type CelObject, type ExprObjectType, type ExprType } from "./celEnvironment";
 import { typeTable, variablesOf } from "./expressions";
 import type { Report } from "./report";
 
@@ -104,7 +104,7 @@ function evaluateAction(action: OoActionType, { evaluator, data, exprNodes, exam
       continue;
     }
     const values = data.valuesFor(action, completeExample(action, example));
-    const results = values ? conditions.map((condition) => ({ condition, outcome: condition.compiled.run(values) })) : [];
+    const results = values ? conditions.map((condition) => ({ condition, outcome: condition.compiled.run(values.inputs, values.now) })) : [];
     if (!values || results.some(({ outcome }) => outcome.kind === "stopped")) {
       isStopped = true;
       break;
@@ -161,7 +161,7 @@ class ExampleData {
   ) {}
 
   /** The variables of the expressions; undefined when there are more objects than the limit allows. */
-  valuesFor(action: OoActionType, { input, actor, now, given }: CompleteExample): Values | undefined {
+  valuesFor(action: OoActionType, { input, actor, now, given }: CompleteExample): { inputs: Values; now?: unknown } | undefined {
     const objects = this.objectsFor(given);
     if (!objects) {
       return undefined;
@@ -170,7 +170,7 @@ class ExampleData {
       const written = parameter.from === "actor" ? actor : input.get(parameter.id);
       return written === undefined ? [] : [[parameter.id, this.valueOf(parameter, written, objects)]];
     });
-    return new Map([...values, ...(now === undefined ? [] : [[NOW, celValue({ type: "timestamp", isArray: false }, now)] as [string, unknown]])]);
+    return { inputs: new Map(values), ...(now === undefined ? {} : { now: celValue({ type: "timestamp", isArray: false }, now) }) };
   }
 
   private valueOf(parameter: ExprType, written: unknown, objects: ObjectsByType): unknown {

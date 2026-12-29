@@ -14,8 +14,8 @@ export interface SyntaxHint {
 export interface Operand {
   text: string;
   type: string;
-  /** Whether has() can take it. */
-  isField: boolean;
+  /** What has() takes to tell whether it has a value, if that can be asked. */
+  presence?: string;
   /** Whether it stays one value next to an operator without parentheses. */
   isSimple: boolean;
 }
@@ -178,7 +178,7 @@ export function operatorHint(operator: string, left: Operand, right: Operand): s
   const nullOperand = [left, right].find(({ type }) => type === "null");
   if (nullOperand) {
     const other = nullOperand === left ? right : left;
-    return other.isField && (operator === "==" || operator === "!=") ? `Use ${operator === "==" ? "!" : ""}has(${other.text}).` : undefined;
+    return other.presence && (operator === "==" || operator === "!=") ? `Use ${operator === "==" ? "!" : ""}has(${other.presence}).` : undefined;
   }
   const whole = [left, right].find(({ text, type }) => type === "int" && /^-?\d+$/.test(text));
   const decimal = [left, right].find(({ type }) => type === "double");
