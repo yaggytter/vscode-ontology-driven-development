@@ -112,3 +112,58 @@ describe("oont coverage", () => {
     expect((await run(["coverage", "--code", "test", "ontology"])).code).toBe(0);
   });
 });
+
+describe("oont coverage --results", () => {
+  const junit = (...names: string[]): string => `<testsuites>${names.map((name) => `<testcase name="${name}"/>`).join("")}</testsuites>`;
+
+  it("REQ-054 checkCoverage: reads the results of the tests, without --code", async () => {
+    writeFileSync(join(dir, "a.xml"), junit("REQ-002 borrowItem: rejects an item on loan"));
+    writeFileSync(join(dir, "b.xml"), junit("REQ-001 borrowItem: rejects a guest"));
+    const one = await run(["coverage", "ontology", "--strict", "--results", "a.xml"]);
+    expect([one.code, one.err]).toEqual([1, ""]);
+    expect(one.out).toContain("has no passing test that names REQ-001 with borrowItem.");
+    const both = await run(["coverage", "ontology", "--strict", "--results", "a.xml", "--results", "b.xml"]);
+    expect(both).toEqual({ code: 0, err: "", out: "1 file checked against 2 test results (2 passed, 0 failed, 0 skipped): 0 errors, 0 warnings\n" });
+    const json = JSON.parse((await run(["coverage", "ontology", "--format", "json", "--results", "a.xml"])).out) as { summary: unknown };
+    expect(json.summary).toEqual({ files: 1, codeFiles: 0, tests: { passed: 1, failed: 0, skipped: 0 }, errors: 0, warnings: 1, uncheckedActionTypes: 0 });
+  });
+
+  it("REQ-051 checkCoverage: exits 2 for results it cannot use", async () => {
+    writeFileSync(join(dir, "empty.xml"), junit());
+    writeFileSync(join(dir, "doctype.xml"), `<!DOCTYPE x>${junit("a")}`);
+    for (const [args, reason] of [
+      [["--results", "empty.xml"], "Cannot use empty.xml as test results (JUnit XML): it has no tests (testcase)."],
+      [["--results", "doctype.xml"], "it has a DOCTYPE"],
+      [["--results", "missing.xml"], "Cannot read missing.xml"],
+      [["--results", "test"], "test is a directory; --results needs a JUnit XML file."],
+      [[], "coverage needs at least one --code <path> or --results <file>."],
+      [["--test", "test"], "coverage needs at least one --code <path> or --results <file>."],
+    ] as const) {
+      const result = await run(["coverage", "ontology", ...args]);
+      expect([result.code, result.out], args.join(" ")).toEqual([2, ""]);
+      expect(result.err).toContain(reason);
+    }
+  });
+
+  it("REQ-054 checkCoverage: --test makes test files of files with other names", async () => {
+    mkdirSync(join(dir, "checks"));
+    writeFileSync(join(dir, "checks", "borrow.ts"), `${NAMED}check("REQ-001 borrowItem: a guest");\ncheck("REQ-002 borrowItem: on loan");\n`);
+    expect((await run(["coverage", "ontology", "--code", "checks"])).out).toContain("1 action type with validations not checked");
+    expect((await run(["coverage", "ontology", "--strict", "--code", "checks", "--test", "checks"])).code).toBe(0);
+  });
+});
+
+// Ontology: actionTypes.checkTrace
+describe("oont trace --test", () => {
+  it("REQ-052, REQ-051 checkTrace: reads the files as tests, and needs --code and paths that exist", async () => {
+    mkdirSync(join(dir, "src"));
+    mkdirSync(join(dir, "scenarios"));
+    writeFileSync(join(dir, "src", "borrow.ts"), NAMED);
+    writeFileSync(join(dir, "scenarios", "borrow.ts"), NAMED);
+    expect((await run(["trace", "ontology", "--code", "src"])).out).toContain("has no tests");
+    expect((await run(["trace", "ontology", "--strict", "--code", "src", "--test", "scenarios"])).out).toBe("1 file checked against 2 code files: 0 errors, 0 warnings\n");
+    expect((await run(["trace", "ontology", "--test", "scenarios"])).err).toContain("trace needs at least one --code <path>.");
+    expect((await run(["trace", "ontology", "--code", "src", "--test", "missing"])).code).toBe(2);
+    expect((await run(["trace", "ontology", "--code", "src", "--results", "a.xml"])).code).toBe(2);
+  });
+});

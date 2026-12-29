@@ -27,8 +27,10 @@ export type { CliIo } from "./args";
 
 const USAGE = `Usage:
   oont validate <path>... [--format text|json] [--strict]
-  oont trace    <path>... --code <path>... [--format text|json] [--strict]
-  oont coverage <path>... --code <path>... [--format text|json] [--strict]
+  oont trace    <path>... --code <path>... [--test <path>...]
+                [--format text|json] [--strict]
+  oont coverage <path>... [--code <path>...] [--test <path>...]
+                [--results <file>...] [--format text|json] [--strict]
   oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
                 [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
@@ -49,7 +51,8 @@ trace     Checks the ontologies against the Ontology: comments in the code
           under --code (e.g. "// Ontology: actionTypes.borrowItem"). Every
           action type needs a comment in its code and one in a test file
           (*.test.*, *.spec.*, test/ ...); a missing one is a warning. A
-          comment naming an element of no ontology is an error. Ontologies
+          comment naming an element of no ontology is an error. Files under
+          --test count as test files whatever their names are. Ontologies
           are found as validate finds them, and the exit codes are the same.
 coverage  Checks that each validation's requirement IDs are named, with the
           action type's API name, on a line of the test files whose
@@ -57,7 +60,10 @@ coverage  Checks that each validation's requirement IDs are named, with the
           "REQ-002 borrowItem: rejects ..."). A validation with an id needs
           its own name instead, as in "borrowItem/onLoan". A missing name is
           a warning.
-          Options and exit codes are as for trace.
+          With --results, reads JUnit XML files that your tests wrote and
+          looks for the names in the tests that passed; each example needs one
+          too, named as in export cases. It does not run the tests.
+          Other options and exit codes are as for trace.
 commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           skipped). A commit that changes a --code path needs an Ontology:
           trailer: "none", or elements (actionTypes.x, ...) that were in

@@ -22,4 +22,6 @@ export { describeExampleSetup } from "./export/exampleText";
 export * from "./trace";
 export * from "./commits";
 export * from "./coverage";
+export * from "./coverageResults";
+export * from "./junit";
 export * from "./reviewContext";

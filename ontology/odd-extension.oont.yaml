@@ -534,12 +534,13 @@ actionTypes:
 
   checkTrace:
     displayName: CLI でトレースを検査する
-    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。テストのファイル（カレントディレクトリの中ならそこからの、外なら --code からの相対パスで判定する）のコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。行の途中にあって数えなかった Ontology コメントは、お知らせで示す。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。*.oont.* のファイルとテキストでないファイルは、直接指定しても読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont trace。指定したファイルとディレクトリの Object Ontology と、--code のコードの Ontology コメント（行頭のコメント記号の直後の Ontology:）を突き合わせる。オントロジーの探し方は oont validate と同じ。--test のファイルは、名前にかかわらずテストのファイルとして読む。テストのファイル（カレントディレクトリの中ならそこからの、外なら --code からの相対パスで判定する）のコメントはテストへの、それ以外は実装へのトレース。アクション型に実装かテストへのトレースがなければ警告、コメントで名指しした要素がどのオントロジーにもなければエラー。行の途中にあって数えなかった Ontology コメントは、お知らせで示す。--code のディレクトリは再帰的に探し、node_modules とドットで始まるディレクトリは探さない。*.oont.* のファイルとテキストでないファイルは、直接指定しても読まない。json の出力には要素ごとの実装とテストのファイルの一覧も含める。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-052, REQ-051, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }
       code: { type: "string[]", required: true, description: Ontology コメントを探すコードとテストのパス。 }
+      test: { type: "string[]", description: 名前にかかわらずテストとみなすパス。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
     rules:
@@ -547,9 +548,9 @@ actionTypes:
         objectType: ValidationRun
         set: { runId: $runId, command: trace, outputFormat: $outputFormat, strict: $strict }
     validations:
-      - description: 1つ以上の --code が指定され、指定したパスと --code のパスがすべて存在すること。満たさなければ終了コード 2。
+      - description: 1つ以上の --code が指定され、指定したパスと --code・--test のパスがすべて存在すること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-052]
-        expr: "count(code) > 0 && all(paths, p => exists(p)) && all(code, c => exists(c))"
+        expr: "count(code) > 0 && all(paths, p => exists(p)) && all(code + test, c => exists(c))"
       - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-052]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
@@ -586,12 +587,14 @@ actionTypes:
 
   checkCoverage:
     displayName: CLI でバリデーションのテストを検査する
-    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型を Ontology コメントで名指しするテストのファイルのどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。id のあるバリデーションは、要件 ID の代わりに、アクション型の API 名と id を / でつないだ名前（reserveRoom/capacity）が書かれているかを確かめる。id も要件も持たないバリデーションも警告。テストへのトレースがないアクション型は対象外（oont trace が報告する）で、そのうちバリデーションがあるものの数を必ず出す（警告ではなく、終了コードも変えない）。ファイルの探し方、--code、テストのファイルの判定、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
+    description: oont coverage。アクション型のバリデーションの要件 ID ごとに、そのアクション型を Ontology コメントで名指しするテストのファイルのどこかの行に、要件 ID とアクション型の API 名が単語として一緒に書かれているかを確かめる。なければ警告。id のあるバリデーションは、要件 ID の代わりに、アクション型の API 名と id を / でつないだ名前（reserveRoom/capacity）が書かれているかを確かめる。id も要件も持たないバリデーションも警告。テストへのトレースがないアクション型は対象外（oont trace が報告する）で、そのうちバリデーションがあるものの数を必ず出す（警告ではなく、終了コードも変えない）。--results の JUnit XML があれば、テストのファイルの文字の代わりに、合格したテストの名前で数える。このときは Ontology コメントで絞らずにすべてのアクション型を調べ、例ごとに、書き出した title を含む合格したテストがあるかも確かめ、失敗か省略したテストしかなければそのことを書く。テストは動かさない。ファイルの探し方、--code、--test、テストのファイルの判定、出力形式、--strict、終了コードは oont trace と同じ。ファイルを読むだけで、ネットワークに接続しない。
     requirements: [REQ-054, REQ-051, REQ-076, NFR-001]
     parameters:
       paths: { type: "string[]", required: true }
       runId: { type: string, required: true }
-      code: { type: "string[]", required: true, description: Ontology コメントを探すコードとテストのパス。 }
+      code: { type: "string[]", description: Ontology コメントを探すコードとテストのパス。 }
+      test: { type: "string[]", description: 名前にかかわらずテストとみなすパス。 }
+      results: { type: "string[]", description: テストの結果（JUnit XML）のファイル。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
     rules:
@@ -599,15 +602,18 @@ actionTypes:
         objectType: ValidationRun
         set: { runId: $runId, command: coverage, outputFormat: $outputFormat, strict: $strict }
     validations:
-      - description: 1つ以上の --code が指定され、指定したパスと --code のパスがすべて存在すること。満たさなければ終了コード 2。
+      - description: --code か --results が1つ以上指定され、指定したパスと --code・--test・--results のパスがすべて存在すること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-054]
-        expr: "count(code) > 0 && all(paths, p => exists(p)) && all(code, c => exists(c))"
+        expr: "count(code) + count(results) > 0 && all(paths, p => exists(p)) && all(code + test + results, c => exists(c))"
       - description: 直接指定したファイルは、名前が *.oont.* か最初のキーが objectOntology であること。満たさなければ終了コード 2。
         requirements: [REQ-051, REQ-054]
         expr: "all(files(paths), f => isOontName(f) || firstKey(f) == 'objectOntology')"
       - description: 見つけたファイルがすべて Object Ontology として読めること（YAML か JSON として解析できる）。満たさなければ終了コード 2 で、oont validate で詳細を見るよう伝える。
         requirements: [REQ-051, REQ-054]
         expr: "all(files(paths), f => parse(f).ontology != null)"
+      - description: --results のファイルがすべて、DOCTYPE のない JUnit XML で、テストが1件以上あること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-054]
+        expr: "all(results, r => isJunitXml(r) && !hasDoctype(r) && count(tests(r)) > 0)"
     sideEffects:
       - 問題を標準出力に書き、--strict なら警告があれば終了コード 1 で終わる。
 
