@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DIAGNOSTIC_CODES, diagnosticDocsUrl } from "./diagnosticCodes";
-import { MAX_DOCUMENT_LENGTH, MAX_OBJECT_RECORDS, parseObjectOntology } from "./parse";
+import { MAX_OBJECT_RECORDS } from "./limits";
+import { MAX_DOCUMENT_LENGTH, parseObjectOntology } from "./parse";
 import { sharedNamespaceInfo } from "./sharedNamespaces";
 
 const HEADER = "objectOntology: 1\nname: Example\n";

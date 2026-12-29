@@ -37,9 +37,18 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`create-key-unset`](#create-key-unset) | info |
 | [`create-required-unset`](#create-required-unset) | info |
 | [`foreign-key-type`](#foreign-key-type) | info |
+| [`set-value-type`](#set-value-type) | info |
+| [`set-enum-value`](#set-enum-value) | info |
+| [`set-parameter-type`](#set-parameter-type) | info |
+| [`set-parameter-open`](#set-parameter-open) | info |
 | [`object-key-missing`](#object-key-missing) | error |
 | [`object-key-duplicate`](#object-key-duplicate) | error |
 | [`object-field-unknown`](#object-field-unknown) | warning |
+| [`object-value-type`](#object-value-type) | info |
+| [`object-enum-value`](#object-enum-value) | info |
+| [`object-required-missing`](#object-required-missing) | info |
+| [`object-link-missing`](#object-link-missing) | info |
+| [`object-link-cardinality`](#object-link-cardinality) | info |
 | [`objects-truncated`](#objects-truncated) | warning |
 | [`requirement-undefined`](#requirement-undefined) | error |
 | [`requirement-registry-missing`](#requirement-registry-missing) | warning |
@@ -619,6 +628,119 @@ linkTypes:
 
 Fix: Give both properties the same type.
 
+### `set-value-type`
+
+A fixed value in `set` does not fit the type of the property.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: 2026-12-29T10:00:00 } }
+```
+
+Fix: Write a value of the type. A `timestamp` needs its offset, such as `2026-12-29T10:00:00+09:00`; a `date` is `2026-12-29`.
+
+### `set-enum-value`
+
+A fixed value in `set` is not in the `enum` of the property.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: closed } }
+```
+
+Fix: Use one of the values in the message, or add the value to the `enum`.
+
+### `set-parameter-type`
+
+A parameter in `set` has another type than the property, or its `enum` has a value that the property does not take. A parameter of type `objectRef` counts as the primary key of the object.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: createObject, objectType: Booking, set: { bookingId: $bookingId, startsAt: $room } }
+```
+
+Fix: Use another parameter, or give both the same type.
+
+### `set-parameter-open`
+
+The property has an `enum`, but the parameter can be any string. This may be what you want: the implementation then has to reject other values.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: { type: timestamp, required: true }
+actionTypes:
+  reserveRoom:
+    parameters:
+      bookingId: { type: string }
+      startsAt: { type: timestamp }
+      status: { type: string }
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: $status } }
+```
+
+Fix: Give the parameter the `enum` with the values a caller may choose.
+
 ## Example objects
 
 ### `object-key-missing`
@@ -672,6 +794,119 @@ objects:
 ```
 
 Fix: Fix the spelling, or add the property to the type.
+
+### `object-value-type`
+
+A value in an example does not fit the type of the property. Text in quotes, such as `"4"`, is not a number. A list goes only into a list property.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: integer
+objects:
+  Room:
+    - { roomId: R-1, capacity: "4" }
+```
+
+Fix: Write a value of the type.
+
+### `object-enum-value`
+
+A value in an example is not in the `enum` of the property.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+objects:
+  Room:
+    - { roomId: R-1, status: closed }
+```
+
+Fix: Use one of the values in the message, or add the value to the `enum`.
+
+### `object-required-missing`
+
+An example has no value for a property that has `required: true`.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: { type: integer, required: true }
+objects:
+  Room:
+    - { roomId: R-1 }
+```
+
+Fix: Add the value, or remove `required: true` when objects may go without it.
+
+### `object-link-missing`
+
+An example is linked to an object that has no example, although its type has others.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: timestamp
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+objects:
+  Room:
+    - { roomId: R-1 }
+  Booking:
+    - { bookingId: B-1, room: R-9 }
+```
+
+Fix: Fix the key, or add the example it names.
+
+### `object-link-cardinality`
+
+An example has two or more objects at a link end with `cardinality: one`. Links written on the other side count too.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: string
+  Booking:
+    primaryKey: bookingId
+    properties:
+      bookingId: string
+      startsAt: timestamp
+linkTypes:
+  bookingRoom:
+    from: { objectType: Booking, name: room, cardinality: one }
+    to: { objectType: Room, name: bookings, cardinality: many }
+objects:
+  Room:
+    - { roomId: R-1 }
+    - { roomId: R-2 }
+  Booking:
+    - { bookingId: B-1, room: [R-1, R-2] }
+```
+
+Fix: Keep one, or change the end to `cardinality: many`.
 
 ### `objects-truncated`
 

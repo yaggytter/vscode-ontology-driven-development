@@ -4,7 +4,8 @@ import { parseElementIri } from "./iris";
 
 export type YamlPath = readonly (string | number)[];
 
-function resolve(document: Document, node: unknown): Node | null {
+/** The node itself, or what an alias stands for. */
+export function resolveNode(document: Document, node: unknown): Node | null {
   if (isAlias(node)) {
     return (node.resolve(document) as Node | undefined) ?? null;
   }
@@ -17,7 +18,7 @@ export function pairAt(document: Document, node: Node | null, key: string): Pair
     return undefined;
   }
   for (const pair of node.items) {
-    const keyNode = resolve(document, pair.key);
+    const keyNode = resolveNode(document, pair.key);
     if (isScalar(keyNode) && String(keyNode.value) === key) {
       return pair as Pair<Node, Node | null>;
     }
@@ -27,20 +28,20 @@ export function pairAt(document: Document, node: Node | null, key: string): Pair
 
 /** The value node at `path` (map keys and sequence indices), or undefined if any step is missing. */
 export function nodeAt(document: Document, path: YamlPath): Node | null | undefined {
-  let current: Node | null = resolve(document, document.contents);
+  let current: Node | null = resolveNode(document, document.contents);
   for (const step of path) {
     if (typeof step === "number") {
       if (!isSeq(current)) {
         return undefined;
       }
-      current = resolve(document, current.items[step]);
+      current = resolveNode(document, current.items[step]);
       continue;
     }
     const pair = pairAt(document, current, step);
     if (!pair) {
       return undefined;
     }
-    current = resolve(document, pair.value);
+    current = resolveNode(document, pair.value);
   }
   return current;
 }
@@ -59,7 +60,7 @@ export function keyRangeAt(document: Document, path: YamlPath): SourceRange | un
   if (parent === undefined) {
     return undefined;
   }
-  const target = typeof last === "number" ? (isSeq(parent) ? resolve(document, parent.items[last]) : null) : pairAt(document, parent, last)?.key;
+  const target = typeof last === "number" ? (isSeq(parent) ? resolveNode(document, parent.items[last]) : null) : pairAt(document, parent, last)?.key;
   const range = (target as Node | null | undefined)?.range;
   return range ? { start: range[0], end: range[1] } : undefined;
 }

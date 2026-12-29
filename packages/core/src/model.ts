@@ -255,6 +255,21 @@ export function actionCallers(action: OoActionType): readonly OoCaller[] {
   return action.callers ?? DEFAULT_CALLERS;
 }
 
+/**
+ * The end of the link whose objects hold the foreign key; undefined without one.
+ * Between objects of one type it is the end with one object, because a single key cannot name many.
+ */
+export function foreignKeyEnd(link: OoLinkType): "from" | "to" | undefined {
+  const { foreignKey, from, to } = link;
+  if (!foreignKey) {
+    return undefined;
+  }
+  if (from.objectType === to.objectType && foreignKey.objectType === from.objectType) {
+    return from.cardinality === "many" && to.cardinality === "one" ? "to" : "from";
+  }
+  return foreignKey.objectType === from.objectType ? "from" : foreignKey.objectType === to.objectType ? "to" : undefined;
+}
+
 /** Every object type and interface an action's parameters and rules touch. */
 export function actionAffectedTypes(ontology: ObjectOntology, action: OoActionType): string[] {
   const affected = new Set<string>();
