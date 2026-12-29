@@ -7,6 +7,8 @@ import { traceElements, type CodeFile } from "./trace";
  * together with the action's API name, on some line of the action's tests,
  * as in `it("REQ-002 borrowItem: rejects an item on loan", ...)`. The action's
  * tests are the test files whose `Ontology:` comments name it (see trace.ts).
+ * A validation with an `id` is counted by its own name, `borrowItem/onLoan`,
+ * so that two validations of one requirement need a test each.
  *
  * Only names are matched, so any test framework works; whether the test is
  * right is not checked. This module does no I/O: the caller passes the files.
@@ -18,7 +20,9 @@ export interface CoverageProblem {
   element: string;
   /** Index of the validation in the action type's list. */
   validation: number;
-  /** The requirement ID without a test; absent when the validation has no requirements. */
+  /** The id of the validation, when it has one: then the id is counted, not the requirements. */
+  id?: string;
+  /** The requirement ID without a test; absent when the validation has an id or no requirements. */
   requirement?: string;
   message: string;
 }
@@ -32,9 +36,20 @@ function wholeWord(word: string): RegExp {
   return new RegExp(`(?<![\\w$-])${escapeRegExp(word)}(?![\\w$-])`);
 }
 
+/** Matches `borrowItem/onLoan`, but not as part of a path such as `../src/borrowItem/onLoan.json`. */
+function validationName(action: OoActionType, id: string): { name: string; pattern: RegExp } {
+  const name = `${action.apiName}/${id}`;
+  return { name, pattern: new RegExp(`(?<![\\w$./-])${escapeRegExp(name)}(?![\\w$/-]|\\.\\w)`) };
+}
+
 function validationProblems(action: OoActionType, validation: OoValidation, index: number, lines: readonly string[]): CoverageProblem[] {
   const element = `actionTypes.${action.apiName}`;
   const label = `validations[${index}] of ${element} ("${validation.description}")`;
+  if (validation.id !== undefined) {
+    const { name, pattern } = validationName(action, validation.id);
+    const isNamed = lines.some((line) => pattern.test(line));
+    return isNamed ? [] : [{ severity: "warning", element, validation: index, id: validation.id, message: `${label} has no test that names ${name}.` }];
+  }
   const requirements = validation.requirements;
   if (requirements.length === 0) {
     return [{ severity: "warning", element, validation: index, message: `${label} has no requirements, so no test can be matched to it.` }];

@@ -112,6 +112,11 @@ describe("buildActionViews", () => {
     expect(plain.approval).toBeUndefined();
   });
 
+  it("REQ-076 selectElement: shows the id of a validation before the condition", () => {
+    const text = "objectOntology: 1\nname: A\nactionTypes:\n  leave:\n    validations:\n      - { id: capacity, description: Enough seats. }\n      - No id.\n";
+    expect(buildActionViews(parseObjectOntology(text).ontology!)[0].validations).toEqual(["[capacity] Enough seats.", "No id."]);
+  });
+
   it("REQ-045 selectElement: marks the parameter that the server fills with the person who acts", () => {
     const text = "objectOntology: 1\nname: A\nobjectTypes:\n  M: { primaryKey: id, properties: { id: string } }\nactionTypes:\n  leave:\n    parameters: { me: { type: objectRef, objectType: M, from: actor }, other: { type: objectRef, objectType: M } }\n";
     expect(buildActionViews(parseObjectOntology(text).ontology!)[0].parameters.map((p) => p.isActor)).toEqual([true, undefined]);

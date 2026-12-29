@@ -161,7 +161,7 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
         out.push(
           "Rejected unless:",
           ...action.validations.flatMap((v) => [
-            `  - ${v.description}${v.requirements.length ? ` (requirements: ${v.requirements.join(", ")})` : ""}`,
+            `  - ${v.id ? `[${v.id}] ` : ""}${v.description}${v.requirements.length ? ` (requirements: ${v.requirements.join(", ")})` : ""}`,
             ...expressionLines(v.expr),
           ]),
         );

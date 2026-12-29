@@ -52,7 +52,9 @@ trace     Checks the ontologies against the Ontology: comments in the code
 coverage  Checks that each validation's requirement IDs are named, with the
           action type's API name, on a line of the test files whose
           Ontology: comments name the action (for example a test named
-          "REQ-002 borrowItem: rejects ..."). A missing name is a warning.
+          "REQ-002 borrowItem: rejects ..."). A validation with an id needs
+          its own name instead, as in "borrowItem/onLoan". A missing name is
+          a warning.
           Options and exit codes are as for trace.
 commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           skipped). A commit that changes a --code path needs an Ontology:

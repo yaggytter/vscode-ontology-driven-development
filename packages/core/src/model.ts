@@ -144,6 +144,8 @@ export interface OoRule {
 }
 
 export interface OoValidation {
+  /** Names the validation inside its action type, as in `reserveRoom/capacity` (REQ-076). */
+  id?: string;
   description: string;
   expr?: string;
   /** `x-` extension fields (P1 F2), keyed as written. Absent when there are none. */

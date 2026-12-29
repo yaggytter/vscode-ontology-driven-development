@@ -211,6 +211,8 @@ JSON のレポートには、オントロジーごとの `files[].problems[]`（
 
 アクション型の validation（拒否条件）ごとにテストがあるかを確かめます。そのアクション型を `Ontology:` コメントで名指しするテストのファイルのどこかの行に、validation の要件 ID とアクション型の API 名が単語として一緒に書かれていれば、テストがあるとみなします。オントロジー駆動開発では、`REQ-002 borrowItem: rejects an item that is already lent` のようにテストに名前を付けます。
 
+[`id`](object-ontology-format.md#validation) のある validation は、代わりに `borrowItem/onLoan` という名前が書かれているかで数えます。テストの名前を `REQ-002 borrowItem/onLoan: …` にすれば、どちらの数え方にも合います。そのため、`id` を足すと、テストの名前を直すまで警告が出ます。
+
 ```sh
 oont coverage --strict ontology --code src
 ```
@@ -222,7 +224,8 @@ oont coverage --strict ontology --code src
 | 問題 | 重大度 |
 | --- | --- |
 | アクション型のテストのファイルのどの行にも、validation の要件とアクション型が一緒に書かれていない。要件ごとに1件。 | 警告 |
-| validation に `requirements` がない。 | 警告 |
+| `id` のある validation について、テストのファイルのどの行にも、アクション型と `id` をつないだ `borrowItem/onLoan` が書かれていない。 | 警告 |
+| validation に `id` も `requirements` もない。 | 警告 |
 
 どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。そのうち validation があるものの数を、text の最後の行と JSON の `summary.uncheckedActionTypes` に必ず出します。テストが見つからなかった実行を、問題なしと見間違えないためです。警告ではなく、終了コードも変わりません。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
 
@@ -233,7 +236,7 @@ ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("
 0 action types with validations not checked (no test file names them)
 ```
 
-JSON のレポートには、`severity`、`element`、`validation`（番号）、`requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ項目に `uncheckedActionTypes` を足した `summary` が入ります。
+JSON のレポートには、`severity`、`element`、`validation`（番号）、`id` か `requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ項目に `uncheckedActionTypes` を足した `summary` が入ります。
 
 ## `oont commits`
 

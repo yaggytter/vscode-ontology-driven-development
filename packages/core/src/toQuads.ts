@@ -221,6 +221,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       sink.iri(iri, `${OONT}validationRule`, v);
       sink.iri(v, RDF_TYPE, `${OONT}Validation`);
       sink.text(v, RDFS_LABEL, validation.description);
+      sink.text(v, `${OONT}validationId`, validation.id);
       sink.text(v, `${OONT}expr`, validation.expr?.trim());
       satisfies(sink, ns, v, validation.requirements);
     });
