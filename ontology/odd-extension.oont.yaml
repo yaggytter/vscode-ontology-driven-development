@@ -35,6 +35,7 @@ requirements:
   REQ-043: { title: 拡張機能と CLI のエクスポート結果を一致させる, source: requirements.md }
   REQ-044: { title: 元に戻せない操作と、承認が要る操作を宣言できる, source: requirements.md }
   REQ-045: { title: パラメーターを、入力ではなく操作する人から取ると書ける, source: requirements.md }
+  REQ-046: { title: 例を、実装のテスト用に書き出す, source: requirements.md }
   REQ-050: { title: oont validate でファイルとディレクトリをまとめて検証する, source: requirements.md }
   REQ-051: { title: oont の終了コードを 0・1・2 に分ける, source: requirements.md }
   REQ-052: { title: oont trace で実装とテストへのトレースを検査する, source: requirements.md }
@@ -145,11 +146,11 @@ objectTypes:
   ExportArtifact:
     displayName: エクスポート結果
     description: 文書から書き出したもの。拡張機能では確認しやすいよう無題の文書やファイルとして開き、 CLI では標準出力か -o のファイルに書く。
-    requirements: [REQ-013, REQ-014, REQ-040, REQ-041, REQ-042, REQ-043, REQ-055]
+    requirements: [REQ-013, REQ-014, REQ-040, REQ-041, REQ-042, REQ-043, REQ-046, REQ-055]
     primaryKey: artifactId
     properties:
       artifactId: { type: string }
-      kind: { type: string, enum: [agentTools, contextSummary, turtle, layoutJson, png, reviewContext] }
+      kind: { type: string, enum: [agentTools, contextSummary, turtle, cases, layoutJson, png, reviewContext] }
       producedBy: { type: string, enum: [extension, cli] }
 
   ValidationRun:
@@ -483,6 +484,30 @@ actionTypes:
     sideEffects:
       - 拡張機能では、結果を確認しやすいよう無題の文書として開く。ツール定義に出すアクション型が1つもなければ、文書を作らずに、そのことを知らせる（CLI は空の一覧を書く）。
       - CLI では、標準出力か -o で指定したファイルに書く。
+
+  exportCases:
+    displayName: 例を実装のテスト用に書き出す
+    description: oont export cases。例を、実装のテストに流せる JSON（caseFormat 1）で書き出す。1件に、テストの名前、アクション、呼べる相手、時刻、操作する人、入力、前提のデータの全部、期待を持つ。通る例の期待には、ルールを当てたあとのデータの全部を入れる。システムが決める generated の項目は、比べない項目として並べる。ルールだけではあとのデータが決まらないときは、あとのデータを出さずに理由を書く。副作用は出さない。例がなければ空の一覧を出し、標準エラーに知らせる。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ネットワークに接続しない。
+    requirements: [REQ-046, REQ-051, NFR-001]
+    parameters:
+      document: { type: objectRef, objectType: OntologyDocument, required: true }
+      artifactId: { type: string, required: true }
+      actions: { type: "string[]", description: 書き出すアクション型の API 名（CLI の --actions）。省略時は、例のあるものすべて。 }
+    rules:
+      - { op: createObject, objectType: ExportArtifact, set: { artifactId: $artifactId, kind: cases, producedBy: cli } }
+      - { op: createLink, linkType: exportSource, from: artifactId, to: document }
+    validations:
+      - description: 書き出し元が Object Ontology であること。満たさなければ終了コード 2。
+        requirements: [REQ-046, REQ-051]
+        expr: "document.style == 'objectOntology'"
+      - description: 書き出し元に、エラーの診断がないこと（例と式の食い違いを含む。警告はあってよい）。満たさなければ終了コード 1。
+        requirements: [REQ-046, REQ-051]
+        expr: "count(filter(document.diagnostics, d => d.severity == 'error')) == 0"
+      - description: actions の名前がすべて、アクション型であること。満たさなければ終了コード 2。
+        requirements: [REQ-046, REQ-051]
+        expr: "actions == null || (count(actions) > 0 && all(actions, a => isActionType(document, a)))"
+    sideEffects:
+      - 標準出力か -o で指定したファイルに JSON を書く。
 
   validateOntologies:
     displayName: CLI で検証する
