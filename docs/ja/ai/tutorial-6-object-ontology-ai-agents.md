@@ -25,6 +25,7 @@ Claude Code をエージェントにして、完成品の MCP サーバーでこ
 
 Use these exact API names. Objects are identified by their type's primary key.
 Only the actions listed below may change data; everything else is read-only.
+Expressions are written in CEL.
 
 ### Vehicle
 A delivery van, truck or cargo bike.
@@ -248,14 +249,14 @@ read the reason and choose another option instead of retrying unchanged.
         expr: "vehicle.driver.onShift"
 ```
 
-アクションパネルの **実行条件（満たさない場合は拒否）** には、すぐに新しい行が表示されます。エクスポートし直すと、ツールの `Preconditions` にもこの文が加わります。あとはハンドラーにも同じ確認を足してください。ツール名は YAML のキーから作られます。Inspector でアクションの名前を変えても `displayName` が変わるだけなので、サーバー側のツール名には影響しません。キー自体を変えた場合はツール名も変わります。
+アクションパネルの **実行条件（満たさない場合は拒否）** には、すぐに新しい行が表示されます。エクスポートし直すと、ツールの `Preconditions` にもこの文が加わります。ハンドラーでも同じ条件を確かめるようにしてください。ここのファイルには `exprLanguage: cel` とあるので、[チュートリアル8](tutorial-8-claude-code-object-ontology.md)のサーバーのように、ハンドラーが `expr` をそのまま評価することもできます。ツール名は YAML のキーから作られます。Inspector でアクションの名前を変えても `displayName` が変わるだけなので、サーバー側のツール名には影響しません。キー自体を変えた場合はツール名も変わります。
 
 ## 制限とコツ
 
 - **ファイルに実データは入っていません。** `objects:` は、要約、図、SPARQL のためのサンプルデータです。実際のオブジェクトは、読み取り用ツールを通じて自分のシステムから取得します。
 - **アクション名は動詞で始める。** `assignVehicle` や `notifyCustomer` は、名前を見れば何をするかがわかります。モデルは名前と説明でツールを選びます。
 - **説明文はモデルが読む前提で書く。** `description`、検証ルールの説明、副作用は、すべてツールの説明文に入ります。`issueRefund` のように、そのアクションを使うべきでない場面も書いておきましょう。
-- **検証ルールは人が読める文で書く。** モデルが読むのは `description` です。`expr` は、確認処理を実装する人へのヒントです。
+- **検証ルールは人が読める文で書く。** モデルが読むのは `description` です。`expr` は、条件を確かめる側のためのものです。`exprLanguage: cel` と書いてあれば、サーバーがそのまま評価できます。
 
 ## 次のステップ
 

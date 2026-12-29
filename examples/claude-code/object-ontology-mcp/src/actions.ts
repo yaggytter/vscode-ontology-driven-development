@@ -1,5 +1,6 @@
-import type { CheckContext, Checks } from "./guards.ts";
-import type { ActionType, ObjectRecord, Ontology, Parameter, Rule } from "./ontology.ts";
+import { celEvaluator } from "./cel.ts";
+import type { Check, CheckContext, Checks } from "./guards.ts";
+import type { ActionType, ObjectRecord, Ontology, Parameter, Rule, Validation } from "./ontology.ts";
 import { followLink, getObject, linkField, linkSidesOf, type Store } from "./store.ts";
 
 /**
@@ -9,8 +10,8 @@ import { followLink, getObject, linkField, linkSidesOf, type Store } from "./sto
  *    refuse a call that passes one;
  * 2. check the arguments against the parameters (required, type, enum, and
  *    that every object reference exists);
- * 3. check every precondition (see ./guards.ts) and report *all* that fail,
- *    so the agent can pick a better option in one step;
+ * 3. check every precondition (see ./cel.ts and ./guards.ts) and report *all*
+ *    that fail, so the agent can pick a better option in one step;
  * 4. apply the action's rules to a copy of the store, so a call is applied
  *    completely or not at all;
  * 5. record the call in the audit log and its side effects in the outbox.
@@ -47,6 +48,12 @@ function typeMatches(parameter: Parameter, value: unknown): boolean {
     default:
       return typeof value === "string";
   }
+}
+
+/** Without the arguments that have no value. An empty text is a value only for a parameter that takes any text. */
+function passedArguments(action: ActionType, args: Record<string, unknown>): Record<string, unknown> {
+  const takesText = new Set(action.parameters.filter((p) => p.type === "string" && !p.enumValues).map((p) => p.id));
+  return Object.fromEntries(Object.entries(args).filter(([key, value]) => value !== undefined && value !== null && (value !== "" || takesText.has(key))));
 }
 
 /** Why the server cannot fill the parameters with `from: actor`. A claim is refused, not overwritten, so that the log shows it. */
@@ -123,22 +130,31 @@ function checkContext(ontology: Ontology, store: Store, action: ActionType, args
   return { args, ref, linked, linkedObjects, now };
 }
 
-function failedPreconditions(checks: Checks, guardsFile: string, action: ActionType, context: CheckContext): string[] {
+function failedPreconditions(ontology: Ontology, store: Store, checks: Checks, guardsFile: string, action: ActionType, context: CheckContext): string[] {
   const failures: string[] = [];
+  let evaluate: ((expression: string) => boolean) | undefined;
+  /** The expression itself when it is CEL, else the function in the guards module. */
+  const checkFor = ({ expr, description }: Validation): Check | undefined => {
+    if (expr === undefined || ontology.exprLanguage !== "cel") {
+      const key = expr ?? description;
+      return Object.hasOwn(checks, key) ? checks[key] : undefined;
+    }
+    return ({ args, now }) => (evaluate ??= celEvaluator(ontology, store, action, args, now))(expr);
+  };
   for (const validation of action.validations) {
     const key = validation.expr ?? validation.description;
-    const check = checks[key];
+    const check = checkFor(validation);
     if (!check) {
       failures.push(
-        `${validation.description} (The server has no check for "${key}" yet, so it refuses the action instead of skipping the rule. Implement it in ${guardsFile}.)`,
+        `${validation.description} (The server has no check for "${key}" yet, so it refuses the action instead of skipping the rule. ${validation.expr === undefined && ontology.exprLanguage === "cel" ? `Write it as an expr in the ontology, or implement it in ${guardsFile}.` : `Implement it in ${guardsFile}.`})`,
       );
       continue;
     }
     let passed = false;
     try {
-      passed = check(context);
+      passed = check(context) === true;
     } catch (error) {
-      failures.push(`${validation.description} (The check failed to run: ${error instanceof Error ? error.message : String(error)}.)`);
+      failures.push(`${validation.description} (The check failed to run: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}.)`);
       continue;
     }
     if (!passed) {
@@ -253,12 +269,12 @@ export function executeAction(
     return reject(unfilled);
   }
   // From here on, the person who acts is a parameter like any other.
-  const complete = { ...args, ...Object.fromEntries(action.parameters.filter((p) => p.from === "actor").map((p) => [p.id, actor])) };
+  const complete = { ...passedArguments(action, args), ...Object.fromEntries(action.parameters.filter((p) => p.from === "actor").map((p) => [p.id, actor])) };
   const problems = argumentProblems(ontology, store, action, complete);
   if (problems.length > 0) {
     return reject(problems);
   }
-  const failures = failedPreconditions(checks, guardsFile, action, checkContext(ontology, store, action, complete, now));
+  const failures = failedPreconditions(ontology, store, checks, guardsFile, action, checkContext(ontology, store, action, complete, now));
   if (failures.length > 0) {
     return reject(failures);
   }

@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { executeAction } from "../src/actions.ts";
 import { checks as deliveryChecks } from "../src/guards/delivery-ops.ts";
 import { checks as supportChecks } from "../src/guards/support-desk.ts";
-import { loadOntology } from "../src/ontology.ts";
+import type { Checks } from "../src/guards.ts";
+import { loadOntology, type Validation } from "../src/ontology.ts";
 import { describeObject, seedStore, type Store } from "../src/store.ts";
 
 const delivery = loadOntology(new URL("../delivery/delivery-ops.oont.yaml", import.meta.url).pathname);
@@ -17,6 +21,13 @@ function runDelivery(store: Store, name: string, args: Record<string, unknown>) 
 
 function runSupport(store: Store, name: string, args: Record<string, unknown>, now = MAY_10) {
   return executeAction(support, supportChecks, "src/guards/support-desk.ts", store, name, args, now);
+}
+
+/** Assigns the good vehicle, with one more validation on the action. */
+function assignWith(validation: Validation, checks: Checks = deliveryChecks) {
+  const action = delivery.actionTypes.get("assignVehicle")!;
+  const extended = { ...delivery, actionTypes: new Map([...delivery.actionTypes, ["assignVehicle", { ...action, validations: [...action.validations, validation] }]]) };
+  return executeAction(extended, checks, "src/guards/delivery-ops.ts", seedStore(delivery), "assignVehicle", { shipment: "S-5001", vehicle: "V-102" }, MAY_12);
 }
 
 describe("read model", () => {
@@ -81,19 +92,71 @@ describe("delivery-ops: the S-5001 scenario", () => {
     assert.match(outcome.text, /There is no Shipment "S-9999"/);
   });
 
-  it("fails closed when the ontology gains a precondition the server does not implement", () => {
-    const action = delivery.actionTypes.get("assignVehicle")!;
-    const extended = {
-      ...delivery,
-      actionTypes: new Map([
-        ...delivery.actionTypes,
-        ["assignVehicle", { ...action, validations: [...action.validations, { description: "The vehicle must be a cargo bike.", expr: "vehicle.kind == 'cargoBike'" }] }],
-      ]),
-    };
-    const outcome = executeAction(extended, deliveryChecks, "src/guards/delivery-ops.ts", seedStore(delivery), "assignVehicle", { shipment: "S-5001", vehicle: "V-102" }, MAY_12);
+  it("checks a new precondition at once when it has an expression", () => {
+    assert.equal(assignWith({ description: "On shift.", expr: "vehicle.driver.onShift" }).applied, true);
+    const refused = assignWith({ description: "The vehicle must be a cargo bike.", expr: "vehicle.kind == 'cargoBike'" });
+    assert.deepEqual(refused.store.log.at(-1)?.details, ["The vehicle must be a cargo bike."]);
+  });
+
+  it("fails closed when a precondition has neither an expression nor a function", () => {
+    const words = { description: "The driver must be on shift." };
+    const outcome = assignWith(words);
     assert.equal(outcome.applied, false);
-    assert.match(outcome.text, /must be a cargo bike/);
-    assert.match(outcome.text, /Implement it in src\/guards\/delivery-ops\.ts/);
+    assert.match(outcome.text, /no check for "The driver must be on shift\."/);
+    assert.match(outcome.text, /Write it as an expr in the ontology, or implement it in src\/guards\/delivery-ops\.ts/);
+    assert.equal(assignWith(words, { [words.description]: (c) => c.linkedObjects("vehicle", "driver")[0]?.onShift === true }).applied, true);
+    assert.equal(assignWith(words, { [words.description]: () => false }).applied, false);
+    // A name that every object has is not a check.
+    assert.equal(assignWith({ description: "toString" }).applied, false);
+  });
+
+  it("refuses when an expression cannot be evaluated", () => {
+    for (const expr of ["vehicle.driver.onShfit", "vehicle.status ==", "vehicle.capacityKg", "shipment.vehicle.driver.onShift && vehicle.note == ''"]) {
+      const outcome = assignWith({ description: "A broken rule.", expr });
+      assert.equal(outcome.applied, false, expr);
+      assert.match(outcome.text, /A broken rule\. \(The check failed to run: /);
+    }
+  });
+
+  it("treats an empty text for a number as an argument that was not passed", () => {
+    const action = support.actionTypes.get("issueRefund")!;
+    const fee = { id: "fee", type: "integer", required: false };
+    const ontology = { ...support, actionTypes: new Map([["issueRefund", { ...action, parameters: [...action.parameters, fee], validations: [{ description: "The fee is small.", expr: "fee <= 100" }] }]]) };
+    for (const value of ["", null]) {
+      const outcome = executeAction(ontology, {}, "", seedStore(support), "issueRefund", { refundId: "RF-9", ticket: "TK-301", order: "OR-7001", amountYen: 100, reason: "damaged", fee: value }, MAY_10);
+      assert.equal(outcome.applied, false, JSON.stringify(value));
+      assert.match(outcome.text, /The check failed to run/);
+    }
+  });
+
+  it("fails the preconditions that read a stored value of the wrong type, and only those", () => {
+    const refund = { refundId: "RF-9", ticket: "TK-301", order: "OR-7001", amountYen: 6000, reason: "damaged" };
+    const withOrder = (values: Record<string, unknown>): Store => {
+      const store = seedStore(support);
+      Object.assign(store.objects.Order["OR-7001"], values);
+      return store;
+    };
+    assert.equal(runSupport(withOrder({}), "issueRefund", refund).applied, true);
+    for (const values of [{ refundedYen: "" }, { refundedYen: false }, { refundedYen: [] }, { refundedYen: "0" }, { placedOn: "2026-04-31" }]) {
+      assert.equal(runSupport(withOrder(values), "issueRefund", refund).applied, false, JSON.stringify(values));
+    }
+    const store = seedStore(delivery);
+    store.objects.Shipment["S-5003"].eta = "soon";
+    assert.equal(runDelivery(store, "assignVehicle", { shipment: "S-5001", vehicle: "V-102" }).applied, true);
+  });
+
+  it("does not load an ontology whose foreign key is on the to side, which it cannot follow", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "oont-")), "a.oont.yaml");
+    const text = readFileSync(new URL("../support/support-desk.oont.yaml", import.meta.url), "utf8");
+    const link = support.linkTypes[0];
+    writeFileSync(path, `${text.replace(/^linkTypes:\n/m, `linkTypes:\n  backwards:\n    from: { objectType: ${link.to.objectType}, name: a, cardinality: many }\n    to: { objectType: ${link.from.objectType}, name: b, cardinality: one }\n    foreignKey: ${link.from.objectType}.x\n`)}`);
+    assert.throws(() => loadOntology(path), /backwards: this example server can only follow a foreign key on the from side/);
+  });
+
+  it("does not evaluate the expressions of an ontology without exprLanguage", () => {
+    const outcome = executeAction({ ...delivery, exprLanguage: undefined }, deliveryChecks, "src/guards/delivery-ops.ts", seedStore(delivery), "assignVehicle", { shipment: "S-5001", vehicle: "V-102" }, MAY_12);
+    assert.equal(outcome.applied, false);
+    assert.match(outcome.text, /no check for "vehicle\.status == 'available'" yet.*Implement it in/);
   });
 });
 

@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **All Object Ontology samples write their expressions in CEL**, now also Delivery Operations and Support Desk. The MCP server of [tutorial 8](docs/en/ai/tutorial-8-claude-code-object-ontology.md) evaluates them, so a changed condition takes effect without new code. A condition without an expression needs a function, and one with neither is refused. The 30 days for a refund are now calendar days in Japan, no longer 24-hour periods.
 - **The Meeting Room Booking sample has examples** of what each action accepts and refuses, and names for its conditions. The tutorial [From Requirements to an Ontology](docs/en/odd/tutorial-requirements-to-ontology.md) shows how to write them, and the ODD skill asks for them.
 - **`oont check` runs all checks with one command.** Write what to check in [`oont.config.yaml`](docs/en/reference/cli.md#oont-check): `validate`, `trace`, `coverage`, exported files that must be up to date, and with `--commits` the commits. All of them run even when one fails, and it says what did not run. The file has no place for commands, and an unknown field is an error.
 - **`oont coverage` can read the results of your tests.** With `--results reports/junit.xml` (JUnit XML), a validation needs a test that passed, not only a name in a test file, and so does every example. `oont` does not run the tests. `oont trace` and `oont coverage` also take `--test <path>` for tests whose file names do not look like tests.

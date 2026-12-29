@@ -4,7 +4,7 @@
 
 > **New to these ideas?** Read the [illustrated primer](https://yaggytter.github.io/vscode-ontology-driven-development/index.en.html) first. It walks through the scenario, the problem and the steps with pictures, and has [captioned videos](https://yaggytter.github.io/vscode-ontology-driven-development/index.en.html#video) of the terminal parts, with what to watch for.
 
-The server is a ready-made example in this repository. You don't have to write any code, except in section 5, where Claude Code writes a check for you.
+The server is a ready-made example in this repository. You don't have to write any code.
 
 What you need:
 
@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-`npm test` should report 17 passing tests. They run the scenarios below without Claude Code, including some that talk to the real server over MCP.
+`npm test` should report 23 passing tests. They run the scenarios below without Claude Code, including some that talk to the real server over MCP.
 
 | Path | What it is |
 | --- | --- |
@@ -35,7 +35,7 @@ npm test
 | `delivery/.claude/settings.json` | Permissions: read tools run freely; data and ontology files may not be edited. |
 | `delivery/workspace.json` | Which files the server uses, and a fixed clock for the scenario. |
 | `delivery/state.json` | The "database". Created on the first tool call; not in git. |
-| `src/` | The server: a few hundred lines of commented TypeScript. `src/guards/` holds the precondition checks. |
+| `src/` | The server: a few hundred lines of commented TypeScript. `src/cel.ts` evaluates the preconditions. `src/guards/` is for those that have no expression. |
 
 ## 1. Export the tools and the summary yourself
 
@@ -145,11 +145,16 @@ The server checks every precondition and reports all the failures at once, so th
 
 ## 5. Change the ontology, and let the server refuse until it can check
 
-Dispatch now wants drivers to be on shift. Add this validation to `assignVehicle` in `delivery/delivery-ops.oont.yaml`, after the depot rule:
+Section 3 already moved S-5001 to V-102, so put the data back first. In another terminal, in `object-ontology-mcp/`:
+
+```sh
+npm run reset -- delivery
+```
+
+Dispatch now wants drivers to be on shift. Add this validation to `assignVehicle` in `delivery/delivery-ops.oont.yaml`, after the depot rule. For now, write it only in words:
 
 ```yaml
       - description: The vehicle's driver must be on shift.
-        expr: "vehicle.driver.onShift"
 ```
 
 The Actions panel shows the new line under **Rejected unless**. Export the tools again over `delivery/delivery-ops.tools.json`. Then type `/mcp` and reconnect `delivery-ops`, so Claude Code loads the new tool description. Alternatively, quit and run `claude --continue`.
@@ -162,24 +167,25 @@ Assign shipment S-5001 to van V-102.
 
 ```text
 Rejected: assignVehicle(shipment: "S-5001", vehicle: "V-102") was not applied.
-- The vehicle's driver must be on shift. (The server has no check for "vehicle.driver.onShift" yet, so it refuses the action instead of skipping the rule. Implement it in src/guards/delivery-ops.ts.)
+- The vehicle's driver must be on shift. (The server has no check for "The vehicle's driver must be on shift." yet, so it refuses the action instead of skipping the rule. Write it as an expr in the ontology, or implement it in src/guards/delivery-ops.ts.)
 ```
 
-V-102's driver *is* on shift, but the server has no code for the new rule, so it **fails closed**. In the real run, the agent checked the driver itself and explained why the call was blocked. It also declined to fall back to `reassignShipment`, which has no on-shift rule, because that would get around the rule that had just blocked it.
+V-102's driver *is* on shift, but the server cannot check a rule that is only words, so it **fails closed**. In a real run, with an earlier version of this server, the agent checked the driver itself and explained why the call was blocked. It also declined to fall back to `reassignShipment`, which has no on-shift rule, because that would get around the rule that had just blocked it.
 
-Now act as the developer. In the second terminal, start another Claude Code session in `object-ontology-mcp/` and ask:
+Now act as the developer, and say the rule in [CEL](../reference/object-ontology-format.md#expressions):
 
-```text
-The delivery ontology (delivery/delivery-ops.oont.yaml) gained a precondition on assignVehicle with expr "vehicle.driver.onShift". Implement that check in src/guards/delivery-ops.ts, following the existing checks and src/guards.ts. Then run npm test.
+```yaml
+      - description: The vehicle's driver must be on shift.
+        expr: "vehicle.driver.onShift"
 ```
 
-In the real run it added one line and the tests passed:
+Check it before the server uses it. `oont validate`, like the Problems panel, finds a misspelled name such as `onShfit`:
 
-```ts
-  "vehicle.driver.onShift": (c) => c.linkedObjects("vehicle", "driver")[0]?.onShift === true,
+```sh
+oont validate delivery/delivery-ops.oont.yaml
 ```
 
-Go back to the agent session and ask again. You don't need to restart anything: the server reloads the ontology and the guards on every call.
+Go back to the agent session and ask again. You don't need to export the tools or restart anything: the tool description has only the words, and the server reads the ontology on every call.
 
 ```text
 Applied: assignVehicle(shipment: "S-5001", vehicle: "V-102")
@@ -190,7 +196,11 @@ Side effects (simulated; recorded in the outbox of state.json):
 - The vehicle's driver receives the updated route.
 ```
 
-The loop is: change the ontology, re-export, and the server refuses until someone implements the new check. The agent never runs with a rule silently missing.
+The loop is: change the ontology, re-export, and the server refuses until it can check the new rule. The agent never runs with a rule silently missing.
+
+**The server does not notice when an expression is wrong.** If you write `!vehicle.driver.onShift`, it refuses every driver who is on shift. The server and `oont validate` read the same expression, so running the server does not show the mistake. [Examples](../reference/object-ontology-format.md#examples) of what passes and what is refused do.
+
+Some rules cannot be an expression, such as one that asks a weather service. Leave out the `expr`, and write a function in `src/guards/delivery-ops.ts` under the exact `description`. The file shows how one looks.
 
 To start again, run `npm run reset -- delivery` (from `object-ontology-mcp/`). To undo the exercise, run `git checkout -- delivery src`.
 
@@ -223,7 +233,7 @@ Each tool call goes through `src/server.ts`. It re-reads `workspace.json`, the o
 
 1. **The person who acts** fills the parameters with [`from: actor`](../reference/object-ontology-format.md#the-person-who-acts). A call that passes one is rejected, and so is every call of such an action when nobody is signed in. The two ontologies here have no such parameter, so you will not see this unless you add one. If you do, export the tools and the summary again with the new version, or the agent still sees an input that the server refuses. The server takes the person from the environment variable `ACTOR_ID`, which you can set under `env` in `.mcp.json`. **This is not authentication:** the server believes whoever starts it.
 2. **Arguments** are checked against the action's parameters: required, type, enum, and whether each referenced object exists (`src/actions.ts`).
-3. **Preconditions** are looked up in `src/guards/<ontology>.ts` by their `expr` text. The extension never stops an action; this is where the check gets implemented. A precondition with no check rejects the action.
+3. **Preconditions** are evaluated from the ontology: each `expr`, with the server's data (`src/cel.ts`). One without an `expr` needs a function in `src/guards/<ontology>.ts`. The extension never stops an action; this is where it happens. A precondition that the server cannot check, or that fails while it is evaluated, rejects the action.
 4. **Rules** (`createObject`, `modifyObject`, `createLink`, ...) are applied to a copy of the data, so a call is applied completely or not at all.
 5. The call goes into the **audit log**, with the person who acted, and the action's side effects go into the **outbox** in `state.json`.
 

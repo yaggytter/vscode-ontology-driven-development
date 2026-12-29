@@ -71,6 +71,8 @@ export type ObjectRecord = Record<string, unknown>;
 
 export interface Ontology {
   name: string;
+  /** `cel` when the server can evaluate each validation's `expr`. */
+  exprLanguage?: string;
   objectTypes: Map<string, ObjectType>;
   linkTypes: LinkType[];
   actionTypes: Map<string, ActionType>;
@@ -162,8 +164,14 @@ export function loadOntology(path: string): Ontology {
   }
   const linkTypes = Object.entries(asMap(root.linkTypes)).map(([apiName, value]): LinkType => {
     const raw = asMap(value);
-    const foreignKey = typeof raw.foreignKey === "string" ? raw.foreignKey.split(".")[1] : undefined;
-    return { apiName, from: readLinkSide(raw.from), to: readLinkSide(raw.to), foreignKey };
+    const [owner, foreignKey] = typeof raw.foreignKey === "string" ? raw.foreignKey.split(".") : [];
+    const [from, to] = [readLinkSide(raw.from), readLinkSide(raw.to)];
+    // The store keeps every link on the `from` object. Ignoring the key would make the link look empty.
+    const isOnFrom = owner === from.objectType && !(from.objectType === to.objectType && from.cardinality === "many" && to.cardinality === "one");
+    if (owner !== undefined && !isOnFrom) {
+      throw new Error(`${apiName}: this example server can only follow a foreign key on the from side. Swap from and to.`);
+    }
+    return { apiName, from, to, foreignKey };
   });
   const actionTypes = new Map<string, ActionType>();
   for (const [apiName, value] of Object.entries(asMap(root.actionTypes))) {
@@ -173,5 +181,5 @@ export function loadOntology(path: string): Ontology {
   for (const [type, records] of Object.entries(asMap(root.objects))) {
     objects[type] = asList(records).map((r) => ({ ...asMap(r) }));
   }
-  return { name: String(root.name ?? "Untitled"), objectTypes, linkTypes, actionTypes, objects };
+  return { name: String(root.name ?? "Untitled"), exprLanguage: root.exprLanguage === undefined ? undefined : String(root.exprLanguage), objectTypes, linkTypes, actionTypes, objects };
 }

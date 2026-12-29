@@ -3,6 +3,7 @@
 # spare capacity. An agent can detect the delay, follow Shipment -> vehicle ->
 # depot -> vehicles to find V-102, then call assignVehicle and notifyCustomer.
 objectOntology: 1
+exprLanguage: cel
 name: Harbor City Delivery Ops
 description: >-
   Last-mile delivery for a fictional harbor city: depots, vehicles, drivers,
@@ -171,7 +172,7 @@ actionTypes:
       - { op: modifyObject, objectType: Shipment, object: shipment, set: { customerNotified: true } }
     validations:
       - description: The message must be between 1 and 300 characters.
-        expr: "len(message) > 0 && len(message) <= 300"
+        expr: "message.size() > 0 && message.size() <= 300"
     sideEffects:
       - An email or SMS is sent to the customer, using their preferred channel.
 

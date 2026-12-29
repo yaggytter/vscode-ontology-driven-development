@@ -550,12 +550,12 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
 
     <div class="figure">
       <span class="eyebrow">Highlight 3 (section 5, not in the video)</span>
-      <h3>Add a rule, and the server refuses until someone implements its check</h3>
+      <h3>Add a rule, and the server refuses until it can check it</h3>
       <div class="cycle">
-        <div><b>1. Add a rule</b>"The vehicle's driver must be on shift" becomes a precondition of <code>assignVehicle</code>.</div>
+        <div><b>1. Add a rule</b>"The vehicle's driver must be on shift" becomes a precondition of <code>assignVehicle</code>, in words only.</div>
         <div><b>2. Export again</b>The tool definitions update, so the model reads the new rule.</div>
-        <div class="rej"><b>3. The server rejects</b>No code checks the new rule yet, so it refuses even V-102, which qualifies. It fails safe.</div>
-        <div><b>4. Implement the check</b>A second Claude Code session, acting as the developer, adds one line and runs the tests.</div>
+        <div class="rej"><b>3. The server rejects</b>It cannot check a rule that is only words, so it refuses even V-102, which qualifies. It fails safe.</div>
+        <div><b>4. Write the expression</b>One line in the ontology, <code>vehicle.driver.onShift</code>. The server evaluates it. No code to write.</div>
         <div class="app"><b>5. It goes through</b>The same request now succeeds, with no restart.</div>
       </div>
       <p class="cap">A rule can never silently drop out while the agent keeps working.</p>
@@ -565,7 +565,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
       <span class="eyebrow">Steps</span>
       <h3>Tutorial 8, section by section</h3>
       <ol class="steps">
-        <li><span class="no">§0</span><div class="body"><span class="t">Get the example</span><span class="see"><code>npm install</code> and <code>npm test</code>. You're ready when 17 tests pass.</span></div></li>
+        <li><span class="no">§0</span><div class="body"><span class="t">Get the example</span><span class="see"><code>npm install</code> and <code>npm test</code>. You're ready when 23 tests pass.</span></div></li>
         <li><span class="no">§1</span><div class="body"><span class="t">Export the tool definitions and summary <span class="tag info">optional</span></span><span class="see">Confirm the bundled files are exactly the viewer's output.</span></div></li>
         <li><span class="no">§2</span><div class="body"><span class="t">Start Claude Code <span class="tag hl">in the video</span></span><span class="see">Two questions come up first, and both default to "no". Use the arrow keys to choose "Yes, I trust this folder" and "Use this MCP server".</span></div></li>
         <li><span class="no">§3</span><div class="body"><span class="t">Ask it to fix the late shipment <span class="tag hl">in the video</span></span><span class="see">The agent looks up the shipment, vehicles and drivers, moves the shipment to V-102 with your approval, and tells the customer. No tool gives it a new arrival time, so it doesn't make one up.</span></div></li>

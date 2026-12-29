@@ -4,7 +4,7 @@
 
 > **はじめての方へ:** 先に[イラスト付きの予習ノート](https://yaggytter.github.io/vscode-ontology-driven-development/index.ja.html)を読むと、場面、課題、進め方がつかめます。ターミナル部分の[字幕付きの動画](https://yaggytter.github.io/vscode-ontology-driven-development/index.ja.html#video)と、その見どころも載せています。
 
-サーバーは、このリポジトリに完成品として同梱しています。コードを書く必要はありません。5章で Claude Code に確認処理を1つ書いてもらうだけです。
+サーバーは、このリポジトリに完成品として同梱しています。コードを書く必要はありません。
 
 必要なもの:
 
@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-`npm test` で 17件のテストが通れば準備完了です。テストは、Claude Code を使わずにこのチュートリアルのシナリオを実行します。MCP 経由で実際のサーバーとやり取りするテストも含まれています。
+`npm test` で 23件のテストが通れば準備完了です。テストは、Claude Code を使わずにこのチュートリアルのシナリオを実行します。MCP 経由で実際のサーバーとやり取りするテストも含まれています。
 
 | パス | 内容 |
 | --- | --- |
@@ -35,7 +35,7 @@ npm test
 | `delivery/.claude/settings.json` | 権限の設定。読み取り用ツールは確認なしで実行でき、データとオントロジーのファイルは編集できません。 |
 | `delivery/workspace.json` | サーバーが使うファイルと、シナリオ用に固定した時計。 |
 | `delivery/state.json` | 「データベース」。最初のツール呼び出しで作られます。git には含めません。 |
-| `src/` | サーバー本体（コメント付きの TypeScript、数百行）。実行条件の確認処理は `src/guards/` にあります。 |
+| `src/` | サーバー本体（コメント付きの TypeScript、数百行）。実行条件は `src/cel.ts` が評価します。`src/guards/` は、式のない条件のためのものです。 |
 
 ## 1. ツール定義と要約を自分でエクスポートする
 
@@ -145,11 +145,16 @@ Rejected: assignVehicle(shipment: "S-5001", vehicle: "V-201") was not applied.
 
 ## 5. オントロジーを変え、確認できるまでサーバーに拒否させる
 
-配車担当から、ドライバーが勤務中であることも条件にしたいという要望が来ました。`delivery/delivery-ops.oont.yaml` の `assignVehicle` に、拠点のルールの後ろに次の検証ルールを追加します。
+3章で S-5001 はもう V-102 に移っているので、先にデータを元に戻します。別のターミナルの `object-ontology-mcp/` で実行します。
+
+```sh
+npm run reset -- delivery
+```
+
+配車担当から、ドライバーが勤務中であることも条件にしたいという要望が来ました。`delivery/delivery-ops.oont.yaml` の `assignVehicle` に、拠点のルールの後ろに次の検証ルールを追加します。まずは言葉だけで書きます。
 
 ```yaml
       - description: The vehicle's driver must be on shift.
-        expr: "vehicle.driver.onShift"
 ```
 
 アクションパネルの **実行条件（満たさない場合は拒否）** に新しい行が表示されます。ツール定義をエクスポートし直して、`delivery/delivery-ops.tools.json` に上書きします。続けて `/mcp` から `delivery-ops` に再接続し、新しいツールの説明文を Claude Code に読み込ませます。一度終了して `claude --continue` で再開してもかまいません。
@@ -162,24 +167,25 @@ Assign shipment S-5001 to van V-102.
 
 ```text
 Rejected: assignVehicle(shipment: "S-5001", vehicle: "V-102") was not applied.
-- The vehicle's driver must be on shift. (The server has no check for "vehicle.driver.onShift" yet, so it refuses the action instead of skipping the rule. Implement it in src/guards/delivery-ops.ts.)
+- The vehicle's driver must be on shift. (The server has no check for "The vehicle's driver must be on shift." yet, so it refuses the action instead of skipping the rule. Write it as an expr in the ontology, or implement it in src/guards/delivery-ops.ts.)
 ```
 
-V-102 のドライバーは勤務中です。それでも、新しいルールを確認するコードがサーバーにないため、**安全側に倒して拒否**します。実際の実行では、エージェントはドライバーの状態を自分で確かめたうえで、拒否された理由を説明しました。勤務中の条件がない `reassignShipment` に切り替えることもしませんでした。たった今止められたルールを迂回することになるからです。
+V-102 のドライバーは勤務中です。それでも、言葉だけのルールをサーバーは確かめられないので、**安全側に倒して拒否**します。以前の版のサーバーで実際に試したときは、エージェントはドライバーの状態を自分で確かめたうえで、拒否された理由を説明しました。勤務中の条件がない `reassignShipment` に切り替えることもしませんでした。たった今止められたルールを迂回することになるからです。
 
-ここからは開発者の役です。別のターミナルの `object-ontology-mcp/` で、もう1つ Claude Code を起動して頼みます。
+ここからは開発者の役です。ルールを [CEL](../reference/object-ontology-format.md#式) の式でも書きます。
 
-```text
-The delivery ontology (delivery/delivery-ops.oont.yaml) gained a precondition on assignVehicle with expr "vehicle.driver.onShift". Implement that check in src/guards/delivery-ops.ts, following the existing checks and src/guards.ts. Then run npm test.
+```yaml
+      - description: The vehicle's driver must be on shift.
+        expr: "vehicle.driver.onShift"
 ```
 
-実際の実行では、1行を追加してテストを通しました。
+サーバーに使わせる前に確かめます。`oont validate` は、「問題」パネルと同じく、`onShfit` のような打ち間違いを見つけます。
 
-```ts
-  "vehicle.driver.onShift": (c) => c.linkedObjects("vehicle", "driver")[0]?.onShift === true,
+```sh
+oont validate delivery/delivery-ops.oont.yaml
 ```
 
-エージェント側のセッションに戻り、もう一度頼みます。サーバーは呼び出しのたびにオントロジーと確認処理を読み直すので、何も再起動する必要はありません。
+エージェント側のセッションに戻り、もう一度頼みます。ツール定義の書き出しも、再起動も要りません。ツールの説明文に入るのは言葉のほうだけで、サーバーは呼び出しのたびにオントロジーを読み直すからです。
 
 ```text
 Applied: assignVehicle(shipment: "S-5001", vehicle: "V-102")
@@ -190,7 +196,11 @@ Side effects (simulated; recorded in the outbox of state.json):
 - The vehicle's driver receives the updated route.
 ```
 
-流れをまとめると、オントロジーを変えてエクスポートし直すと、誰かが新しい確認処理を実装するまでサーバーは拒否し続けます。ルールが黙って抜け落ちたままエージェントが動くことはありません。
+流れをまとめると、オントロジーを変えてエクスポートし直すと、新しいルールを確かめられるようになるまで、サーバーは拒否し続けます。ルールが黙って抜け落ちたままエージェントが動くことはありません。
+
+**式の中身が間違っていても、サーバーは気づきません。** `!vehicle.driver.onShift` と書けば、勤務中のドライバーを全員断ります。サーバーも `oont validate` も同じ式を読むので、サーバーを動かしても間違いは分かりません。通る例と断る例を[例](../reference/object-ontology-format.md#例)として書けば、見つかります。
+
+天気のサービスに問い合わせるルールのように、式では書けないものもあります。そのときは `expr` を書かず、`src/guards/delivery-ops.ts` に、`description` と同じ文字列をキーにして関数を書きます。書き方はファイルの中にあります。
 
 やり直すときは `object-ontology-mcp/` で `npm run reset -- delivery` を実行します。この練習で変えたファイルは `git checkout -- delivery src` で元に戻せます。
 
@@ -219,11 +229,11 @@ Tickets TK-301 and TK-302 both report items that arrived damaged. Refund the dam
 
 ## サーバーの仕組み
 
-ツールの呼び出しはすべて `src/server.ts` を通ります。呼び出しのたびに `workspace.json`、オントロジー、エクスポートしたツール定義、確認処理を読み直すので、編集はすぐに反映されます。
+ツールの呼び出しはすべて `src/server.ts` を通ります。呼び出しのたびに `workspace.json`、オントロジー、エクスポートしたツール定義、`src/guards/` の関数を読み直すので、編集はすぐに反映されます。
 
 1. **操作する人**を、[`from: actor`](../reference/object-ontology-format.md#操作する人) のパラメーターに埋めます。引数で渡してきた呼び出しは拒否します。だれが操作しているか分からないときも、そのアクションは拒否します。ここにある2つのオントロジーには該当するパラメーターがないので、自分で足さない限り、この動きは見られません。足したら、新しい版でツール定義と要約を書き出し直してください。直さないと、エージェントには入力として見えたままなのに、サーバーは断ります。操作する人は環境変数 `ACTOR_ID` から取ります。`.mcp.json` の `env` に書けます。**これは本人確認ではありません。** サーバーは、起動した人の言うことをそのまま信じます。
 2. **引数**を、アクションのパラメーターと照らし合わせます。必須かどうか、型、選択肢、参照先のオブジェクトが存在するかを確認します（`src/actions.ts`）。
-3. **実行条件**は、`expr` の文字列をキーにして `src/guards/<オントロジー名>.ts` から確認処理を探します。拡張機能が操作を止めることはないので、ここで実装します。確認処理がない実行条件があれば、アクションは拒否されます。
+3. **実行条件**は、オントロジーの `expr` を、サーバーのデータで評価します（`src/cel.ts`）。`expr` のない条件には、`src/guards/<オントロジー名>.ts` の関数が必要です。拡張機能が操作を止めることはないので、止めるのはここです。確かめられない条件や、評価の途中で落ちた条件があれば、アクションは拒否されます。
 4. **ルール**（`createObject`、`modifyObject`、`createLink` など）は、データのコピーに対して適用します。そのため、呼び出しは全部反映されるか、まったく反映されないかのどちらかです。
 5. 呼び出しを、操作した人と一緒に `state.json` の**監査ログ**に、アクションの副作用を **outbox** に記録します。
 
@@ -231,7 +241,7 @@ Tickets TK-301 and TK-302 both report items that arrived damaged. Refund the dam
 
 ## 本番に向けて
 
-- `src/store.ts` の `state.json` を自分のデータベースに置き換えます。ツール定義と確認処理はそのまま使えます。
+- `src/store.ts` の `state.json` を自分のデータベースに置き換えます。ツール定義と条件の式はそのまま使えます。
 - メール、SMS、ルート更新などの実際の副作用は、書き込みが確定してから outbox をもとに実行します。
 - 認証を加え、操作する人を `ACTOR_ID` ではなくログイン情報から取るようにします。また、どのアクションに人の承認が必要かを決めます。Claude Code の許可確認は、その開発時の代わりです。
 

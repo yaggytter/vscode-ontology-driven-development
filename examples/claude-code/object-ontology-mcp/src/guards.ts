@@ -1,14 +1,17 @@
 import type { ObjectRecord } from "./ontology.ts";
 
 /**
- * Preconditions are written in the ontology as a sentence for the model
- * (`description`) and a hint for the implementer (`expr`). The extension
- * never evaluates `expr`; the server that runs the tool has to. Each
- * ontology gets a module in ./guards/ that implements its checks, keyed by
- * the exact `expr` text (or the description when a validation has none).
+ * The preconditions that the server cannot evaluate from the ontology.
  *
- * A validation with no implementation makes its action fail closed: the
- * server refuses to run it rather than skip a rule it does not understand.
+ * With `exprLanguage: cel`, ./cel.ts evaluates each validation's `expr`, and
+ * nothing has to be written here. A validation without an `expr`, such as one
+ * that needs a weather service, gets a function in ./guards/<ontology>.ts,
+ * under its exact `description`. In an ontology without `exprLanguage: cel`
+ * every validation needs one, under its exact `expr` (or its description when
+ * it has none).
+ *
+ * A validation with neither makes its action fail closed: the server refuses
+ * to run it rather than skip a rule it cannot check.
  */
 
 export interface CheckContext {
@@ -26,13 +29,5 @@ export interface CheckContext {
 
 export type Check = (context: CheckContext) => boolean;
 
-/** `expr` (or description) -> implementation. */
+/** Description (or `expr`, see above) -> implementation. */
 export type Checks = Record<string, Check>;
-
-export function num(value: unknown): number {
-  return typeof value === "number" ? value : Number(value);
-}
-
-export function daysSince(date: unknown, now: Date): number {
-  return (now.getTime() - new Date(String(date)).getTime()) / 86_400_000;
-}
