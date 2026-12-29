@@ -257,6 +257,21 @@ Git のコミット範囲 `<base>..<head>` について、オントロジーに�
 - 標準出力か `-o` のファイルに書く。範囲が `<base>..<head>` の形でない、Git が使えない、範囲を解決できないときは終了コード 2。
 出典：`docs/ja/reference/cli.md`（`oont review-context`）、`skills/ontology-driven-development/references/ai-review.md`
 
+### REQ-056 `oont check` で検査をまとめて回す
+設定ファイル `oont.config.yaml` に書いたとおりに、`validate`（REQ-050・078）、`trace`（REQ-052）、`coverage`（REQ-054）、書き出しの差分、`commits`（REQ-053）を順に回す。
+- 設定の項目は、`oontConfig`（必須、`1` だけ）、`ontology`（必須）、`code`、`tests`、`results`、`strict`（省略すると `false`）、`exports`（`kind`・`ontology`・`file`・`actions`）、`commits`（`ontology`・`since`・`code`）。
+- `commits` の `code` は、変えたらトレーラーが要るパス。省略すると、上の `code` を使う。`Ontology:` コメントを探す場所（`src`）より広く、`package.json` や JSON Schema の変更にもトレーラーを求めたいときに書く。
+- 設定は YAML だけ。カレントディレクトリの `oont.config.yaml` か、`--config` のファイルを読み、親のディレクトリは探さない。中のパスは、設定ファイルの場所から数える。
+- 知らない項目、型の違う値、必須の項目の不足は、何も回さずに終了コード 2。打ち間違いで検査が黙って消えるのを防ぐ。`code` のない `tests` と、どちらの `code` もない `commits` も、使われないのでエラーにする。
+- 設定ファイルには、コマンドを書く場所を作らない。`oont` はテストを動かさず、設定を読むだけでは何も実行しない。
+- `trace` は `code` があるとき、`coverage` は `code` か `results` があるとき、書き出しの差分は `exports` があるときに回す。`commits` は `--commits <range>` を渡したときだけ回す。
+- 書き出しの差分は、メモリの中で書き出し直し、`file` と比べる。違うか、ファイルがなければ問題として、直すコマンドを書く（パスは、`oont check` を実行した場所から数える）。1つを比べられなくても、残りは比べる。元のオントロジーにエラーがあれば、そのエラーも出す。改行の違いは見ない。ファイルは書き換えない。
+- 1つが落ちても、残りも回す。**回さなかった検査は、理由と一緒に必ず出す。**
+- 終了コードは、回せない検査が1つでもあれば 2、なければ問題のある検査があれば 1、どちらもなければ 0。書き出しの差分は、`strict` でなくても 1。
+- `--format json` では、各コマンドのレポートを `checks` の下に並べ、最後に `summary` を付ける。
+- ほかのコマンドは、設定ファイルを読まない。
+出典：`docs/ja/reference/cli.md`（`oont check`）
+
 ## サンプル
 
 ### REQ-060 サンプルオントロジーから始められる

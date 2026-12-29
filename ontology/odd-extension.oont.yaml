@@ -42,6 +42,7 @@ requirements:
   REQ-053: { title: oont commits でオントロジーが先にコミットされたかを検査する, source: requirements.md }
   REQ-054: { title: oont coverage でバリデーションごとにテストがあるかを検査する, source: requirements.md }
   REQ-055: { title: oont review-context で AI レビューの材料を書き出す, source: requirements.md }
+  REQ-056: { title: oont check で検査をまとめて回す, source: requirements.md }
   REQ-060: { title: サンプルオントロジーから始められる, source: requirements.md }
   REQ-070: { title: 作ったばかりのモノを as で指し、システムが決める値に generated を付ける, source: requirements.md }
   REQ-071: { title: 変更の対象とリンクの両端を検査する, source: requirements.md }
@@ -155,12 +156,12 @@ objectTypes:
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate、oont trace、oont commits、oont coverage の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
-    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054]
+    description: oont validate、oont trace、oont commits、oont coverage、oont check の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
+    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054, REQ-056]
     primaryKey: runId
     properties:
       runId: { type: string }
-      command: { type: string, enum: [validate, trace, commits, coverage], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査。 }
+      command: { type: string, enum: [validate, trace, commits, coverage, check], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査、check は設定ファイルに書いた検査をまとめて回すもの。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -616,6 +617,33 @@ actionTypes:
         expr: "all(results, r => isJunitXml(r) && !hasDoctype(r) && count(tests(r)) > 0)"
     sideEffects:
       - 問題を標準出力に書き、--strict なら警告があれば終了コード 1 で終わる。
+
+  checkProject:
+    displayName: CLI で検査をまとめて回す
+    description: oont check。設定ファイル oont.config.yaml に書いたとおりに、validate、trace、coverage、書き出しの差分、commits を順に回す。1つが落ちても残りも回し、回さなかった検査は理由と一緒に必ず出す。trace は code、coverage は code か results、書き出しの差分は exports が設定にあるときに、commits は範囲を渡したときに回す。書き出しの差分は、メモリの中で書き出し直して比べ、ファイルは書き換えない（改行の違いは見ない）。設定はカレントディレクトリからだけ探し、中のパスは設定ファイルの場所から数える。設定からコマンドを実行せず、テストも動かさない。ネットワークに接続しない。
+    requirements: [REQ-056, REQ-051, NFR-001]
+    parameters:
+      runId: { type: string, required: true }
+      config: { type: string, description: 設定ファイル（--config）。省略時はカレントディレクトリの oont.config.yaml。 }
+      range: { type: string, description: コミットの検査をする範囲（--commits）。省略時は、コミットを検査しない。 }
+      outputFormat: { type: string, enum: [text, json] }
+      strict: { type: boolean, description: 設定ファイルの strict。 }
+    rules:
+      - op: createObject
+        objectType: ValidationRun
+        set: { runId: $runId, command: check, outputFormat: $outputFormat, strict: $strict }
+    validations:
+      - description: 設定ファイルがあり、YAML として読めること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-056]
+        expr: "exists(config) && parse(config).errors == []"
+      - description: 設定ファイルに、知らない項目、型の違う値、足りない項目、使われない項目がないこと。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-056]
+        expr: "count(configProblems(config)) == 0"
+      - description: range を渡したら、設定ファイルに commits があること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-056]
+        expr: "range == null || commitsOf(config) != null"
+    sideEffects:
+      - 検査ごとの結果を標準出力に書く。回せない検査があれば終了コード 2、なければ問題のある検査があれば終了コード 1 で終わる。
 
   exportReviewContext:
     displayName: AI レビューの材料を書き出す
