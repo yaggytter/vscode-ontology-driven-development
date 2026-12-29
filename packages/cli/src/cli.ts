@@ -87,8 +87,9 @@ impact    Lists what a change of the ontology reaches: the changed elements, the
 review-context
           Writes Markdown for reviewing <base>..<head> against the ontology:
           commits and trailers, the named elements as written at <head>,
-          their requirements, commits that claim Ontology: none, and the
-          ontology and code diffs. No LLM is called; an agent does the review.
+          their requirements, commits that claim Ontology: none, what the
+          ontology change reaches, and the diffs. No LLM is called; an agent
+          does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
           "states" draws a Mermaid diagram of how actions change each

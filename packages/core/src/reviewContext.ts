@@ -20,6 +20,9 @@ export interface ReviewCommit {
   trailers: string;
 }
 
+/** What the change of the ontology reaches, or why that cannot be told. */
+export type ReviewImpact = { text: string } | { problem: string };
+
 export interface ReviewContextInput {
   /** The range as given, e.g. `origin/main..HEAD`. */
   range: string;
@@ -30,6 +33,7 @@ export interface ReviewContextInput {
   commits: readonly ReviewCommit[];
   /** The ontology file at the head of the range; `undefined` when it does not exist there. */
   ontologyText: string | undefined;
+  impact?: ReviewImpact;
   ontologyDiff: string;
   codeDiff: string;
 }
@@ -109,6 +113,18 @@ function noneSection(commits: readonly ReviewCommit[]): string {
   return claims.length === 0 ? "None.\n" : `${claims.map((c) => `- \`${c.sha}\` ${c.subject}`).join("\n")}\n`;
 }
 
+function impactLines(impact: ReviewImpact | undefined): string[] {
+  if (!impact) return [];
+  const body = "text" in impact ? fenced(impact.text, "text") : `Not compared: ${impact.problem}\n`;
+  return [
+    "## Impact of the ontology change",
+    "",
+    "What the change reaches, as `oont impact` tells it. Look also at the affected action types that no commit names.",
+    "",
+    body,
+  ];
+}
+
 function diffSection(diff: string): string {
   return diff.trim() === "" ? "No changes.\n" : fenced(diff, "diff");
 }
@@ -139,6 +155,7 @@ export function buildReviewContext(input: ReviewContextInput): string {
     "## Commits that claim no behavior change",
     "",
     noneSection(input.commits),
+    ...impactLines(input.impact),
     `## Ontology diff (\`${input.ontologyPath}\`)`,
     "",
     diffSection(input.ontologyDiff),

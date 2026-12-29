@@ -512,7 +512,8 @@ Markdown には次の節があります。
 2. **Ontology elements named in the commits**：名指しされた要素を、`<head>` の時点のオントロジーに書かれたとおりに（コメントと `x-` フィールドも含めて）引用したもの。
 3. **Requirements**：トレーラーと名指しされた要素の要件 ID と、そのタイトル。
 4. **Commits that claim no behavior change**：`Ontology: none` のコミット。
-5. **Ontology diff** と **Code diff**：`<base>` と `<head>` の差分。
+5. **Impact of the ontology change**：同じ範囲についての [`oont impact`](#oont-impact) の一覧（コードの場所は除く）。`<base>` から枝分かれした点と `<head>` を比べます。どちらかの版にエラーがあれば、代わりにその理由を書き、ほかの節はいつもどおり書き出します。
+6. **Ontology diff** と **Code diff**：`<base>` と `<head>` の差分。
 
 これを使ったレビューの手順は、エージェントスキルの[レビューガイド](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md)にあります。
 

@@ -101,6 +101,34 @@ describe("oont review-context", () => {
     expect(result.out).toContain(`\`${sha.tidy}\``);
   });
 
+  it("REQ-055, REQ-057, REQ-058 exportReviewContext: lists what the ontology change of the branch reaches, without later changes in the base", async () => {
+    git("switch", "-q", "-c", "impact-branch", sha.tidy);
+    commit("branch", { "ontology/app.oont.yaml": ONTOLOGY.replace("itemId: { type: string }", "itemId: { type: integer }") }, "docs(ontology): number the items");
+    git("switch", "-q", "main");
+    commit("later", { "ontology/app.oont.yaml": ONTOLOGY.replace("name: Lending", "name: Lending desk") }, "docs(ontology): rename");
+    const { code, out } = await run(["review-context", "main..impact-branch", "--ontology", "ontology/app.oont.yaml"]);
+    const section = out.split("## Impact of the ontology change\n")[1].split("## Ontology diff")[0];
+    expect(code).toBe(0);
+    expect(section).toContain("```text\nChanged (1)\n  actionTypes.borrowItem   ");
+    expect(section).toContain("[breaks tools]");
+    expect(section).toContain("Affected action types (1)\n  borrowItem   direct");
+    expect(section).not.toContain("Code (");
+    expect(section).not.toContain("problems.");
+  });
+
+  it("REQ-055 exportReviewContext: says why a version cannot be compared, and writes the rest", async () => {
+    git("switch", "-q", "-c", "broken", sha.tidy);
+    commit("broken", { "ontology/app.oont.yaml": ONTOLOGY.replace("type: string", "type: strnig") }, "docs(ontology): mistype");
+    const broken = await run(["review-context", `${sha.tidy}..broken`, "--ontology", "ontology/app.oont.yaml"]);
+    expect(broken.code).toBe(0);
+    expect(broken.out).toContain("## Impact of the ontology change\n\n");
+    expect(broken.out).toContain("Not compared: ontology/app.oont.yaml@broken has errors");
+    expect(broken.out).toContain("+      itemId: { type: strnig }");
+    const none = await run(["review-context", `${sha.base}..${sha.tidy}`, "--ontology", "ontology/none.oont.yaml"]);
+    expect([none.code, none.out]).toEqual([0, expect.stringContaining(`Not compared: ontology/none.oont.yaml does not exist in ${sha.tidy}.`)]);
+    git("switch", "-q", "main");
+  });
+
   it("REQ-055 exportReviewContext: gives the same text whatever the user's git diff settings", async () => {
     const args = ["review-context", `${sha.base}..${sha.tidy}`, "--ontology", "ontology/app.oont.yaml"];
     const plain = await run(args);

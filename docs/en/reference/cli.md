@@ -510,7 +510,8 @@ The Markdown has these sections:
 2. **Ontology elements named in the commits**: each element as written in the ontology at `<head>`, comments and `x-` fields included.
 3. **Requirements**: the IDs from the trailers and from the named elements, with their titles.
 4. **Commits that claim no behavior change**: the `Ontology: none` commits.
-5. **Ontology diff** and **Code diff** between `<base>` and `<head>`.
+5. **Impact of the ontology change**: what [`oont impact`](#oont-impact) says about the same range, without the places in the code. It compares the commit where the branch left `<base>` with `<head>`. When a version has errors, the reason is here instead, and the other sections are written as usual.
+6. **Ontology diff** and **Code diff** between `<base>` and `<head>`.
 
 How to review with it is in the agent skill's [review guide](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md).
 
