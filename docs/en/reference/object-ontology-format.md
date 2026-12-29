@@ -183,6 +183,8 @@ actionTypes:
 | `reversible` | boolean | No | Whether an action type can undo it. See [Undoing and approval](#undoing-and-approval). |
 | `reversedBy` | list of API names | No | The action types that undo it. Only with `reversible: true`. |
 | `approval` | mapping | No | Whose approval it needs before it runs. |
+| `exampleDefaults` | mapping | No | What all examples share. See [Examples](#examples). |
+| `examples` | list | No | Cases that are accepted or rejected. See [Examples](#examples). |
 | `requirements` | list of IDs | No | Requirements this action realizes. |
 | `x-*` | any | No | Extension fields. |
 
@@ -401,6 +403,46 @@ These are errors: `reversedBy` without `reversible: true`, an empty `reversedBy`
 - **The summary, the Actions panel and Turtle** (`oont:reversible`, `oont:reversedBy`, `oont:approvalBy`, `oont:approvalDescription`) show them too.
 
 This tells agents and developers what to respect. It does not stop a call: your server must ask for the approval.
+
+### Examples
+
+An action type can have concrete cases, such as "4 people fit in a room for 4, and 5 do not". They are harder to misread than a condition, and a good way to agree with the business on where the limits are.
+
+```yaml
+reserveRoom:
+  exampleDefaults:
+    input: { bookingId: B-NEW, room: R-A, organizer: U-01, attendees: 2, startsAt: "2026-11-20T10:00:00+09:00", endsAt: "2026-11-20T11:00:00+09:00" }
+  examples:
+    - { name: Exactly as many people as seats, input: { attendees: 4 }, expect: accepted }
+    - { name: One person more than seats, input: { attendees: 5 }, expect: { rejectedBy: [capacity] } }
+
+cancelBooking:
+  exampleDefaults: { now: "2026-11-19T14:59:59+09:00", actor: U-02, input: { booking: B-1003 } }
+  examples:
+    - { name: One second before the start, expect: accepted }
+    - { name: Somebody else cannot cancel, actor: U-01, expect: { rejectedBy: [organizerOnly] } }
+    - name: Already cancelled
+      given: { Booking: [{ bookingId: B-1003, status: cancelled }] }
+      expect: { rejectedBy: [notStarted] }
+```
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `name` | example (required) | What the example shows, in one line. Unique in the action type. |
+| `expect` | example (required) | `accepted`, or `{ rejectedBy: [capacity] }` with the [`id`](#validations) of every validation that is not met. |
+| `input` | example, `exampleDefaults` | Values of the parameters. For an `objectRef`, write the primary key of the object. `null` means that the value is not passed. |
+| `actor` | example, `exampleDefaults` | The primary key of [the person who acts](#the-person-who-acts). Required when a parameter has `from: actor`; it cannot be in `input`. |
+| `now` | example, `exampleDefaults` | The time when the action runs, with its offset. Required when an expression uses `now` (checked in files with `exprLanguage: cel`). |
+| `given` | example, `exampleDefaults` | The data to start from, put on top of [`objects:`](#example-objects) by primary key. For an object that is there, only the fields you write change; another one is added. `null` takes a field away. When you write a link, the links that it replaces go away, whichever side they are written on. |
+
+Write what all examples share in `exampleDefaults`. What an example says itself comes first: `input` is combined field by field, and `given` is replaced as a whole.
+
+Misspelled names, values that do not fit the type or the `enum`, missing inputs, objects that are not there and unknown `id`s are [errors](diagnostics.md#examples). For an action type with examples, info tells which validations have no example that passes them, or none that is rejected by them.
+
+- **The summary** has every example on one line, with the defaults filled in.
+- **The Actions panel** shows the name, what the example says itself, and what is expected.
+- **Turtle** has only the name and what is expected (`oont:example`, `oont:expects`, `oont:rejectedBy`).
+- **Agent tools** do not have them: they are long, and an agent might use the made-up IDs as real ones.
 
 ## Example objects
 
