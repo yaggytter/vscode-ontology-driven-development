@@ -1,0 +1,25 @@
+# Questions to ask after every change of the ontology, with the answers that a person confirmed.
+# Copy it to ontology/<project>.questions.yaml, and run: oont questions ontology/<project>.questions.yaml
+# These questions fit starter.oont.yaml. Replace them with a few that matter in the project.
+# `expect` and `reviewed` are for answers that a person has confirmed. An agent leaves them out until then,
+# also the `expect` of this example: `oont questions` shows the answer and the line to write.
+ontologyQuestions: 1
+ontology: <project>.oont.yaml
+questions:
+  changesLent:
+    ask: Which actions can change an item that somebody has?
+    find: actionTypes
+    where: { modifies: Item, allowedFrom: { Item.status: [lent] } }
+    expect: []
+  # What an agent can do that cannot be undone, and that nobody approves:
+  # agentCannotUndo:
+  #   ask: Which actions can an agent run without approval, although they cannot be undone?
+  #   find: actionTypes
+  #   where: { reversible: false, callers: agent }
+  #   without: [approval]
+  #   expect: []
+  # Money: `reviewed` also notices a changed condition or calculation. The first run shows the lines to write.
+  # changesMoney:
+  #   ask: Which actions can change an amount of money, and under which conditions?
+  #   find: actionTypes
+  #   where: { sets: { unit: JPY } }

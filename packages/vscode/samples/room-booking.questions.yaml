@@ -1,0 +1,21 @@
+# Example questions about room-booking.oont.yaml. In a real project, a person confirms each answer.
+# Run: oont questions room-booking.questions.yaml
+ontologyQuestions: 1
+ontology: room-booking.oont.yaml
+questions:
+  agentCannotUndo:
+    ask: Which actions can an agent run without approval, although they cannot be undone?
+    find: actionTypes
+    where: { reversible: false, callers: agent }
+    without: [approval]
+    expect: [cancelBooking, checkIn]
+  changesInUse:
+    ask: Which actions can still change a booking after the check-in?
+    find: actionTypes
+    where: { modifies: Booking, allowedFrom: { Booking.status: [inUse] } }
+    expect: []
+  changesRooms:
+    ask: Which actions change a room, and what do they check?
+    find: actionTypes
+    where: { modifies: Room }
+    reviewed: { suspendRoom: { fingerprint: "1:c7cd11a5d743" } }

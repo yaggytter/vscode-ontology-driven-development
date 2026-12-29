@@ -210,4 +210,18 @@ bare: Which numbers have no unit?
     write("ontology/self.yaml", of("self.yaml"));
     expect(await run(args)).toMatchObject({ code: 2, out: "", err: expect.stringContaining(message) as string });
   });
+
+  it("REQ-090 askQuestions: the questions of the sample and of the template of the skill have the answers they say", async () => {
+    const root = join(__dirname, "..", "..", "..");
+    expect(await run([join(root, "packages/vscode/samples/room-booking.questions.yaml")])).toMatchObject({ code: 0, out: "3 questions: 3 unchanged\n" });
+    const assets = join(root, "skills/ontology-driven-development/assets");
+    const template = readFileSync(join(assets, "questions.yaml"), "utf8").replace("ontology: <project>.oont.yaml", "ontology: starter.oont.yaml");
+    write("ontology/starter.oont.yaml", readFileSync(join(assets, "starter.oont.yaml"), "utf8"));
+    write("ontology/template.questions.yaml", template);
+    expect(await run(["ontology/template.questions.yaml"])).toMatchObject({ code: 0, out: "1 question: 1 unchanged\n" });
+    write("ontology/template.questions.yaml", template.replace(/^ {2}# (?= {2}\S|\w+:$)/gm, "  "));
+    const commented = await run(["ontology/template.questions.yaml"]);
+    expect(commented.err).toBe("");
+    expect(commented.out).toContain("3 questions: ");
+  });
 });

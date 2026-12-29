@@ -34,6 +34,8 @@ Work through the named elements one by one, then the rest of the diff.
 7. **The ontology diff itself**, when there is one. Does it contradict other elements or the requirements list? Does it hide a decision that should be an open question? Do the `description`, the `expr` and the examples of a validation say the same? When an example changed together with its expression, name the requirement that asks for it.
 8. **The impact section**, when the ontology changed. Is there an affected action type that no commit names, and does its code still fit the changed element? You may read that code in the repository: search for its `Ontology:` comment. For each `breaks data` or `breaks tools`, do the requirements or the decisions say how existing data and agents move to the new version?
 
+9. **Confirmed answers.** Did `expect` or `reviewed` change in a file of questions? List each changed answer for a person, with the action that caused it, and say if nothing in the requirements asks for it. Is a question gone, or narrower than before? Use `kind: test`.
+
 ## Findings
 
 Report each finding as one JSON object. A finding must name an element (or `none` for undeclared behavior that fits no element) and point at lines, so that a person or a script can check it.

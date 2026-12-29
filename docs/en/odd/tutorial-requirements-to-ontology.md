@@ -476,9 +476,65 @@ stateDiagram-v2
 
 GitHub shows this text as a diagram inside a `mermaid` code block. Go through the last line with the business: is each of these really an end? Nothing says how a booking ends once the room is in use. If that matters, it is the next requirement.
 
-## 10. Compare with the sample
+## 10. Ask the same questions after every change
 
-Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, `allowedFrom` on reserving too (the room must be active), an `x-retention` note, and example objects. Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
+You have just learned that nothing changes a booking after the check-in. That is true today. Write the question down in `room-booking.questions.yaml`, so that you notice when it is no longer true:
+
+```yaml
+ontologyQuestions: 1
+ontology: room-booking.oont.yaml
+questions:
+  changesInUse:
+    ask: Which actions can still change a booking after the check-in?
+    find: actionTypes
+    where: { modifies: Booking, allowedFrom: { Booking.status: [inUse] } }
+```
+
+```text
+$ oont questions room-booking.questions.yaml
+changesInUse: Which actions can still change a booking after the check-in?
+  no answer yet
+  After a person has checked the answer, write:
+    expect: []
+
+1 question: 0 unchanged, 1 without an answer
+```
+
+The answer is "none", as in the state diagram. You have checked it, so add `expect: []` under `where:`. The command now says `1 question: 1 unchanged`.
+
+Later, a new requirement comes: a meeting that ends early should give the room back. Add `REQ-008: A booking that is in use can be ended early` to the registry, and the action to `actionTypes:`:
+
+```yaml
+  endBooking:
+    displayName: End booking
+    requirements: [REQ-008]
+    allowedFrom: { booking: { status: [inUse] } }
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: modifyObject, objectType: Booking, object: booking, set: { status: released } }
+    validations:
+      - description: Only a booking that is in use can be ended.
+        expr: "booking.status == 'inUse'"
+```
+
+`oont validate` has no complaint, because the change is correct. The question still stops you:
+
+```text
+$ oont questions room-booking.questions.yaml
+changesInUse: Which actions can still change a booking after the check-in?
+  new       endBooking
+  After a person has checked them, write:
+    expect: [endBooking]
+
+1 question: 0 unchanged, 1 different
+```
+
+The exit code is 1. Ask the business: may anybody end a booking of somebody else? This action does not say who. Write the new answer only after you have looked. If you work with an AI agent, it should show you this difference and wait. See [`oont questions`](../reference/cli.md#oont-questions).
+
+## 11. Compare with the sample
+
+Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, `allowedFrom` on reserving too (the room must be active), an `x-retention` note, example objects, and three questions in [`room-booking.questions.yaml`](../../../packages/vscode/samples/room-booking.questions.yaml). Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
 
 ## What you did
 
@@ -488,6 +544,7 @@ Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontol
 - Reviewed the result in the diagram, Inspector, Actions panel and SPARQL.
 - Wrote examples, and let them find a wrong condition.
 - Wrote the states in which each action can run, and found two actions that did not check them.
+- Wrote down a question, and noticed when a correct change gave it another answer.
 - Checked it with `oont validate` and produced the agent context with `oont export summary`.
 
 ## Next steps
