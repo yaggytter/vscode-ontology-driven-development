@@ -28,6 +28,7 @@ export * from "./coverageResults";
 export * from "./junit";
 export * from "./reviewContext";
 export * from "./impact/impact";
+export { actionContents, CONTENT_VERSION } from "./impact/content";
 export type { AffectedAction, Certainty } from "./impact/affected";
 export type { Breaks, ChangedElement } from "./impact/changed";
 export type { ToolChange } from "./impact/tools";

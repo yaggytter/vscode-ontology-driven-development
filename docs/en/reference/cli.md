@@ -480,6 +480,13 @@ The marks compare the definitions only. `oont` does not see your data, so `break
 
 The JSON report has the same content: `old`, `new`, `changed`, `affected` (with `via`, what it was reached by), `requirements`, `code` and `untraced` (only with `--code`), `tools`, `toolListReordered`, `breaking` (the number of elements that break data, and of tools that break) and `problems` (what `--fail-on` found). `old` is `null` when the file is new. Each entry of `changed` has `breaks` (`data`, `tools`) and `behavior`, and `renamedFrom` or `looksRenamedFrom` when they apply.
 
+Each entry of `affected` has a `fingerprint` of the action type in both versions, such as `{ "old": "1:74ff8a38b9aa", "new": "1:1545fde04408" }` (`null` where the action type does not exist). Two equal fingerprints mean that nothing a person would confirm has changed:
+
+- **In the fingerprint**: everything written in the action type, descriptions and examples included; the `type`, `enum`, `required` and `unit` of the properties that its rules set, its expressions read and its `allowedFrom` names; both ends of the links they use (object type, name and cardinality).
+- **Not in it**: the name of the action type, `displayName`, `requirements`, `renamedFrom`, `x-` fields, properties that the action does not use, the descriptions of types and properties, the order of parameters, validations and `enum` values, spaces and comments in expressions, and the data under `objects`, also when an example uses it.
+
+The number before the colon changes when `oont` makes fingerprints in another way; do not compare across it. Without `exprLanguage: cel`, the properties that expressions read are not known and not included, and expressions are compared as written, spaces included. Renaming something that the action names, such as an object type or an action in `reversedBy`, changes the fingerprint. A fingerprint tells that something changed, not whether it is right.
+
 In CI, check out with `fetch-depth: 0`:
 
 ```sh

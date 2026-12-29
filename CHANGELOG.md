@@ -6,6 +6,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 
 ## [Unreleased]
 
+- **The JSON of `oont impact` has a fingerprint of each affected action type**, before and after. It stays the same while nothing changes that a person would confirm: the action itself, and the properties and links that its rules and expressions use. See [the JSON report](docs/en/reference/cli.md#the-json-report).
 - **`oont review-context` compares from where the branch started.** Changes that others made in `<base>` after that used to show up as reversed diffs. When the two ends have no common commit, as in a shallow clone, it now stops with exit code 2.
 - **`oont review-context` has a section on impact.** It lists what `oont impact` says about the same range: the changed elements with their breaking marks, the affected action types, requirements and agent tools. A reviewer sees affected actions that no commit names, and the review guide of the skill asks about them.
 - **`oont export states` draws a state diagram.** From `allowedFrom` and the rules it writes Mermaid text, which GitHub shows as a diagram: who creates an object, which action leads from which state to which, and which states no action leaves. Actions that change the state without `allowedFrom` are named, not guessed. The extension has the same export, and `oont check` can keep the file up to date (`kind: states`). See [`oont export states`](docs/en/reference/cli.md#oont-export-states).

@@ -1,5 +1,6 @@
 import { analyzeImpact, type Impact } from "@yaggytter/object-ontology-core";
 import { EXIT_FAILED, EXIT_OK, parse, reportFormat, UsageError, type CliIo } from "./args";
+import { actionFingerprints } from "./fingerprint";
 import { breakingText, impactText } from "./impactText";
 import { readFile, readRange, type Versions } from "./ontologyVersions";
 import { readCode } from "./rootChecks";
@@ -57,7 +58,18 @@ export function impactCommand(args: readonly string[], io: CliIo): number {
   return problems.length > 0 ? EXIT_FAILED : EXIT_OK;
 }
 
+/** What people confirmed can be compared by it; the element has its new name. */
+function fingerprintsOf(versions: Versions, { changed }: Impact): (element: string) => { old: string | null; new: string | null } {
+  const [before, after] = [versions.old, versions.new].map((version) => (version ? actionFingerprints(version.ontology) : new Map<string, string>()));
+  const oldNames = new Map(changed.map((c) => [c.element, c.renamedFrom]));
+  return (element) => {
+    const name = element.slice("actionTypes.".length);
+    return { old: before.get(oldNames.get(element) ?? name) ?? null, new: after.get(name) ?? null };
+  };
+}
+
 function report(versions: Versions, impact: Impact, problems: readonly string[]): object {
+  const fingerprintOf = fingerprintsOf(versions, impact);
   return {
     old: versions.old?.label ?? null,
     new: versions.new.label,
@@ -70,7 +82,7 @@ function report(versions: Versions, impact: Impact, problems: readonly string[])
       breaks,
       behavior: isBehavior,
     })),
-    affected: impact.affected.map(({ element, via, certainty, reasons }) => ({ element, via, certainty, reasons })),
+    affected: impact.affected.map(({ element, via, certainty, reasons }) => ({ element, via, certainty, reasons, fingerprint: fingerprintOf(element) })),
     requirements: impact.requirements,
     ...(impact.code ? { code: impact.code, untraced: impact.untraced } : {}),
     tools: impact.tools,

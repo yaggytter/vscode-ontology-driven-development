@@ -33,8 +33,8 @@ export function isSteps(tree: Tree): tree is Steps {
   return typeof tree === "object" && tree !== null && "isOrdered" in tree;
 }
 
-/** The same text for trees that do not differ. */
-function fingerprint(tree: Tree): string {
+/** The same text for trees that do not differ. Fingerprints depend on it: see CONTENT_VERSION. */
+export function canonicalText(tree: Tree): string {
   const plain = (value: Tree): unknown => {
     if (value instanceof Set) {
       return ["set", ...[...value].sort()];
@@ -42,7 +42,11 @@ function fingerprint(tree: Tree): string {
     if (value instanceof Map) {
       return ["map", ...[...value].map(([key, item]) => [key, plain(item)] as const).sort(([a], [b]) => (a < b ? -1 : 1))];
     }
-    return isSteps(value) ? ["steps", ...value.items.map((item) => [item.id ?? null, plain(item.tree)])] : value;
+    if (!isSteps(value)) {
+      return value;
+    }
+    const items = value.items.map((item) => [item.id ?? null, plain(item.tree)]);
+    return ["steps", ...(value.isOrdered ? items : items.map((item) => JSON.stringify(item)).sort())];
   };
   return JSON.stringify(plain(tree));
 }
@@ -59,7 +63,7 @@ export function diffTrees(before: Tree, after: Tree, path: readonly string[] = [
   if (isSteps(before) && isSteps(after)) {
     return diffSteps(before, after, path);
   }
-  if (fingerprint(before) === fingerprint(after)) {
+  if (canonicalText(before) === canonicalText(after)) {
     return [];
   }
   return [{ path, change: "modified", ...(isScalar(before) && isScalar(after) ? { values: { old: before, new: after } } : {}) }];
@@ -77,7 +81,7 @@ export function looksRenamed(removed: readonly string[], added: readonly string[
   const byContent = (keys: readonly string[], trees: ReadonlyMap<string, Tree>): Map<string, string[]> => {
     const groups = new Map<string, string[]>();
     for (const key of keys) {
-      const content = fingerprint(trees.get(key) as Tree);
+      const content = canonicalText(trees.get(key) as Tree);
       groups.set(content, [...(groups.get(content) ?? []), key]);
     }
     return groups;
@@ -108,7 +112,7 @@ function diffMaps(before: ReadonlyMap<string, Tree>, after: ReadonlyMap<string, 
 type Item = Steps["items"][number];
 
 function withoutRequirements(tree: Tree): string {
-  return fingerprint(tree instanceof Map ? new Map([...tree].filter(([key]) => key !== "requirements")) : tree);
+  return canonicalText(tree instanceof Map ? new Map([...tree].filter(([key]) => key !== "requirements")) : tree);
 }
 
 /**
@@ -130,7 +134,7 @@ function pairSteps(before: readonly Item[], after: readonly Item[]): Map<number,
   };
   const hasOneName = (old: Item, current: Item): boolean => old.id === undefined || current.id === undefined;
   pairWhere((old, current) => old.id !== undefined && old.id === current.id);
-  pairWhere((old, current) => fingerprint(old.tree) === fingerprint(current.tree));
+  pairWhere((old, current) => canonicalText(old.tree) === canonicalText(current.tree));
   pairWhere((old, current) => withoutRequirements(old.tree) === withoutRequirements(current.tree));
   pairWhere((old, current, oldIndex, index) => hasOneName(old, current) && oldIndex === index);
   return pairs;

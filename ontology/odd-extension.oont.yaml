@@ -59,6 +59,7 @@ requirements:
   REQ-080: { title: アクション型に、実行できる状態を書ける, source: requirements.md }
   REQ-081: { title: 実行できる状態と、式と例の食い違いを知らせる, source: requirements.md }
   REQ-082: { title: 状態の移り変わりを図（Mermaid）として書き出す, source: requirements.md }
+  REQ-083: { title: アクション型の中身の指紋を計算する, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
   NFR-003: { title: テーマ、キーボード、狭い幅で使える, source: requirements.md }
@@ -658,8 +659,8 @@ actionTypes:
 
   analyzeImpact:
     displayName: CLI で変更の影響を一覧にする
-    description: oont impact。オントロジーの2つの版を比べ、変わった要素、影響を受けるアクション型（理由と、直接・間接・式・文字の一致の確かさ）、要件、--code のコードの場所、ツール定義の変更を出す。2つのファイルか、Git の範囲 base..head を渡す。範囲では、base と head の枝分かれの点と head を比べ、枝分かれの点にファイルがなければすべて追加として出す。renamedFrom に前の名前があれば、消えたものと足されたものを1つの変更として比べる。既にあるデータが合わなくなる変更（breaks data）、前のツール定義で呼ぶと失敗する変更（breaks tools）、動きが変わる変更（behavior）に印を付ける。比べるのは x- と renamedFrom 以外の項目の全部で、並べ替えだけなら出さない（ルールと、リストの値の順は出す。ツール定義は、順だけの変更もそう書いて出す）。影響があっても終了コードは 0。条件が厳しくなったか緩くなったかは判定しない。ファイルとローカルの git を読むだけで、ネットワークに接続しない。
-    requirements: [REQ-057, REQ-058, REQ-080, REQ-051, NFR-001]
+    description: oont impact。オントロジーの2つの版を比べ、変わった要素、影響を受けるアクション型（理由と、直接・間接・式・文字の一致の確かさ）、要件、--code のコードの場所、ツール定義の変更を出す。2つのファイルか、Git の範囲 base..head を渡す。範囲では、base と head の枝分かれの点と head を比べ、枝分かれの点にファイルがなければすべて追加として出す。renamedFrom に前の名前があれば、消えたものと足されたものを1つの変更として比べる。既にあるデータが合わなくなる変更（breaks data）、前のツール定義で呼ぶと失敗する変更（breaks tools）、動きが変わる変更（behavior）に印を付ける。比べるのは x- と renamedFrom 以外の項目の全部で、並べ替えだけなら出さない（ルールと、リストの値の順は出す。ツール定義は、順だけの変更もそう書いて出す）。json の出力では、影響を受けるアクション型ごとに、前と後の中身の指紋を付ける。影響があっても終了コードは 0。条件が厳しくなったか緩くなったかは判定しない。ファイルとローカルの git を読むだけで、ネットワークに接続しない。
+    requirements: [REQ-057, REQ-058, REQ-080, REQ-083, REQ-051, NFR-001]
     parameters:
       runId: { type: string, required: true }
       old: { type: string, description: 前の版のファイル。 }
