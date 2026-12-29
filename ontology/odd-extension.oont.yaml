@@ -691,8 +691,8 @@ actionTypes:
 
   exportReviewContext:
     displayName: AI レビューの材料を書き出す
-    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。
-    requirements: [REQ-055, REQ-051, NFR-001]
+    description: oont review-context。Git の範囲 base..head について、コミットとトレーラー、名指しされた要素の head の時点の定義、関係する要件、Ontology none を名乗るコミット、オントロジーの変更の影響（oont impact と同じ一覧。コードの場所は除く。比べられなければその理由）、オントロジーの差分、コードの差分を Markdown にまとめる。LLM を呼ばず、ローカルの git だけを使う。レビューの観点と指摘の形式はスキルの ai-review.md にある。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。
+    requirements: [REQ-055, REQ-051, REQ-057, REQ-058, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
