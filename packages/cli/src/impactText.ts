@@ -71,8 +71,9 @@ export function breakingText({ data, tools }: Impact["breaking"]): string {
   return `${plural(data + tools, "breaking change")} (${data} data, ${tools} tools)`;
 }
 
-// Ontology: actionTypes.analyzeImpact (REQ-057, REQ-058)
-export function impactText(impact: Impact, problems: readonly string[]): string {
+/** What changed and what it reaches, without what `--fail-on` says about it. */
+// Ontology: actionTypes.analyzeImpact, actionTypes.exportReviewContext (REQ-057, REQ-058, REQ-055)
+export function impactSections(impact: Impact): string {
   const { changed, affected, requirements, tools, isToolListReordered, breaking } = impact;
   const sections = [
     ...section("Changed", changed.map((c): Row => [c.element, changedText(c)])),
@@ -84,7 +85,11 @@ export function impactText(impact: Impact, problems: readonly string[]): string 
     ...(isToolListReordered ? ["The agent tools come in another order."] : []),
     ...(breaking.data + breaking.tools > 0 ? [`${breakingText(breaking)}.`] : []),
   ];
-  const body = sections.length > 0 ? sections : ["No changes."];
+  return (sections.length > 0 ? sections : ["No changes."]).join("\n\n");
+}
+
+// Ontology: actionTypes.analyzeImpact (REQ-057, REQ-058)
+export function impactText(impact: Impact, problems: readonly string[]): string {
   const end = `${plural(problems.length, "problem")}${problems.length > 0 ? `: ${problems.join("; ")}` : ""}.`;
-  return `${[...body, end].join("\n\n")}\n`;
+  return `${impactSections(impact)}\n\n${end}\n`;
 }

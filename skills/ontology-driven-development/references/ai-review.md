@@ -10,7 +10,7 @@ Run the review **separately from the agent that wrote the code**: a new session,
 
 Give the reviewer only this:
 
-1. **The review context** from the CLI. It lists the commits and their trailers, the named elements as written in the ontology, their requirements, the commits that claim no behavior change, and the ontology and code diffs:
+1. **The review context** from the CLI. It lists the commits and their trailers, the named elements as written in the ontology, their requirements, the commits that claim no behavior change, what the ontology change reaches, and the ontology and code diffs:
 
    ```sh
    oont review-context origin/main..HEAD --ontology ontology/<project>.oont.yaml --code src --code test --code oont.config.yaml -o review-context.md
@@ -32,6 +32,7 @@ Work through the named elements one by one, then the rest of the diff.
 5. **Cross-cutting requirements.** Does the diff touch a cross-cutting requirement (`NFR-…`: security, privacy, accessibility, locality)? Flag it for a person, even if everything else matches.
 6. **Tests that check nothing.** A test that names a validation counts as coverage, whatever is in it. Does each test that names an element compare the result with what the element says? Does an adapter for `oont export cases` call the real code, or does it return the expected result or refuse on its own? Is a test, a path or an export gone from `oont.config.yaml`? Use `kind: test`.
 7. **The ontology diff itself**, when there is one. Does it contradict other elements or the requirements list? Does it hide a decision that should be an open question? Do the `description`, the `expr` and the examples of a validation say the same? When an example changed together with its expression, name the requirement that asks for it.
+8. **The impact section**, when the ontology changed. Is there an affected action type that no commit names, and does its code still fit the changed element? You may read that code in the repository: search for its `Ontology:` comment. For each `breaks data` or `breaks tools`, do the requirements or the decisions say how existing data and agents move to the new version?
 
 ## Findings
 

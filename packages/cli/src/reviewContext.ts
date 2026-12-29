@@ -1,8 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildReviewContext } from "@yaggytter/object-ontology-core";
+import { analyzeImpact, buildReviewContext, type ReviewImpact } from "@yaggytter/object-ontology-core";
 import { EXIT_OK, parse, UsageError, type CliIo } from "./args";
 import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits, splitRange } from "./git";
+import { impactSections } from "./impactText";
+import { readRange } from "./ontologyVersions";
 
 /** The same history gives the same text: no colors, external diff tools, text conversion or abbreviation length from the user's config. */
 const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", `--abbrev=${ABBREV_LENGTH}`];
@@ -11,6 +13,20 @@ const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", `--abbrev=${
  * `oont review-context`: the material for an ontology-grounded review of a
  * Git range (gate G7). Deterministic Markdown from the local `git`; no LLM.
  */
+
+/** As `oont impact` says it, or why the versions cannot be compared: the rest of the material is still useful. */
+// Ontology: actionTypes.exportReviewContext (REQ-055, REQ-057, REQ-058)
+function impactOf(range: string, ontology: string, io: CliIo): ReviewImpact {
+  try {
+    const versions = readRange(range, ontology, io);
+    return { text: impactSections(analyzeImpact(versions.old?.ontology, versions.new.ontology)) };
+  } catch (error) {
+    if (error instanceof UsageError) {
+      return { problem: error.message };
+    }
+    throw error;
+  }
+}
 
 // Ontology: actionTypes.exportReviewContext (REQ-055, REQ-051)
 export function reviewContextCommand(args: readonly string[], io: CliIo): number {
@@ -44,6 +60,7 @@ export function reviewContextCommand(args: readonly string[], io: CliIo): number
     codePaths,
     commits: listCommits(git, range, values.since as string | undefined).map((sha) => ({ sha, ...commitSubjectAndTrailers(git, sha) })),
     ontologyText: git.tryRun(["show", "--no-textconv", `${head}:${ontologyPath}`]),
+    impact: impactOf(range, ontology, io),
     ontologyDiff: git.run(["diff", ...PLAIN_DIFF, base, head, "--", `:/${ontologyPath}`]),
     codeDiff: git.run(["diff", ...PLAIN_DIFF, base, head, "--", ...codeSpec]),
   });
