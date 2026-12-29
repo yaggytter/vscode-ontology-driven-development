@@ -55,7 +55,7 @@ export default [
     rules: coreImports(["yaml", "n3"]),
   },
   {
-    files: ["packages/core/src/checks/cel.ts"],
+    files: ["packages/core/src/checks/cel*.ts"],
     rules: coreImports(["@marcbachmann/cel-js"]),
   },
   {

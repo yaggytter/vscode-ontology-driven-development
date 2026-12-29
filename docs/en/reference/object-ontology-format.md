@@ -280,7 +280,7 @@ validations:
 | --- | --- | --- | --- |
 | `id` | name | No | A short name, unique in the action type: letters, digits and `_`, starting with a letter. Tests and tools point to the validation as `reserveRoom/capacity`. With it, [`oont coverage`](cli.md#oont-coverage) looks for that name in the tests instead of the requirement IDs, so two validations of one requirement need a test each. It appears in the summary (`[capacity]`), in Turtle (`oont:validationId`) and in the Actions panel, not in the agent tools. If you change it, change the names of the tests too. |
 | `description` | string | Yes | The rule in plain language. This is what agents and reviewers read. |
-| `expr` | string | No | The same rule as an expression. The tools do **not** evaluate it; with [`exprLanguage: cel`](#expressions) they check that it is written correctly. It appears in the Actions panel, on an `expr:` line in the LLM context summary, and as `oont:expr` in Turtle. The agent tool descriptions have only the `description`. |
+| `expr` | string | No | The same rule as an expression. The tools do **not** stop an action with it. With [`exprLanguage: cel`](#expressions) they check that it is written correctly and gives the results that the [examples](#examples) expect. It appears in the Actions panel, on an `expr:` line in the LLM context summary, and as `oont:expr` in Turtle. The agent tool descriptions have only the `description`. |
 | `requirements` | list of IDs | No | Requirements this validation realizes. Counted on its own, not inherited from the action. |
 | `x-*` | any | No | Extension fields. |
 
@@ -299,7 +299,7 @@ name: Meeting Room Booking
 - It applies to the whole file. `cel` is the only value.
 - Without it, the tools do not read the expressions, and nothing tells you so. `expr` is never required: when a condition cannot be written in CEL, write only its `description`.
 - An expression that is not valid, uses an unknown name or compares values that do not go together is an error, and an error blocks exports and edits from the diagram.
-- The tools never evaluate an expression. They do not notice `attendees > room.capacity` where `<=` was meant.
+- The tools evaluate an expression only for the [examples](#examples). Without examples, nobody notices `attendees > room.capacity` where `<=` was meant.
 - The summary says `Expressions are written in CEL.`, Turtle has `oont:exprLanguage "cel"`, and the Actions panel marks the expressions with `CEL`.
 
 #### What an expression can use
@@ -438,6 +438,20 @@ cancelBooking:
 Write what all examples share in `exampleDefaults`. What an example says itself comes first: `input` is combined field by field, and `given` is replaced as a whole.
 
 Misspelled names, values that do not fit the type or the `enum`, missing inputs, objects that are not there and unknown `id`s are [errors](diagnostics.md#examples). For an action type with examples, info tells which validations have no example that passes them, or none that is rejected by them.
+
+In a file with `exprLanguage: cel`, the tools also run every example through the expressions, in `oont validate`, in the Problems panel and before an export:
+
+```text
+room.oont.yaml:80:47: error: Example "Exactly as many people as seats" expects accepted, but capacity is false: attendees < room.capacity (attendees = 4, room.capacity = 4). [example-mismatch]
+```
+
+- For `rejectedBy`, the validations that are false must be exactly the ones you list. The example or the expression may be wrong; the tools cannot tell which.
+- `now` is always the time in the example, never the current time.
+- Some conditions are not compared, and info says which: those without `expr`, those that use `matches` (a pattern can run for a very long time), those that are nested too deeply, all of them in a file with 5,000 objects or more, and what is left when the examples of a file take more than 1,000,000 steps. A step is one turn of a loop such as `exists`, or one object. A turn counts for more when the expression calls slow functions, such as `dateIn`, or the file has texts of 1,000 characters or more.
+- Times are compared to the millisecond.
+- A `decimal` is a binary floating-point number: `0.1 + 0.2 <= 0.3` is false. Keep amounts of money as an `integer` in the smallest unit.
+- A mismatch does not stop edits from the diagram. It stops exports, like every error.
+- `accepted` means that the conditions are met. The examples say nothing about `callers`, `approval` or your implementation.
 
 - **The summary** has every example on one line, with the defaults filled in.
 - **The Actions panel** shows the name, what the example says itself, and what is expected.

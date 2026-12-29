@@ -5,9 +5,9 @@ import {
   agentToolsJson,
   buildAgentTools,
   buildContextSummary,
+  checkObjectOntology,
   type ObjectOntology,
   objectOntologyToTurtle,
-  parseObjectOntology,
 } from "@yaggytter/object-ontology-core";
 
 /**
@@ -32,7 +32,7 @@ async function loadOntology(uri: vscode.Uri | undefined): Promise<ObjectOntology
   if (!document) {
     return undefined;
   }
-  const parsed = parseObjectOntology(document.getText());
+  const parsed = checkObjectOntology(document.getText());
   const errorCount = parsed.diagnostics.filter((d) => d.severity === "error").length;
   if (!parsed.ontology || errorCount > 0) {
     void vscode.window.showErrorMessage(

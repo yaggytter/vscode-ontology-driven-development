@@ -54,6 +54,9 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`example-actor-invalid`](#example-actor-invalid) | error |
 | [`example-now-missing`](#example-now-missing) | error |
 | [`example-object-missing`](#example-object-missing) | error |
+| [`example-mismatch`](#example-mismatch) | error |
+| [`example-expr-error`](#example-expr-error) | error |
+| [`example-not-evaluated`](#example-not-evaluated) | info |
 | [`validation-example-missing`](#validation-example-missing) | info |
 | [`object-key-missing`](#object-key-missing) | error |
 | [`object-key-duplicate`](#object-key-duplicate) | error |
@@ -1100,6 +1103,90 @@ objects:
 ```
 
 Fix: Fix the key, or add the object to `given`.
+
+### `example-mismatch`
+
+The expressions do not give the result that the example expects. The message has the expression and the values it used.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Room R-1 is open., expr: "room.roomId != 'R-1'" }
+    examples:
+      - { name: Room R-1, input: { room: R-1 }, expect: accepted }
+      - { name: Room R-2, input: { room: R-2 }, expect: { rejectedBy: [open] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }, { roomId: R-2 }]
+```
+
+Fix: Find out which is wrong, the expression or the example, and correct that one.
+
+### `example-expr-error`
+
+An expression failed with the data of the example, usually because a value is not there.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      name: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: named, description: The room has a name., expr: "room.name != ''" }
+    examples:
+      - { name: No name, input: { room: R-1 }, expect: { rejectedBy: [named] } }
+      - { name: With a name, input: { room: R-1 }, given: { Room: [{ roomId: R-1, name: Blue }] }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Check first that the value is there: `has(room.name) && room.name != ''`.
+
+### `example-not-evaluated`
+
+Some conditions were not compared with the examples: the file has no `exprLanguage: cel`, a validation has no `expr` or uses `matches` or is nested too deeply, the file has 5,000 objects or more, or its examples take too many steps. The message says which. Reported once per action.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Open room, input: { room: R-1 }, expect: accepted }
+      - { name: Closed room, input: { room: R-2 }, expect: { rejectedBy: [open] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }, { roomId: R-2 }]
+```
+
+Fix: Add what the message names, or cover the condition with the tests of your implementation.
 
 ### `validation-example-missing`
 

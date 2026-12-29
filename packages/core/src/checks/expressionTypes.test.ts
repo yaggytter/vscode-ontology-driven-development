@@ -1,7 +1,8 @@
 // Ontology: actionTypes.diagnoseDocument
 import { describe, expect, it } from "vitest";
 import { parseObjectOntology } from "../parse";
-import { createChecker, type ExprObjectType } from "./cel";
+import { createChecker } from "./cel";
+import type { ExprObjectType } from "./celEnvironment";
 
 const ONTOLOGY = `objectOntology: 1
 exprLanguage: cel

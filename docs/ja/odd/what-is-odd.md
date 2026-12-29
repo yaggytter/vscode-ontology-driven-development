@@ -100,7 +100,7 @@ DDD を置き換えるものではありません。オントロジーで概念�
 
 ## 現時点の制約
 
-- ツールは validation の `expr` を評価しません。`exprLanguage: cel` と書けば、[書き方が正しいか](../reference/object-ontology-format.md#式)を検査しますが、説明文と同じ意味かは確かめません。
+- ツールは、validation の `expr` が説明文と同じ意味かを確かめません。`exprLanguage: cel` と書けば、[書き方が正しいか](../reference/object-ontology-format.md#式)と、[例](../reference/object-ontology-format.md#例)のとおりの結果になるかは検査します。例に書かなかった場合のことは分かりません。
 - 実装がオントロジーと合っているかの検証は、今は手作業です。
 - 一覧や検索のような読み取り専用の問い合わせを書く場所は、まだありません。必要なら要件一覧の側に残してください。
 

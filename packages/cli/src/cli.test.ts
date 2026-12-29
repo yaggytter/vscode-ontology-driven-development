@@ -546,3 +546,26 @@ describe("oont <command> --help", () => {
     expect((await runAsync(["no-such-command", "--help"])).code).toBe(2);
   });
 });
+
+describe("oont and examples", () => {
+  const WRONG = `objectOntology: 1
+exprLanguage: cel
+name: Examples
+actionTypes:
+  join:
+    parameters: { seats: { type: integer, required: true } }
+    validations: [{ id: capacity, description: Fits., expr: seats < 4 }]
+    examples: [{ name: Four fit, input: { seats: 4 }, expect: accepted }]
+`;
+
+  it("REQ-051 validateOntologies, exportOntology: an example that does not fit the expressions fails both", async () => {
+    writeFileSync(join(dir, "wrong.oont.yaml"), WRONG);
+    const validated = await runAsync(["validate", "wrong.oont.yaml"]);
+    expect(validated.code).toBe(1);
+    expect(validated.out).toContain('wrong.oont.yaml:8:63: error: Example "Four fit" expects accepted, but capacity is false: seats < 4 (seats = 4). [example-mismatch]');
+    const exported = await runAsync(["export", "summary", "wrong.oont.yaml"]);
+    expect([exported.code, exported.out]).toEqual([1, ""]);
+    writeFileSync(join(dir, "wrong.oont.yaml"), WRONG.replace("seats < 4", "seats <= 4"));
+    expect((await runAsync(["validate", "--strict", "wrong.oont.yaml"])).code).toBe(0);
+  });
+});

@@ -1,7 +1,8 @@
 import { isScalar, type Node } from "yaml";
 import type { YamlPath } from "../locate";
-import type { ObjectOntology, OoDiagnostic, OoProperty, OoValidation, SourceRange } from "../model";
-import { createChecker, isReservedName, type ExpressionProblem, type ExprObjectType, type ExprType } from "./cel";
+import type { ObjectOntology, OoActionType, OoDiagnostic, OoProperty, OoValidation, SourceRange } from "../model";
+import { createChecker, isReservedName, type ExpressionProblem } from "./cel";
+import type { ExprObjectType, ExprType } from "./celEnvironment";
 import type { Report } from "./report";
 
 export interface ExpressionInputs {
@@ -24,7 +25,7 @@ export function checkExpressions(ontology: ObjectOntology, inputs: ExpressionInp
   checkNames(ontology, inputs);
   const check = createChecker(typeTable(ontology, inputs.hasErrorIn));
   return ontology.actionTypes.flatMap((action) => {
-    const variables = new Map<string, ExprType>(action.parameters.map((p) => [p.id, p]));
+    const variables = variablesOf(action);
     const anyVariable = inputs.hasErrorIn(["actionTypes", action.apiName, "parameters"]);
     return action.validations.flatMap((validation): OoDiagnostic[] => {
       const { expr } = validation;
@@ -42,11 +43,15 @@ export function checkExpressions(ontology: ObjectOntology, inputs: ExpressionInp
   });
 }
 
+export function variablesOf(action: OoActionType): Map<string, ExprType> {
+  return new Map(action.parameters.map((p) => [p.id, p]));
+}
+
 /**
  * The object types and interfaces as expressions see them. The checks take
  * only this table, so that types of other files can be added to it later.
  */
-function typeTable(ontology: ObjectOntology, hasErrorIn: ExpressionInputs["hasErrorIn"]): Map<string, ExprObjectType> {
+export function typeTable(ontology: ObjectOntology, hasErrorIn: ExpressionInputs["hasErrorIn"]): Map<string, ExprObjectType> {
   const table = new Map<string, ExprObjectType>();
   // A link that could not be read may be any name on any type.
   const hasAllLinks = !hasErrorIn(["linkTypes"]);

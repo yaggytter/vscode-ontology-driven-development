@@ -100,7 +100,7 @@ The [hands-on tutorial](tutorial-requirements-to-ontology.md) goes through these
 
 ## Current limits
 
-- The tools do not evaluate the `expr` of a validation. With `exprLanguage: cel` they check that it is [written correctly](../reference/object-ontology-format.md#expressions), not that it means what the description says.
+- The tools do not check that the `expr` of a validation means what the description says. With `exprLanguage: cel` they check that it is [written correctly](../reference/object-ontology-format.md#expressions) and gives the results that the [examples](../reference/object-ontology-format.md#examples) expect. They cannot tell about a case that has no example.
 - Verification (does the code match the ontology?) is manual for now.
 - There is no dedicated place yet for read-only queries such as "list" or "search". Keep them in the requirements list if you need them.
 

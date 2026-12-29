@@ -176,6 +176,13 @@ suite("Ontology-Driven Development — Object Ontology", () => {
       assert.strictEqual(await untitledDocumentsAfterExport(command, EXPORTABLE.replace("objectType: Truck, set", "objectType: Trukc, set")), 0);
     });
 
+    test(`REQ-043 exportOntology: ${command} opens nothing when an example does not fit the expressions`, async () => {
+      const action = "  weigh:\n    parameters: { kg: { type: integer } }\n    validations: [{ id: light, description: Light., expr: kg < 4 }]\n    examples: [{ name: Four, input: { kg: 4 }, expect: accepted }]\n";
+      const content = `${EXPORTABLE.replace("objectOntology: 1\n", "objectOntology: 1\nexprLanguage: cel\n").replace("actionTypes:\n", `actionTypes:\n${action}`)}`;
+      assert.ok(content.includes("exprLanguage: cel") && content.includes("weigh:"));
+      assert.strictEqual(await untitledDocumentsAfterExport(command, content), 0);
+    });
+
     test(`REQ-043 exportOntology: ${command} opens nothing when the YAML has a syntax error`, async () => {
       assert.strictEqual(await untitledDocumentsAfterExport(command, `${EXPORTABLE}name: Twice\n`), 0);
     });

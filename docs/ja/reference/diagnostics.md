@@ -54,6 +54,9 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`example-actor-invalid`](#example-actor-invalid) | エラー |
 | [`example-now-missing`](#example-now-missing) | エラー |
 | [`example-object-missing`](#example-object-missing) | エラー |
+| [`example-mismatch`](#example-mismatch) | エラー |
+| [`example-expr-error`](#example-expr-error) | エラー |
+| [`example-not-evaluated`](#example-not-evaluated) | お知らせ |
 | [`validation-example-missing`](#validation-example-missing) | お知らせ |
 | [`object-key-missing`](#object-key-missing) | エラー |
 | [`object-key-duplicate`](#object-key-duplicate) | エラー |
@@ -1100,6 +1103,90 @@ objects:
 ```
 
 直し方：主キーを直すか、`given` にモノを足します。
+
+### `example-mismatch`
+
+式の結果が、例の期待と違います。メッセージに、その式と、使った値が出ます。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Room R-1 is open., expr: "room.roomId != 'R-1'" }
+    examples:
+      - { name: Room R-1, input: { room: R-1 }, expect: accepted }
+      - { name: Room R-2, input: { room: R-2 }, expect: { rejectedBy: [open] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }, { roomId: R-2 }]
+```
+
+直し方：式と例のどちらが間違いかを確かめて、間違っているほうを直します。
+
+### `example-expr-error`
+
+例のデータで評価したら、式が途中で落ちました。多くは、値のない項目を使ったためです。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      name: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: named, description: The room has a name., expr: "room.name != ''" }
+    examples:
+      - { name: No name, input: { room: R-1 }, expect: { rejectedBy: [named] } }
+      - { name: With a name, input: { room: R-1 }, given: { Room: [{ roomId: R-1, name: Blue }] }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：先に、値があるかを確かめます（`has(room.name) && room.name != ''`）。
+
+### `example-not-evaluated`
+
+例と比べなかった条件があります。`exprLanguage: cel` がない、`expr` がない、`matches` を使っている、式の入れ子が深すぎる、例のモノが5,000件以上ある、1つのファイルの例の評価が多すぎる、のどれかです。どれかはメッセージに出ます。アクションごとに1回出ます。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Open room, input: { room: R-1 }, expect: accepted }
+      - { name: Closed room, input: { room: R-2 }, expect: { rejectedBy: [open] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }, { roomId: R-2 }]
+```
+
+直し方：メッセージにあるものを足すか、その条件は実装のテストで確かめます。
 
 ### `validation-example-missing`
 
