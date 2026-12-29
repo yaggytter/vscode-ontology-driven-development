@@ -653,7 +653,7 @@ Usage:
 oont: Cannot read missing.oont.yaml: no such file or directory.
 oont: No Object Ontology files (*.oont.yaml, *.oont.yml, *.oont.json) found in empty.
 oont: Unknown format "xml". Use text or json.
-oont: Unknown export "room-booking.oont.yaml". Use tools, summary, turtle or cases.
+oont: Unknown export "room-booking.oont.yaml". Use tools, summary, turtle, states or cases.
 oont: Unknown command "frobnicate".
 ```
 

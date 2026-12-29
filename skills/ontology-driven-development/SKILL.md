@@ -94,6 +94,7 @@ For any change in behavior, do these before touching code:
    - Take the expected result from the requirement or from the user, not from the expression you just wrote. When both come from the same reading, they agree even if it is wrong. Show the examples to the user: they are easier to check than expressions.
 6. If the system runs an action type instead of a user (on a schedule, or when something happens), set its `trigger`.
 7. Run the check command until it reports 0 errors and 0 warnings.
+8. Commit the ontology change, then see what it reaches: `oont impact origin/main..HEAD --ontology <file> --code <path>...`. Read the code of each affected action type before you change any. Tell the user about each change marked `breaks data` or `breaks tools`, and ask how existing data and agents will move.
 
 Show the ontology diff to the user and agree on the concepts and operations before implementing. Do this even for small changes.
 

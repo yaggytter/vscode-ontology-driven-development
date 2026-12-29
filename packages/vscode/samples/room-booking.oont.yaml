@@ -93,6 +93,7 @@ actionTypes:
         input: { room: R-B, startsAt: "2026-11-19T15:00:00+09:00", endsAt: "2026-11-19T16:00:00+09:00" }
         expect: accepted
       - { name: 解放された予約とは重なってよい, input: { room: R-B, startsAt: "2026-11-18T13:00:00+09:00", endsAt: "2026-11-18T14:00:00+09:00" }, expect: accepted }
+    allowedFrom: { room: { status: [active] } }
     parameters:
       bookingId: { type: string, required: true }
       room: { type: objectRef, objectType: Room, required: true }
@@ -142,6 +143,7 @@ actionTypes:
       - name: 取消済みは断る
         given: { Booking: [ { bookingId: B-1003, status: cancelled } ] }
         expect: { rejectedBy: [notStarted] }
+    allowedFrom: { booking: { status: [reserved] } }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
       requestedBy: { type: objectRef, objectType: Member, from: actor }
@@ -169,6 +171,7 @@ actionTypes:
       - { name: 15分と1秒前は断る, input: { checkedInAt: "2026-11-19T14:44:59+09:00" }, expect: { rejectedBy: [within15min] } }
       - { name: 15分と1秒後は断る, input: { checkedInAt: "2026-11-19T15:15:01+09:00" }, expect: { rejectedBy: [within15min] } }
       - { name: 利用中の予約は断る, input: { booking: B-1001, checkedInAt: "2026-11-18T10:00:00+09:00" }, expect: { rejectedBy: [reservedOnly] } }
+    allowedFrom: { booking: { status: [reserved] } }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
       checkedInAt: { type: timestamp, required: true }
@@ -203,6 +206,7 @@ actionTypes:
       - { name: 15分ちょうどで解放する, expect: accepted }
       - { name: 14分59秒では断る, now: "2026-11-19T15:14:59+09:00", expect: { rejectedBy: [noShow] } }
       - { name: 利用中の予約は断る, input: { booking: B-1001 }, expect: { rejectedBy: [noShow] } }
+    allowedFrom: { booking: { status: [reserved] } }
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:

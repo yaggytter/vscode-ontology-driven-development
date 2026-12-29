@@ -430,9 +430,57 @@ room-booking.oont.yaml:65:61: error: Example "定員ちょうどは通る" expec
 
 同じ例を、自分の実装のテストに流すこともできます。[`oont export cases`](../reference/cli.md#oont-export-cases) を見てください。
 
-## 9. サンプルと見比べる
+## 9. どの状態で実行できるかを書く
 
-**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、`x-retention` のメモがある、サンプルオブジェクトがある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
+取り消した予約には、チェックインできないはずです。それはどこかに書いてあるでしょうか。`cancelBooking`・`checkIn`・`releaseNoShow` の `requirements:` の下に、実行できる状態を足します。
+
+```yaml
+    allowedFrom: { booking: { status: [reserved] } }
+```
+
+`allowedFrom` だけでは何も断りません。条件が守るはずのことを書くもので、`oont validate` が条件と比べます。
+
+```text
+$ oont validate room-booking.oont.yaml
+room-booking.oont.yaml:64:5: info: No example of reserveRoom is rejected by "会議室が利用停止中でないこと", "同じ会議室の予約済み・利用中の予約と時間帯が重ならないこと". [validation-example-missing]
+room-booking.oont.yaml:110:31: warning: allowedFrom of checkIn does not name booking.status "inUse" or "cancelled" or "released", but no validation always rejects it. [allowed-from-mismatch]
+room-booking.oont.yaml:123:31: warning: allowedFrom of releaseNoShow does not name booking.status "inUse" or "cancelled" or "released", but no validation always rejects it. [allowed-from-mismatch]
+1 file checked: 0 errors, 2 warnings, 1 info
+```
+
+`cancelBooking` は問題ありませんが、残りの2つは、取り消した予約でも通ってしまいます。`checkIn` の `validations:` に、抜けていた条件を足します。
+
+```yaml
+      - description: 予約済みの予約だけにチェックインできる
+        expr: "booking.status == 'reserved'"
+```
+
+`releaseNoShow` には条件が1つもないので、`sideEffects:` の上に足します。
+
+```yaml
+    validations:
+      - description: 開始から15分たった予約済みの予約だけを解放できる
+        expr: "booking.status == 'reserved' && now - booking.startsAt >= duration('15m')"
+```
+
+これで警告は消えます。続けて、状態を図にします。
+
+```text
+$ oont export states room-booking.oont.yaml
+stateDiagram-v2
+  %% Booking.status
+  [*] --> reserved: reserveRoom
+  reserved --> cancelled: cancelBooking
+  reserved --> inUse: checkIn
+  reserved --> released: releaseNoShow
+  %% No action leaves: inUse, cancelled, released
+```
+
+この文字を `mermaid` のコードブロックに入れると、GitHub では図になります。最後の行は、出ていく操作のない状態です。本当にそこで終わりなのかを、業務の人と確かめてください。利用中になった予約がどう終わるかは、まだどこにも書いてありません。それが必要なら、次の要件になります。
+
+## 10. サンプルと見比べる
+
+**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、会議室を予約する `reserveRoom` にも `allowedFrom` がある（会議室が利用できること）、`x-retention` のメモがある、サンプルオブジェクトがある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
 
 ## このチュートリアルでしたこと
 
@@ -441,6 +489,7 @@ room-booking.oont.yaml:65:61: error: Example "定員ちょうどは通る" expec
 - 各要素を要件につなぎ、`requirement-unreferenced` で残りの作業を、`requirement-undefined` で打ち間違いを見つけた
 - 図、Inspector、アクションパネル、SPARQL でレビューした
 - 例を書き、間違った条件を見つけた
+- 実行できる状態を書き、状態を確かめていない2つのアクションを見つけた
 - `oont validate` で検証し、`oont export summary` でエージェント向けのコンテキストを作った
 
 ## 次のステップ

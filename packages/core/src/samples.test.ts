@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildStateDiagram } from "./export/stateDiagram";
 import { parseObjectOntology } from "./parse";
 
 const ROOT = join(__dirname, "..", "..", "..");
@@ -41,5 +42,24 @@ describe("the expressions people copy", () => {
       expect(rejectedBy, action.apiName).toEqual(expect.arrayContaining(["accepted", ...action.validations.map(({ id }) => id)]));
     }
     expect(diagnostics.map((d) => d.code)).not.toContain("example-not-evaluated");
+  });
+
+  it.each(["room-booking.oont.yaml", "starter.oont.yaml"])("REQ-060 createSample: each action of %s that checks a state has allowedFrom", (name) => {
+    const { ontology } = parseObjectOntology(new Map(ontologies).get(name) ?? "");
+    const checksState = (ontology?.actionTypes ?? []).filter((action) => action.validations.some(({ expr }) => action.parameters.some((p) => p.objectType !== undefined && expr?.includes(`${p.id}.status`))));
+    expect(checksState.length).toBeGreaterThan(0);
+    expect(checksState.filter((action) => !action.allowedFrom).map((action) => action.apiName)).toEqual([]);
+  });
+
+  it("REQ-060 createSample: the states of a booking in the room booking sample", () => {
+    const { ontology } = parseObjectOntology(new Map(ontologies).get("room-booking.oont.yaml") ?? "");
+    expect(ontology && buildStateDiagram(ontology, "Booking.status")).toBe(`stateDiagram-v2
+  %% Booking.status
+  [*] --> reserved: reserveRoom
+  reserved --> cancelled: cancelBooking
+  reserved --> inUse: checkIn
+  reserved --> released: releaseNoShow
+  %% No action leaves: inUse, cancelled, released
+`);
   });
 });
