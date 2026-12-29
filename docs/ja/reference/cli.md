@@ -33,6 +33,7 @@ oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
 oont export states  <file> [--type <ObjectType.property>] [-o <out>]
 oont export cases   <file> [--actions <name>,...] [-o <out>]
+oont slice    <file> <name>... [--requirement <id>]... [--objects] [--format yaml|summary] [-o <out>]
 oont [<command>] --help
 oont --version
 ```
@@ -51,6 +52,7 @@ oont --version
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
 | `export states` | モノの状態がアクションでどう移り変わるかを、Mermaid の文字で書き出します。**ODD: 状態遷移図 (Mermaid) をエクスポート...** と同じ内容です。 |
 | `export cases` | アクション型の例を、実装のテストに流せる JSON で書き出します。 |
+| `slice` | 指定した要素や要件に関係する部分だけを書き出します。 |
 | `--help`、`-h` | 使い方を表示し、終了コード 0 で終わります。コマンドの後ろ（`oont validate --help`）でも同じで、コマンドは実行しません。 |
 | `--version`、`-v` | CLI の版を表示します。 |
 
@@ -628,13 +630,51 @@ oont export cases room-booking.oont.yaml -o test/cases.json
 
 このテストでわかるのは、実装が例と違うところです。例のない場合については、何もわかりません。
 
+## `oont slice`
+
+```sh
+oont slice booking.oont.yaml reserveRoom                    # この操作に関係するもの
+oont slice booking.oont.yaml --requirement REQ-003          # この要件に関係するもの
+oont slice booking.oont.yaml Room Booking --objects         # 型を2つ。例のデータも
+oont slice booking.oont.yaml reserveRoom --format summary   # LLM のコンテキスト用の Markdown
+```
+
+大きなオントロジーは、人にもエージェントにも、全体を読むのが大変です。`oont slice` は、指定した要素に関係するものだけを、1つのオントロジーとして書き出します。このリポジトリのオントロジーでは、アクション1つの要約が全体の要約の1割ほどです。小さなファイルでは、あまり減りません。
+
+```text
+# Slice of booking.oont.yaml: objectTypes.Room. Do not edit; edit the source.
+# Only in part: Member, Booking.
+# Left out: the examples of suspendRoom.
+```
+
+**切り抜きは読むためのものです。** 直すのは元のファイルだけで、`oont` が切り抜きを元に書き戻すことはありません。
+
+指定できるのは、オブジェクト型、インターフェース、リンク型、アクション型です。同じ名前の要素が2つあるときは、`linkTypes.bookingRoom` のように書きます。複数を指定すると、どれかに関係するものがすべて入ります。
+
+| 指定するもの | 書いてあるまま入るもの |
+| --- | --- |
+| アクション型 | そのアクション、パラメーターとルールの型、ルールのリンク、条件が読むリンクとその先の型。 |
+| オブジェクト型 | その型、つながるリンク、その型を作る・変える・消すアクションと、そのルールの型とリンク。 |
+| インターフェース | そのインターフェースと、実装する型。 |
+| リンク型 | そのリンク、両端の型、それを作る・消すアクション。 |
+| `--requirement <id>` | その要件を参照する要素（validation での参照も含む）のそれぞれに関係するもの。 |
+
+- **ほかの型は、一部だけが入ります。** 相手がだれかを示すためのもので、表示名、主キー、切り抜きの中のリンクや条件に要るプロパティだけを持ちます。どの型が一部だけかは、先頭のコメントに出ます。
+- 切り抜きの中で使っている要件とインターフェースも入ります。要素の説明、コメント、`x-` の項目は残ります。ファイル全体の説明と、いちばん外側の `x-` の項目は入りません。例のデータから落としたリンクの値は、先頭のコメントに端の名前が出ます。
+- **`--objects` を付けなければ**、例のデータと、アクションの `examples` は入りません（例はデータを使うため）。付けると、書いてあるまま入った型のデータと、使うデータがすべてそろっている例が入ります。
+- `reversedBy` のうち、切り抜きにないアクションの名前は落とし、コメントに書きます。
+- `exprLanguage: cel` なら、条件の構文を読んで、使っているリンクを探します。ほかのファイルでは `.room` のようなリンクの端の名前を探すので、**見落とすことがあります**。
+- 元のファイルにエラーも警告もなければ、切り抜きにもありません。元が JSON でも、YAML で書き出します。
+
+知らない名前、どこからも参照されない要件、エラーのあるファイル、`-o` に元のファイルを指定したときは、何も書かずに終了コード 2 で終わります。オントロジーの*変更*が何に響くかは、[`oont impact`](#oont-impact) で調べます。
+
 ## 終了コード
 
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
 | 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact` と `review-context` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact` と `review-context` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`slice` では、ファイルにエラーがある、知らない名前を書いた、`-o` が元のファイルを指している。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 
@@ -698,7 +738,7 @@ text 形式はエージェントにも読みやすく、終了コードでオン
 *.oont.yaml を編集したら `oont validate <ファイル>` を実行し、エラーをすべて直してから次に進むこと。
 ```
 
-オントロジーをエージェントのコンテキストに渡したり、アクションをツールとして提供したりするときは、`oont export summary` と `oont export tools` を使います。[チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md)と[チュートリアル8](../ai/tutorial-8-claude-code-object-ontology.md)をご覧ください。
+オントロジーが大きいときは、作業する要素の[切り抜き](#oont-slice)を先に読ませます。オントロジーをエージェントのコンテキストに渡したり、アクションをツールとして提供したりするときは、`oont export summary` と `oont export tools` を使います。[チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md)と[チュートリアル8](../ai/tutorial-8-claude-code-object-ontology.md)をご覧ください。
 
 ## 関連ページ
 

@@ -7,6 +7,7 @@ import { exportCommand } from "./export";
 import { coverageCommand, traceCommand } from "./rootChecks";
 import { impactCommand } from "./impact";
 import { reviewContextCommand } from "./reviewContext";
+import { sliceCommand } from "./slice";
 import { validateCommand } from "./validate";
 
 /**
@@ -37,6 +38,8 @@ const USAGE = `Usage:
   oont export turtle  <file> [-o <out>]
   oont export states  <file> [--type <ObjectType.property>] [-o <out>]
   oont export cases   <file> [--actions <name>,...] [-o <out>]
+  oont slice    <file> <name>... [--requirement <id>]... [--objects]
+                [--format yaml|summary] [-o <out>]
   oont [<command>] --help
   oont --version
 
@@ -99,6 +102,12 @@ export    Writes the agent tool definitions, the LLM context summary or the
           Nothing is written when the file has errors. The tools are the action
           types that agents may call (see callers); --actions keeps only the
           named ones, in tools and cases.
+slice     Writes only what belongs to the named elements (API names, or
+          actionTypes.reserveRoom) or requirements, as an ontology of its own
+          or as a summary. For reading a large ontology: the source stays the
+          only place to edit. Types that only show who the other side is are
+          there in part. --objects adds example objects and examples. Exit code
+          2: an unknown name, or a file with errors.
 `;
 
 const defaultIo: CliIo = {
@@ -118,6 +127,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ["impact", impactCommand],
   ["review-context", reviewContextCommand],
   ["export", exportCommand],
+  ["slice", sliceCommand],
 ]);
 
 // Ontology: objectTypes.ValidationRun, actionTypes.exportOntology, actionTypes.exportReviewContext (REQ-051)

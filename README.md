@@ -79,6 +79,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | Checks that each code commit's `Ontology:` trailer names elements that were in the ontology before the commit, with `Requirements:` IDs from its registry. |
 | `oont impact <base>..<head> --ontology <file> [--code <path>...]` | Lists what a change of the ontology reaches: action types, requirements, code and agent tools. Also compares two files. |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, the impact of the ontology change, and the diffs. It calls no LLM. |
+| `oont slice <file> <name>... [--requirement <id>]... [--format yaml\|summary] [-o <out>]` | Writes only what belongs to the named elements or requirements, to read a large ontology in parts. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
 
 The CLI runs locally, with no network access and no telemetry. Install it from npm (Node.js 22.12 or later):

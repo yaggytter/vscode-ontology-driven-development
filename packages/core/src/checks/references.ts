@@ -46,6 +46,11 @@ function withInterfaces(ontology: ObjectOntology, apiName: string, seen: Readonl
   return parents.reduce((all, parent) => withInterfaces(ontology, parent, all), new Set([...seen, apiName]) as ReadonlySet<string>);
 }
 
+/** Every interface that the type implements or extends. */
+export function interfacesAbove(ontology: ObjectOntology, apiName: string): ReadonlySet<string> {
+  return new Set([...withInterfaces(ontology, apiName)].filter((name) => name !== apiName));
+}
+
 /** An interface fits the types that implement it, in both directions. */
 export function typesFit(ontology: ObjectOntology, a: string, b: string): boolean {
   return withInterfaces(ontology, a).has(b) || withInterfaces(ontology, b).has(a);
