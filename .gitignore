@@ -48,3 +48,6 @@ review-context.md
 # Copied from the workspace root by scripts/prepare-package.mjs when packing
 /packages/cli/LICENSE
 /packages/core/LICENSE
+
+# Written by npm test
+examples/cases-nodejs/cases.json

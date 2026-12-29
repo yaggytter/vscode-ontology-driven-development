@@ -9,6 +9,7 @@ import {
   agentActionProblem,
   agentToolsJson,
   buildContextSummary,
+  casesJson,
   objectOntologyToTurtle,
   checkObjectOntology,
   sharedNamespaceInfo,
@@ -35,6 +36,7 @@ const USAGE = `Usage:
   oont export tools   <file> [--actions <name>,...] [-o <out>]
   oont export summary <file> [-o <out>]
   oont export turtle  <file> [-o <out>]
+  oont export cases   <file> [--actions <name>,...] [-o <out>]
   oont [<command>] --help
   oont --version
 
@@ -68,9 +70,11 @@ review-context
           ontology and code diffs. No LLM is called; an agent does the review.
 export    Writes the agent tool definitions, the LLM context summary or the
           Turtle (RDF) projection, exactly as the VS Code extension does.
+          "cases" writes the examples as JSON that tests of your code can run:
+          the data before, the input, and what to expect.
           Nothing is written when the file has errors. The tools are the action
           types that agents may call (see callers); --actions keeps only the
-          named ones.
+          named ones, in tools and cases.
 `;
 
 const defaultIo: CliIo = {
@@ -228,13 +232,30 @@ const EXPORTERS: Record<string, (ontology: ObjectOntology, options: ExportOption
   tools: agentToolsJson,
   summary: (ontology) => buildContextSummary(ontology),
   turtle: (ontology) => objectOntologyToTurtle(ontology),
+  cases: casesJson,
 };
+const EXPORT_KINDS = "tools, summary, turtle or cases";
+
+/** What is wrong with a name in `--actions`, or undefined. */
+function actionProblem(kind: string, ontology: ObjectOntology, name: string): string | undefined {
+  if (kind === "tools") {
+    return agentActionProblem(ontology, name);
+  }
+  return ontology.actionTypes.some((a) => a.apiName === name) ? undefined : `The ontology has no action type "${name}".`;
+}
+
+function reportMissingExamples(ontology: ObjectOntology, actions: readonly string[] | undefined, io: CliIo): void {
+  const chosen = ontology.actionTypes.filter((a) => actions?.includes(a.apiName) ?? true);
+  if (chosen.every((a) => (a.examples ?? []).length === 0)) {
+    io.stderr("oont: The action types have no examples, so there are no cases.\n");
+  }
+}
 
 /** The names in `--actions a,b` (which may be repeated); undefined without the option. */
 function actionNames(kind: string, values: readonly string[] | undefined): string[] | undefined {
   if (values === undefined) return undefined;
-  if (kind !== "tools") {
-    throw new UsageError("--actions works only with export tools.");
+  if (kind !== "tools" && kind !== "cases") {
+    throw new UsageError("--actions works only with export tools and export cases.");
   }
   const names = values.flatMap((value) => value.split(",")).map((name) => name.trim());
   if (names.includes("")) {
@@ -243,7 +264,7 @@ function actionNames(kind: string, values: readonly string[] | undefined): strin
   return names;
 }
 
-// Ontology: actionTypes.exportOntology (REQ-040, REQ-041, REQ-042, REQ-043, REQ-051, REQ-009)
+// Ontology: actionTypes.exportOntology, actionTypes.exportCases (REQ-040, REQ-041, REQ-042, REQ-043, REQ-046, REQ-051, REQ-009)
 async function exportCommand(args: readonly string[], io: CliIo): Promise<number> {
   const { values, positionals } = parse(args, {
     output: { type: "string", short: "o" },
@@ -251,7 +272,7 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
   });
   const [kind, file, ...extra] = positionals;
   if (kind === undefined || !(kind in EXPORTERS)) {
-    throw new UsageError(kind === undefined ? "export needs a kind: tools, summary or turtle." : `Unknown export "${kind}". Use tools, summary or turtle.`);
+    throw new UsageError(kind === undefined ? `export needs a kind: ${EXPORT_KINDS}.` : `Unknown export "${kind}". Use ${EXPORT_KINDS}.`);
   }
   if (file === undefined || extra.length > 0) {
     throw new UsageError("export needs exactly one file.");
@@ -271,9 +292,12 @@ async function exportCommand(args: readonly string[], io: CliIo): Promise<number
     return EXIT_FAILED;
   }
   const { ontology } = parsed;
-  const problem = actions?.map((name) => agentActionProblem(ontology, name)).find((p) => p !== undefined);
+  const problem = actions?.map((name) => actionProblem(kind, ontology, name)).find((p) => p !== undefined);
   if (problem !== undefined) {
     throw new UsageError(problem);
+  }
+  if (kind === "cases") {
+    reportMissingExamples(ontology, actions, io);
   }
   const output = await EXPORTERS[kind](ontology, { actions });
   if (typeof values.output === "string") {

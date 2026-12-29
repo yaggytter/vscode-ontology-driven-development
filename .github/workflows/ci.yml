@@ -35,6 +35,9 @@ jobs:
         run: |
           node packages/cli/bin/oont.js --version
           node packages/cli/bin/oont.js validate --strict packages/vscode/samples examples packages/core/fixtures ontology skills
+      - name: Run the examples of an ontology against an implementation
+        run: npm test
+        working-directory: examples/cases-nodejs
       - name: Ontology traceability (Ontology comments in code and tests)
         run: node packages/cli/bin/oont.js trace --strict ontology --code packages/core/src --code packages/cli/src --code packages/vscode/src --code packages/vscode/webview
       - name: Validation coverage (each validation is named in a test)

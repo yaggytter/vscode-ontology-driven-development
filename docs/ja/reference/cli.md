@@ -28,6 +28,7 @@ oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
+oont export cases   <file> [--actions <name>,...] [-o <out>]
 oont [<command>] --help
 oont --version
 ```
@@ -42,6 +43,7 @@ oont --version
 | `export tools` | エージェントが呼べるアクション型を、AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
 | `export turtle` | RDF に変換したモデルを Turtle で書き出します。**ODD: Object Ontology を Turtle (OWL) としてエクスポート...** と同じ内容です。 |
+| `export cases` | アクション型の例を、実装のテストに流せる JSON で書き出します。 |
 | `--help`、`-h` | 使い方を表示し、終了コード 0 で終わります。コマンドの後ろ（`oont validate --help`）でも同じで、コマンドは実行しません。 |
 | `--version`、`-v` | CLI の版を表示します。 |
 
@@ -311,10 +313,10 @@ oont export summary room-booking.oont.yaml            # 標準出力へ
 oont export tools room-booking.oont.yaml -o tools.json
 ```
 
-- 種類（`tools`、`summary`、`turtle`）のあとに、ファイルを1つだけ指定します。
+- 種類（`tools`、`summary`、`turtle`、[`cases`](#oont-export-cases)）のあとに、ファイルを1つだけ指定します。
 - `export tools` では、`--actions reserveRoom,cancelBooking` で、指定したアクション型だけをオントロジーに書いた順に出せます。アクション型にない名前と、[`callers`](object-ontology-format.md#callers) に `agent` を含まないアクション型は、使い方のエラー（終了コード 2）で、何も書き出しません。エージェントごとに、必要なツールだけを渡すときに使います。
 - `-o` がなければ標準出力に書きます。`-o <out>` を付けるとそのファイル（カレントディレクトリからの相対パス）に書き、既存のファイルは上書きします。
-- 出力は、拡張機能の同名のエクスポートとまったく同じです。たとえば `examples/claude-code/object-ontology-mcp/delivery/` の配送サンプルに `oont export tools` を実行すると、同梱の `delivery-ops.tools.json` と1バイトも違わない出力になります。
+- `tools`、`summary`、`turtle` の出力は、拡張機能の同名のエクスポートとまったく同じです。たとえば `examples/claude-code/object-ontology-mcp/delivery/` の配送サンプルに `oont export tools` を実行すると、同梱の `delivery-ops.tools.json` と1バイトも違わない出力になります。
 - 診断は標準エラーに書きます。**ファイルにエラーがあると何も出力せず**、終了コード 1 で終わります。警告だけならエクスポートします。
 
 ```text
@@ -332,6 +334,53 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 ```
 
 要約の出力例は [ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md#7-cli-で確かめる)にあります。
+
+### `oont export cases`
+
+```sh
+oont export cases room-booking.oont.yaml -o test/cases.json
+```
+
+アクション型の[例](object-ontology-format.md#例)を JSON で書き出します。1件ずつ、実装のテストに流せます。拡張機能には、このコマンドはありません。
+
+```json
+{
+  "caseFormat": 1,
+  "ontology": "Meeting Room Booking",
+  "links": [],
+  "cases": [
+    {
+      "title": "reserveRoom/capacity: 定員より1人多い",
+      "action": "reserveRoom",
+      "callers": ["user", "agent"],
+      "now": "2026-11-19T15:00:00+09:00",
+      "input": { "room": "R-A", "attendees": 5 },
+      "given": { "Room": [{ "roomId": "R-A", "capacity": 4 }], "Booking": [] },
+      "expect": { "outcome": "rejected", "rejectedBy": ["capacity"] }
+    }
+  ]
+}
+```
+
+| 項目 | 意味 |
+| --- | --- |
+| `links` | データの中で一覧になるリンク（`Order.tags` など）。順番を見ずに比べます。 |
+| `title` | テストの名前。断る例には validation の `id` が入り、`oont coverage` が探す形になります。2つ以上なら `reserveRoom/(capacity, overlap): ...` です。 |
+| `callers` | このアクションを実行できる相手。ファイルに書いていないときも入ります。 |
+| `now`、`actor` | 例にあるときだけ入ります。 |
+| `input`、`given` | `exampleDefaults` と `objects` を重ねた値。`given` には、すべての型のモノが全部入ります。リンクは片側にだけ書きます。`foreignKey` を持つ側、なければ `cardinality: one` の側、両端が同じなら `from` の側です。`foreignKey` があると、その側にプロパティとリンクの名前の両方が入り（`"roomId": "R-A", "room": "R-A"`）、つなぎも両方を返します。 |
+| `expect.after` | 通る例で、`rules` を当てたあとのモノの全部。断る例では、データが `given` のまま変わらないのが正解です。 |
+| `expect.ignore` | システムが決める `generated: true` のプロパティ（`Booking.bookingId` など）。比べる前に、両方から外します。 |
+| `expect.afterOmitted` | `after` がない理由。ルールだけでは、あとのデータが決まらないときに入ります。ルールの `description` に条件が書いてある、消すモノにリンクがある、などです。 |
+
+- 副作用は入りません。別にテストしてください。
+- 例が1件もなければ `cases` は空になり、そのことを標準エラーに書きます。
+- `--actions` を付けると、そのアクション型の例だけを書き出します。アクション型にない名前は、使い方のエラー（終了コード 2）です。
+- どの例にもデータの全部が入るので、長いファイルになります。リポジトリに入れるより、テストの直前に作ることを勧めます。
+
+自分で書くのは「つなぎ」です。`given` を入れ、自分のコードを呼び、結果をオントロジーの言葉で返します。Node.js と SQLite の見本が [`examples/cases-nodejs`](https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/examples/cases-nodejs) にあります。つなぎに `expect` を渡さないでください。そのまま返すだけで合格できてしまいます。
+
+このテストでわかるのは、実装が例と違うところです。例のない場合については、何もわかりません。
 
 ## 終了コード
 
@@ -358,7 +407,7 @@ Usage:
 oont: Cannot read missing.oont.yaml: no such file or directory.
 oont: No Object Ontology files (*.oont.yaml, *.oont.yml, *.oont.json) found in empty.
 oont: Unknown format "xml". Use text or json.
-oont: Unknown export "room-booking.oont.yaml". Use tools, summary or turtle.
+oont: Unknown export "room-booking.oont.yaml". Use tools, summary, turtle or cases.
 oont: Unknown command "frobnicate".
 ```
 

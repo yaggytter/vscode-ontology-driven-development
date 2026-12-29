@@ -7,6 +7,7 @@ import {
   buildContextSummary,
   objectOntologyToTurtle,
   parseObjectOntology,
+  type CasesDocument,
 } from "@yaggytter/object-ontology-core";
 import { main, type CliIo } from "./cli";
 
@@ -492,7 +493,7 @@ describe("oont export tools --actions", () => {
       [["tools", ROOM, "--actions", "releaseNoShow"], "Agents may not call releaseNoShow: its callers are system."],
       [["tools", ROOM, "--actions", ""], "--actions needs names separated by commas."],
       [["tools", ROOM, "--actions", "reserveRoom,"], "--actions needs names separated by commas."],
-      [["summary", ROOM, "--actions", "reserveRoom"], "--actions works only with export tools."],
+      [["summary", ROOM, "--actions", "reserveRoom"], "--actions works only with export tools and export cases."],
     ] as const) {
       const result = await runAsync(["export", ...args, "-o", "actions.out"]);
       expect(result.code, args.join(" ")).toBe(2);
@@ -544,6 +545,44 @@ describe("oont <command> --help", () => {
   it("REQ-051 validateOntologies: after -- it is a path, and an unknown command is still an error", async () => {
     expect((await runAsync(["validate", "--", "--help"])).code).toBe(2);
     expect((await runAsync(["no-such-command", "--help"])).code).toBe(2);
+  });
+});
+
+// Ontology: actionTypes.exportCases
+describe("oont export cases", () => {
+  const EXAMPLES = join(REPO_ROOT, "packages", "core", "fixtures", "room-booking.examples.oont.yaml");
+  const titles = (out: string): string[] => (JSON.parse(out) as CasesDocument).cases.map((c) => c.title);
+
+  it("REQ-046 exportCases: writes the examples, or those of the named action types", async () => {
+    const all = await runAsync(["export", "cases", EXAMPLES]);
+    expect([all.code, all.err]).toEqual([0, ""]);
+    expect(titles(all.out)).toHaveLength(22);
+    expect(all.out).not.toContain("afterOmitted");
+    const some = await runAsync(["export", "cases", EXAMPLES, "--actions", "suspendRoom,checkIn", "-o", "cases.json"]);
+    expect([some.code, some.out]).toEqual([0, ""]);
+    expect(new Set(titles(readFileSync(join(dir, "cases.json"), "utf8")).map((t) => t.split(/[/:]/)[0]))).toEqual(new Set(["checkIn", "suspendRoom"]));
+  });
+
+  it("REQ-046 exportCases: says when there are no examples", async () => {
+    const result = await runAsync(["export", "cases", "clean.oont.yaml"]);
+    expect(result.code).toBe(0);
+    expect(titles(result.out)).toEqual([]);
+    expect(result.err).toBe("oont: The action types have no examples, so there are no cases.\n");
+  });
+
+  it("REQ-046, REQ-051 exportCases: exits 2 for an unknown action type or a file of another format", async () => {
+    const unknown = await runAsync(["export", "cases", EXAMPLES, "--actions", "noSuchAction"]);
+    expect([unknown.code, unknown.out]).toEqual([2, ""]);
+    expect(unknown.err).toContain('The ontology has no action type "noSuchAction".');
+    writeFileSync(join(dir, "other.yaml"), "name: X\n");
+    expect((await runAsync(["export", "cases", "other.yaml"])).code).toBe(2);
+  });
+
+  it("REQ-046, REQ-051 exportCases: exits 1 and writes nothing for an example that does not fit", async () => {
+    writeFileSync(join(dir, "wrong-example.oont.yaml"), readFileSync(EXAMPLES, "utf8").replace("attendees <= room.capacity", "attendees < room.capacity"));
+    const result = await runAsync(["export", "cases", "wrong-example.oont.yaml"]);
+    expect([result.code, result.out]).toEqual([1, ""]);
+    expect(result.err).toContain("[example-mismatch]");
   });
 });
 

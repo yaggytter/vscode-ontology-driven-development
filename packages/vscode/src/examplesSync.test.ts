@@ -58,3 +58,9 @@ describe("Claude Code examples stay in sync with the extension", () => {
     });
   });
 });
+
+describe("the Node.js example of running cases", () => {
+  it.each(["compare.mjs", "cases.test.mjs"])("ships %s as the agent skill has it", (file) => {
+    expect(read(REPO_ROOT, "examples", "cases-nodejs", file)).toBe(read(REPO_ROOT, "skills", "ontology-driven-development", "assets", "cases", file));
+  });
+});

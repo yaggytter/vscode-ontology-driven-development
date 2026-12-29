@@ -24,6 +24,7 @@ const files = [
   join(REPO_ROOT, "examples", "claude-code", "object-ontology-mcp", "delivery", "delivery-ops.oont.yaml"),
   join(REPO_ROOT, "examples", "claude-code", "object-ontology-mcp", "support", "support-desk.oont.yaml"),
   join(CORE_ROOT, "fixtures", "room-booking.p1.oont.yaml"),
+  join(CORE_ROOT, "fixtures", "room-booking.examples.oont.yaml"),
 ];
 
 describe("JSON Schema accepts existing and P1 files (A5)", () => {

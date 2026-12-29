@@ -28,6 +28,7 @@ oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
+oont export cases   <file> [--actions <name>,...] [-o <out>]
 oont [<command>] --help
 oont --version
 ```
@@ -42,6 +43,7 @@ oont --version
 | `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
+| `export cases` | Writes the examples of the action types as JSON that tests of your implementation can run. |
 | `--help`, `-h` | Prints the usage text and exits with code 0. After a command (`oont validate --help`) it does the same and does not run the command. |
 | `--version`, `-v` | Prints the CLI version. |
 
@@ -309,10 +311,10 @@ oont export summary room-booking.oont.yaml            # to standard output
 oont export tools room-booking.oont.yaml -o tools.json
 ```
 
-- The kind is `tools`, `summary` or `turtle`, and exactly one file follows it.
+- The kind is `tools`, `summary`, `turtle` or [`cases`](#oont-export-cases), and exactly one file follows it.
 - With `export tools`, `--actions reserveRoom,cancelBooking` writes only those action types, in the order of the ontology. A name that is not an action type, or an action type whose [`callers`](object-ontology-format.md#callers) do not include `agent`, is a usage error (exit code 2), and nothing is written. Use it to give each agent only the tools it needs.
 - Without `-o`, the output goes to standard output. With `-o <out>`, it is written to that file (relative to the current directory), replacing any existing file.
-- The output is identical to the extension's export of the same name. For example, `oont export tools` on the delivery sample in `examples/claude-code/object-ontology-mcp/delivery/` reproduces the shipped `delivery-ops.tools.json` byte for byte.
+- The output of `tools`, `summary` and `turtle` is identical to the extension's export of the same name. For example, `oont export tools` on the delivery sample in `examples/claude-code/object-ontology-mcp/delivery/` reproduces the shipped `delivery-ops.tools.json` byte for byte.
 - Diagnostics are printed to standard error. **If the file has errors, nothing is written** and the exit code is 1. Warnings alone do not stop the export.
 
 ```text
@@ -330,6 +332,53 @@ oont: notes.yaml is not an Object Ontology file (expected *.oont.yaml|yml|json o
 ```
 
 A sample of the summary output is in [the ODD tutorial](../odd/tutorial-requirements-to-ontology.md#7-check-it-with-the-cli).
+
+### `oont export cases`
+
+```sh
+oont export cases room-booking.oont.yaml -o test/cases.json
+```
+
+Writes the [examples](object-ontology-format.md#examples) of the action types as JSON, so that a test can run each of them against your implementation. The extension has no command for it.
+
+```json
+{
+  "caseFormat": 1,
+  "ontology": "Meeting Room Booking",
+  "links": [],
+  "cases": [
+    {
+      "title": "reserveRoom/capacity: One person more than seats",
+      "action": "reserveRoom",
+      "callers": ["user", "agent"],
+      "now": "2026-11-19T15:00:00+09:00",
+      "input": { "room": "R-A", "attendees": 5 },
+      "given": { "Room": [{ "roomId": "R-A", "capacity": 4 }], "Booking": [] },
+      "expect": { "outcome": "rejected", "rejectedBy": ["capacity"] }
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `links` | The links that are lists in the data, such as `Order.tags`. Compare those without their order. |
+| `title` | A name for the test. For a rejection it has the validation's `id`, as `oont coverage` looks for it. With two or more, `reserveRoom/(capacity, overlap): ...`. |
+| `callers` | Who may run the action, also when the file does not say. |
+| `now`, `actor` | Only when the example has them. |
+| `input`, `given` | With `exampleDefaults` and `objects` already filled in. `given` has all objects of every type. A link is written on one side only: the side with the `foreignKey`, else the side with `cardinality: one`, else `from`. With a `foreignKey`, that side has both the property and the name of the link (`"roomId": "R-A", "room": "R-A"`), and the adapter returns both. |
+| `expect.after` | For `accepted`: all objects after the `rules`. A rejection must leave the data as in `given`. |
+| `expect.ignore` | Properties with `generated: true` that the system makes, such as `Booking.bookingId`. Leave them out on both sides before you compare. |
+| `expect.afterOmitted` | Why there is no `after`: the rules alone do not say what the data is afterwards. For example, a rule has a `description` with a condition, or a deleted object has links. |
+
+- Side effects are not in the JSON. Test them yourself.
+- Without any examples, `cases` is empty, and a note goes to standard error.
+- With `--actions`, only the examples of those action types are written. A name that is not an action type is a usage error (exit code 2).
+- The file repeats the data in every case, so it is long. Make it right before the tests rather than keeping it in the repository.
+
+What you write yourself is an adapter: it loads `given`, calls your code and says what happened in the words of the ontology. A complete example with Node.js and SQLite is in [`examples/cases-nodejs`](https://github.com/yaggytter/vscode-ontology-driven-development/tree/main/examples/cases-nodejs). Do not give `expect` to the adapter: it could just return it.
+
+These tests find where your code differs from the examples. They say nothing about cases that have no example.
 
 ## Exit codes
 
@@ -356,7 +405,7 @@ Other messages you may see with exit code 2:
 oont: Cannot read missing.oont.yaml: no such file or directory.
 oont: No Object Ontology files (*.oont.yaml, *.oont.yml, *.oont.json) found in empty.
 oont: Unknown format "xml". Use text or json.
-oont: Unknown export "room-booking.oont.yaml". Use tools, summary or turtle.
+oont: Unknown export "room-booking.oont.yaml". Use tools, summary, turtle or cases.
 oont: Unknown command "frobnicate".
 ```
 
