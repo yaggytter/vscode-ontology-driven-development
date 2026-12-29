@@ -13,9 +13,7 @@ This project uses ontology-driven development. Before any change in behavior, fo
 | Ontology file | `ontology/<project>.oont.yaml` |
 | Requirements list | `ontology/requirements.md` |
 | Check command | `oont validate --strict ontology` |
-| Trace command | `oont trace --strict ontology` |
-| Coverage command | `oont coverage --strict ontology` |
-| Commits command | `oont commits origin/main..HEAD --ontology ontology/<project>.oont.yaml --code src` |
+| Full check command | `oont check --commits origin/main..HEAD` |
 | Test command | `npm test` |
 | Extra `x-` fields | none |
 

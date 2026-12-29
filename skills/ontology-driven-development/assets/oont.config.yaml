@@ -1,0 +1,15 @@
+# What `oont check` runs. Paths start at the folder of this file: put it in the root of the project.
+# It does not run your tests; run them first. An unknown field is an error.
+oontConfig: 1
+ontology: [ontology]
+code: [src]
+# Tests whose file names do not look like tests:
+# tests: [scenarios]
+# JUnit XML that your tests write. Then only tests that passed count, and each example needs one:
+# results: [reports/junit.xml]
+strict: true
+# Files that `oont export` wrote and that must be up to date:
+# exports:
+#   - { kind: tools, ontology: ontology/<project>.oont.yaml, file: agent/tools.json }
+# For --commits. `since` is the first commit with Ontology: trailers:
+commits: { ontology: ontology/<project>.oont.yaml }

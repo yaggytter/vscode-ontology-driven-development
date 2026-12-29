@@ -20,6 +20,7 @@ const REASONS = {
   NOT_ADMIN: "adminOnly",
 };
 
+// Ontology: actionTypes.reserveRoom, actionTypes.cancelBooking, actionTypes.checkIn, actionTypes.releaseNoShow, actionTypes.suspendRoom
 const CALLS = {
   reserveRoom: (service, input) =>
     service.reserve({ id: input.bookingId, roomId: input.room, ownerId: input.organizer, start: toMs(input.startsAt), end: toMs(input.endsAt), people: input.attendees }),

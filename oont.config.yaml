@@ -1,0 +1,7 @@
+# What `oont check` runs here. See docs/en/reference/cli.md.
+oontConfig: 1
+ontology: [ontology]
+code: [packages/core/src, packages/cli/src, packages/vscode/src, packages/vscode/webview]
+strict: true
+# 3a91ff4 is the first commit with Ontology: and Requirements: trailers. Manifests, texts and schemas need them too.
+commits: { ontology: ontology/odd-extension.oont.yaml, since: 3a91ff4, code: [packages] }

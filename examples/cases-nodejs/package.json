@@ -11,6 +11,7 @@
   "scripts": {
     "cases": "node ../../packages/cli/bin/oont.js export cases ../../packages/core/fixtures/room-booking.examples.oont.yaml -o cases.json",
     "pretest": "npm run cases",
-    "test": "node --no-warnings --test"
+    "test": "node --no-warnings --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml",
+    "check": "npm test && node ../../packages/cli/bin/oont.js check"
   }
 }

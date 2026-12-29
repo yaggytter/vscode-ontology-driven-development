@@ -471,6 +471,13 @@ describe("oont validate: info", () => {
 });
 
 describe("oont export tools --actions", () => {
+  it("REQ-040, REQ-051 exportOntology: shows the warnings of the file before a wrong name", async () => {
+    writeFileSync(join(dir, "warn.oont.yaml"), "objectOntology: 1\nname: W\nrequirements: { REQ-001: Not used }\n");
+    const { code, err } = await runAsync(["export", "tools", "warn.oont.yaml", "--actions", "nope"]);
+    expect(code).toBe(2);
+    expect(err).toMatch(/requirement-unreferenced[\s\S]*no action type "nope"/);
+  });
+
   const ROOM = join(REPO_ROOT, "packages", "vscode", "samples", "room-booking.oont.yaml");
   const names = (out: string): string[] => (JSON.parse(out) as { tools: { name: string }[] }).tools.map((t) => t.name);
 

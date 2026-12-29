@@ -19,6 +19,7 @@ import {
 } from "@yaggytter/object-ontology-core";
 import { EXIT_FAILED, EXIT_OK, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
 import { displayPath, filesToCheck, readOrThrow, statOrThrow, walk } from "./files";
+import { printResult, type CheckResult } from "./report";
 
 /**
  * `oont trace` and `oont coverage`: checks of ontologies against the
@@ -42,8 +43,17 @@ interface CodeProblem extends Problem {
   line?: number;
 }
 
+export interface RootOptions {
+  /** The ontology files and directories. */
+  paths: readonly string[];
+  code: readonly string[];
+  test: readonly string[];
+  /** Only for coverage: JUnit XML files. */
+  results: readonly string[];
+  strict: boolean;
+}
+
 interface Inputs {
-  format: "text" | "json";
   strict: boolean;
   ontologies: { path: string; ontology: ObjectOntology }[];
   code: CodeFile[];
@@ -51,17 +61,19 @@ interface Inputs {
   results?: TestResult[];
 }
 
-function readInputs(command: string, args: readonly string[], io: CliIo): Inputs {
-  const takesResults = command === "coverage";
+function readOptions(command: string, args: readonly string[]): RootOptions & { format: "text" | "json" } {
   const paths = { type: "string", multiple: true } as const;
-  const { values, positionals } = parse(args, { ...REPORT_OPTIONS, code: paths, test: paths, ...(takesResults ? { results: paths } : {}) });
-  const format = reportFormat(values.format);
+  const { values, positionals } = parse(args, { ...REPORT_OPTIONS, code: paths, test: paths, ...(command === "coverage" ? { results: paths } : {}) });
   const list = (name: string): string[] => (values[name] as string[] | undefined) ?? [];
+  return { format: reportFormat(values.format), paths: positionals, code: list("code"), test: list("test"), results: list("results"), strict: values.strict === true };
+}
+
+function readInputs(command: string, { paths, code, test, results, strict }: RootOptions, io: CliIo): Inputs {
   // Ontology: actionTypes.checkTrace, actionTypes.checkCoverage (REQ-051): nothing to read, or a missing path, ends with exit code 2.
-  if (list("code").length === 0 && list("results").length === 0) {
-    throw new UsageError(`${command} needs at least one --code <path>${takesResults ? " or --results <file>" : ""}.`);
+  if (code.length === 0 && results.length === 0) {
+    throw new UsageError(`${command} needs at least one --code <path>${command === "coverage" ? " or --results <file>" : ""}.`);
   }
-  const ontologies = filesToCheck(command, positionals, io).map((absolute) => {
+  const ontologies = filesToCheck(command, paths, io).map((absolute) => {
     const path = displayPath(absolute, io);
     const { ontology, document } = parseObjectOntology(readOrThrow(absolute, path));
     // Ontology: actionTypes.checkTrace, actionTypes.checkCoverage (REQ-051): a file that is not valid YAML or JSON is refused, not checked in part.
@@ -70,8 +82,7 @@ function readInputs(command: string, args: readonly string[], io: CliIo): Inputs
     }
     return { path, ontology };
   });
-  const code = readCode(list("code"), list("test"), io);
-  return { format, strict: values.strict === true, ontologies, code, ...(list("results").length > 0 ? { results: list("results").flatMap((path) => readResults(path, io)) } : {}) };
+  return { strict, ontologies, code: readCode(code, test, io), ...(results.length > 0 ? { results: results.flatMap((path) => readResults(path, io)) } : {}) };
 }
 
 function readResults(path: string, io: CliIo): TestResult[] {
@@ -141,47 +152,56 @@ interface Extras {
   lines?: readonly string[];
 }
 
-function finish(io: CliIo, inputs: Inputs, files: readonly CheckedFile[], code: readonly CodeProblem[], extras: Extras): number {
+function resultOf(inputs: Inputs, files: readonly CheckedFile[], code: readonly CodeProblem[], extras: Extras): CheckResult {
   const all = [...files.flatMap((f) => f.problems), ...code];
-  const errors = count(all, "error");
-  const warnings = count(all, "warning");
-  const info = count(all, "info");
-  if (inputs.format === "json") {
-    const summary = { files: files.length, codeFiles: inputs.code.length, ...(inputs.results ? { tests: countTests(inputs.results) } : {}), errors, warnings, ...(info > 0 ? { info } : {}), ...extras.summary };
-    io.stdout(`${JSON.stringify({ files, ...extras.report, summary }, null, 2)}\n`);
-  } else {
-    const lines = [
+  const [errors, warnings, info] = (["error", "warning", "info"] as const).map((severity) => count(all, severity));
+  const tests = inputs.results ? { tests: countTests(inputs.results) } : {};
+  const summary = { files: files.length, codeFiles: inputs.code.length, ...tests, errors, warnings, ...(info > 0 ? { info } : {}), ...extras.summary };
+  return {
+    exitCode: errors > 0 || (inputs.strict && warnings > 0) ? EXIT_FAILED : EXIT_OK,
+    problems: [
       ...files.flatMap((file) => file.problems.map((p) => `${file.path}: ${p.severity}: ${p.message}`)),
       ...code.map((p) => `${p.path ?? ""}:${p.line ?? 0}: ${p.severity}: ${p.message}`),
+    ],
+    summary: [
       `${plural(files.length, "file")} checked against ${checkedAgainst(inputs)}: ${plural(errors, "error")}, ${plural(warnings, "warning")}${info > 0 ? `, ${info} info` : ""}`,
       ...(extras.lines ?? []),
-    ];
-    io.stdout(`${lines.join("\n")}\n`);
-  }
-  return errors > 0 || (inputs.strict && warnings > 0) ? EXIT_FAILED : EXIT_OK;
+    ],
+    json: { files, ...extras.report, summary },
+  };
+}
+
+export function traceCommand(args: readonly string[], io: CliIo): number {
+  const options = readOptions("trace", args);
+  return printResult(io, options.format, traceFiles(options, io));
 }
 
 // Ontology: actionTypes.checkTrace (REQ-052, REQ-051)
-export function traceCommand(args: readonly string[], io: CliIo): number {
-  const inputs = readInputs("trace", args, io);
+export function traceFiles(options: RootOptions, io: CliIo): CheckResult {
+  const inputs = readInputs("trace", options, io);
   const files = inputs.ontologies.map(({ path, ontology }) => ({ path, problems: checkTrace(ontology, inputs.code) }));
   const code = checkTraceComments(
     inputs.ontologies.map((o) => o.ontology),
     inputs.code,
   );
   const elements = Object.fromEntries(traceElements(inputs.code));
-  return finish(io, inputs, files, code, { report: { code, elements } });
+  return resultOf(inputs, files, code, { report: { code, elements } });
+}
+
+export function coverageCommand(args: readonly string[], io: CliIo): number {
+  const options = readOptions("coverage", args);
+  return printResult(io, options.format, coverageFiles(options, io));
 }
 
 // Ontology: actionTypes.checkCoverage (REQ-054, REQ-051)
-export function coverageCommand(args: readonly string[], io: CliIo): number {
-  const inputs = readInputs("coverage", args, io);
+export function coverageFiles(options: RootOptions, io: CliIo): CheckResult {
+  const inputs = readInputs("coverage", options, io);
   const { results, code } = inputs;
   const files = inputs.ontologies.map(({ path, ontology }) => ({ path, problems: results ? checkCoverageResults(ontology, results) : checkCoverage(ontology, code) }));
   if (results) {
-    return finish(io, inputs, files, [], { summary: { uncheckedActionTypes: 0 } });
+    return resultOf(inputs, files, [], { summary: { uncheckedActionTypes: 0 } });
   }
   const unchecked = inputs.ontologies.reduce((sum, { ontology }) => sum + uncheckedActionTypes(ontology, code).length, 0);
   const line = `${plural(unchecked, "action type")} with validations not checked (no test file names ${unchecked === 1 ? "it" : "them"})`;
-  return finish(io, inputs, files, [], { summary: { uncheckedActionTypes: unchecked }, lines: [line] });
+  return resultOf(inputs, files, [], { summary: { uncheckedActionTypes: unchecked }, lines: [line] });
 }

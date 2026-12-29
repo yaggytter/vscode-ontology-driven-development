@@ -24,6 +24,7 @@ oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... --code <path>... [--test <path>...] [--format text|json] [--strict]
 oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
+oont check    [--config <file>] [--commits <range>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
@@ -39,6 +40,7 @@ oont --version
 | `trace` | すべてのアクション型が、そのコードとテストの `Ontology:` コメントで名指しされているかを確かめます。 |
 | `coverage` | 各 validation の要件が、そのアクション名と一緒にアクションのテストに書かれているかを確かめます。 |
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
+| `check` | `oont.config.yaml` に書いたとおりに、上の検査をまとめて回します。 |
 | `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
 | `export tools` | エージェントが呼べるアクション型を、AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
@@ -305,6 +307,71 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 
 問題はすべてエラーです。JSON のレポートには、`problems[]` として `sha`、`subject`、`message` が並び、`summary` に `commits` と `errors` が入ります。
 
+## `oont check`
+
+設定ファイルに書いたとおりに、上の検査をまとめて回します。CI に書くコマンドが1つで済み、検査の入れ忘れも防げます。
+
+```sh
+oont check                                  # カレントディレクトリの oont.config.yaml を読む
+oont check --commits origin/main..HEAD      # コミットも検査する
+```
+
+### oont.config.yaml
+
+```yaml
+oontConfig: 1
+ontology: [ontology]
+code: [src]
+tests: [test]
+results: [reports/junit.xml]
+strict: true
+exports:
+  - { kind: tools, ontology: ontology/room.oont.yaml, file: agent/tools.json, actions: [reserveRoom, cancelBooking] }
+commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
+```
+
+| 項目 | 必須 | 意味 |
+| --- | --- | --- |
+| `oontConfig` | はい | このファイルの版。`1`。 |
+| `ontology` | はい | ファイルとディレクトリ。`oont validate` と同じ。 |
+| `code`、`tests`、`results` | いいえ | [`oont trace`](#oont-trace) と [`oont coverage`](#oont-coverage) の `--code`、`--test`、`--results` と同じ。`tests` には `code` が必要。 |
+| `strict` | いいえ | 警告も失敗にする。省略すると `false`。 |
+| `exports` | いいえ | [`oont export`](#oont-export) で書き出し、最新に保つファイル。`kind`（`tools`、`summary`、`turtle`、`cases`）、`ontology`（元のファイル）、`file`（書き出したファイル）、`actions`（`--actions` と同じ）を書く。 |
+| `commits` | いいえ | `--commits` で使う。`ontology`（ファイル）と `since` は [`oont commits`](#oont-commits) と同じ。トレーラーを求めるパスが上の `code` より広いときは、`commits` の中にも `code` を書く（`[package.json, src]` など）。 |
+
+- パスは、設定ファイルのあるディレクトリから数えます。別のファイルを使うには `--config <file>` を付けます。上のディレクトリは探しません。
+- 知らない項目や違う値があると、何も回さずに終了コード 2 で終わります。`result:` のような打ち間違いで、検査が黙って消えるのを防ぐためです。
+- コマンドを書く場所はありません。`oont check` はテストを動かさないので、`npm test && oont check` のように、先にテストを動かします。
+- ほかのコマンドは、このファイルを読みません。
+- JSON Schema は [`packages/core/schemas/oont-config.schema.json`](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/packages/core/schemas/oont-config.schema.json) にあります。
+
+### 回す検査
+
+| 検査 | 回すとき |
+| --- | --- |
+| `validate`（[例](object-ontology-format.md#例)を式に流すことも含む） | いつも |
+| `trace` | 設定に `code` がある |
+| `coverage` | 設定に `code` か `results` がある |
+| `exports`：メモリの中で書き出し直して比べる。ファイルは書き換えず、改行の違いは見ない。 | 設定に `exports` がある |
+| `commits` | `--commits <range>` を付けた |
+
+1つが落ちても、残りも回します。回さなかった検査は、合格と見間違えないように、理由と一緒に出します。
+
+```text
+$ oont check
+exports:
+  error: agent/tools.json is out of date. Run: oont export tools ontology/room.oont.yaml --actions reserveRoom,cancelBooking -o agent/tools.json
+
+validate  1 file checked: 0 errors, 0 warnings
+trace     1 file checked against 14 code files: 0 errors, 0 warnings
+coverage  1 file checked against 22 test results (22 passed, 0 failed, 0 skipped): 0 errors, 0 warnings
+exports   1 exported file compared: 1 problem
+commits   not run (no --commits <range>)
+3 of 4 checks passed; failed: exports; not run: commits
+```
+
+終了コードは、回せない検査があれば 2（`results` のファイルがないときなど）、なければ問題のある検査があれば 1、どちらもなければ 0 です。`strict` なら警告も問題に数えます。古い書き出しは、`strict` でなくても問題です。`--format json` では、各コマンドのレポートが `checks` に、検査の名前が `summary` の `passed`・`failed`・`couldNotRun`・`notRun` に入ります。
+
 ## `oont review-context`
 
 変更をオントロジーに照らしてレビューするための材料（オントロジー駆動開発の AI レビュー）を書き出します。ローカルの `git` から作る決定論的な Markdown で、`oont` は LLM を呼びません。これをもとにエージェントか人がレビューします。
@@ -414,10 +481,10 @@ oont export cases room-booking.oont.yaml -o test/cases.json
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。 |
+| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`check`：問題のある検査がある。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
-終了コード 2 のときは、理由と使い方を標準エラーに表示します。
+終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 
 ```text
 $ oont validate notes.yaml
@@ -460,29 +527,13 @@ jobs:
         run: oont validate docs/ontology --strict
 ```
 
-`docs/ontology` は自分のパスに置き換えてください。エクスポートした結果をオントロジーと揃えておきたいときは、CI で作り直して差分があれば失敗させます。
+`docs/ontology` は自分のパスに置き換えてください。エクスポートしたファイルを最新に保つには、下の設定ファイルの `exports` に書きます。
+
+ほかの検査も回すには、[`oont.config.yaml`](#oont-check) を書き、テストのあとで1つのコマンドを実行します。プルリクエストでは、`fetch-depth: 0` でチェックアウトし、コミットの範囲を渡します。
 
 ```sh
-oont export tools docs/ontology/room-booking.oont.yaml -o agent/tools.json
-git diff --exit-code agent/tools.json
-```
-
-すべてのアクション型が、そのコードとテストのコメントで名指しされているかも確かめるには、次を足します。
-
-```sh
-oont trace --strict docs/ontology --code src
-```
-
-すべての validation に、要件とアクションの名前を付けたテストがあるかを確かめるには、次を足します。
-
-```sh
-oont coverage --strict docs/ontology --code src
-```
-
-プルリクエストでは、`oont commits` でオントロジーが先にコミットされたかを確かめます。`fetch-depth: 0` でチェックアウトしてから、次を実行します。
-
-```sh
-oont commits "$BASE_SHA..$HEAD_SHA" --ontology docs/ontology/room-booking.oont.yaml --code src
+npm test
+oont check --commits "$BASE_SHA..$HEAD_SHA"
 ```
 
 結果を別のツールで読むときは `--format json` を使い、`summary.errors` と `summary.warnings` を見てください。

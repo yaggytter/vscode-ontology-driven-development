@@ -1,6 +1,7 @@
 import { checkCommit, parseObjectOntology, type CommitProblem, type ObjectOntology } from "@yaggytter/object-ontology-core";
 import { EXIT_FAILED, EXIT_OK, parse, plural, reportFormat, UsageError } from "./args";
 import type { CliIo } from "./args";
+import { printResult, type CheckResult } from "./report";
 import { commitSubjectAndTrailers, fromRepoRoot, Git, listCommits } from "./git";
 
 /**
@@ -12,15 +13,7 @@ function changesCode(files: readonly string[], codePaths: readonly string[]): bo
   return files.some((file) => codePaths.some((code) => code === "" || file === code || file.startsWith(`${code}/`)));
 }
 
-interface Options {
-  range: string;
-  ontologyPath: string;
-  codePaths: string[];
-  since?: string;
-  format: "text" | "json";
-}
-
-function readOptions(args: readonly string[], git: Git): Options {
+function readOptions(args: readonly string[]): CommitOptions & { format: "text" | "json" } {
   const { values, positionals } = parse(args, {
     ontology: { type: "string" },
     code: { type: "string", multiple: true },
@@ -39,14 +32,7 @@ function readOptions(args: readonly string[], git: Git): Options {
   if (code.length === 0) {
     throw new UsageError("commits needs at least one --code <path>.");
   }
-  const prefix = git.run(["rev-parse", "--show-prefix"]).trim();
-  return {
-    range: positionals[0],
-    ontologyPath: fromRepoRoot(prefix, ontology),
-    codePaths: code.map((path) => fromRepoRoot(prefix, path)),
-    since: values.since as string | undefined,
-    format,
-  };
+  return { range: positionals[0], ontology, code, since: values.since as string | undefined, format };
 }
 
 /** The ontology at a revision, parsed once; `undefined` when the file or the revision does not exist. */
@@ -61,30 +47,38 @@ function ontologyReader(git: Git, path: string): (revision: string) => ObjectOnt
   };
 }
 
-function checkOne(git: Git, sha: string, options: Options, ontologyAt: (revision: string) => ObjectOntology | undefined): CommitProblem[] {
+function checkOne(git: Git, sha: string, codePaths: readonly string[], ontologyAt: (revision: string) => ObjectOntology | undefined): CommitProblem[] {
   const { subject, trailers } = commitSubjectAndTrailers(git, sha);
   const files = git.run(["diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha]).split("\n").filter((f) => f !== "");
-  const commit = { sha, subject, trailers, changesCode: changesCode(files, options.codePaths) };
+  const commit = { sha, subject, trailers, changesCode: changesCode(files, codePaths) };
   return checkCommit(commit, (when) => ontologyAt(when === "parent" ? `${sha}^` : sha));
 }
 
-function textReport(problems: readonly CommitProblem[], commits: number): string {
-  const lines = problems.map((p) => `${p.sha} ${p.subject}: error: ${p.message}`);
-  lines.push(`${plural(commits, "commit")} checked: ${plural(problems.length, "error")}`);
-  return `${lines.join("\n")}\n`;
-}
-
-function jsonReport(problems: readonly CommitProblem[], commits: number): string {
-  return `${JSON.stringify({ problems, summary: { commits, errors: problems.length } }, null, 2)}\n`;
+export interface CommitOptions {
+  range: string;
+  /** From the current directory, as the paths of the code. */
+  ontology: string;
+  code: readonly string[];
+  since?: string;
 }
 
 // Ontology: actionTypes.checkCommits (REQ-053, REQ-051)
-export function commitsCommand(args: readonly string[], io: CliIo): number {
+export function checkCommits({ range, ontology, code, since }: CommitOptions, io: CliIo): CheckResult {
   const git = new Git(io.cwd);
-  const options = readOptions(args, git);
-  const shas = listCommits(git, options.range, options.since);
-  const ontologyAt = ontologyReader(git, options.ontologyPath);
-  const problems = shas.flatMap((sha) => checkOne(git, sha, options, ontologyAt));
-  io.stdout(options.format === "json" ? jsonReport(problems, shas.length) : textReport(problems, shas.length));
-  return problems.length > 0 ? EXIT_FAILED : EXIT_OK;
+  const prefix = git.run(["rev-parse", "--show-prefix"]).trim();
+  const codePaths = code.map((path) => fromRepoRoot(prefix, path));
+  const ontologyAt = ontologyReader(git, fromRepoRoot(prefix, ontology));
+  const shas = listCommits(git, range, since);
+  const problems = shas.flatMap((sha) => checkOne(git, sha, codePaths, ontologyAt));
+  return {
+    exitCode: problems.length > 0 ? EXIT_FAILED : EXIT_OK,
+    problems: problems.map((p) => `${p.sha} ${p.subject}: error: ${p.message}`),
+    summary: [`${plural(shas.length, "commit")} checked: ${plural(problems.length, "error")}`],
+    json: { problems, summary: { commits: shas.length, errors: problems.length } },
+  };
+}
+
+export function commitsCommand(args: readonly string[], io: CliIo): number {
+  const { format, ...options } = readOptions(args);
+  return printResult(io, format, checkCommits(options, io));
 }

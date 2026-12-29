@@ -24,6 +24,7 @@ oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... --code <path>... [--test <path>...] [--format text|json] [--strict]
 oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
+oont check    [--config <file>] [--commits <range>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
@@ -39,6 +40,7 @@ oont --version
 | `trace` | Checks that every action type is named by `Ontology:` comments in its code and its tests. |
 | `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
+| `check` | Runs the checks above as `oont.config.yaml` says. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
 | `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
@@ -303,6 +305,71 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 
 Every problem is an error. The JSON report has `problems[]` with `sha`, `subject` and `message`, and `summary` with `commits` and `errors`.
 
+## `oont check`
+
+Runs the checks above together, as a configuration file says. One command in CI is enough, and no check gets forgotten.
+
+```sh
+oont check                                  # reads oont.config.yaml in the current directory
+oont check --commits origin/main..HEAD      # the commits too
+```
+
+### oont.config.yaml
+
+```yaml
+oontConfig: 1
+ontology: [ontology]
+code: [src]
+tests: [test]
+results: [reports/junit.xml]
+strict: true
+exports:
+  - { kind: tools, ontology: ontology/room.oont.yaml, file: agent/tools.json, actions: [reserveRoom, cancelBooking] }
+commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `oontConfig` | Yes | The version of this file: `1`. |
+| `ontology` | Yes | Files and directories, as for `oont validate`. |
+| `code`, `tests`, `results` | No | As `--code`, `--test` and `--results` of [`oont trace`](#oont-trace) and [`oont coverage`](#oont-coverage). `tests` needs `code`. |
+| `strict` | No | Warnings fail the checks too. Default: `false`. |
+| `exports` | No | Files that [`oont export`](#oont-export) wrote and that must be up to date: `kind` (`tools`, `summary`, `turtle` or `cases`), the `ontology` file, the `file`, and `actions` as for `--actions`. |
+| `commits` | No | For `--commits`: the `ontology` file and `since`, as for [`oont commits`](#oont-commits). Its own `code` names the paths whose changes need a trailer, when they are more than the `code` above: `[package.json, src]`. |
+
+- Paths start at the folder of the configuration file. `--config <file>` names another file. Folders above are not searched.
+- An unknown field or a wrong value ends with exit code 2 before anything runs. Otherwise a typing mistake such as `result:` would silently turn a check off.
+- The file has no place for commands. `oont check` does not run your tests: run them first, as in `npm test && oont check`.
+- The other commands do not read this file.
+- A JSON Schema is in [`packages/core/schemas/oont-config.schema.json`](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/packages/core/schemas/oont-config.schema.json).
+
+### What runs
+
+| Check | Runs when |
+| --- | --- |
+| `validate`, with the [examples](object-ontology-format.md#examples) | always |
+| `trace` | the configuration has `code` |
+| `coverage` | it has `code` or `results` |
+| `exports`: exports again in memory and compares. It writes no files and ignores the kind of line ending. | it has `exports` |
+| `commits` | you give `--commits <range>` |
+
+All of them run, also when one fails. What did not run is listed with the reason, so that it does not look like a success.
+
+```text
+$ oont check
+exports:
+  error: agent/tools.json is out of date. Run: oont export tools ontology/room.oont.yaml --actions reserveRoom,cancelBooking -o agent/tools.json
+
+validate  1 file checked: 0 errors, 0 warnings
+trace     1 file checked against 14 code files: 0 errors, 0 warnings
+coverage  1 file checked against 22 test results (22 passed, 0 failed, 0 skipped): 0 errors, 0 warnings
+exports   1 exported file compared: 1 problem
+commits   not run (no --commits <range>)
+3 of 4 checks passed; failed: exports; not run: commits
+```
+
+The exit code is 2 when a check could not run, such as when a file in `results` is missing, else 1 when a check found problems (with `strict`, warnings count; an outdated export always does), else 0. `--format json` writes the report of each command under `checks`, and a `summary` with the names of the checks in `passed`, `failed`, `couldNotRun` and `notRun`.
+
 ## `oont review-context`
 
 Writes the material for reviewing a change against the ontology (the AI review of ontology-driven development). It is deterministic Markdown from the local `git`; `oont` does not call an LLM. An agent, or a person, reviews the change against it.
@@ -412,10 +479,10 @@ These tests find where your code differs from the examples. They say nothing abo
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, or (for `review-context`) a range that is not `<base>..<head>`. |
+| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has a problem. `check`: a check found problems. `export`: the file has errors, so nothing was written. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `review-context`) a range that is not `<base>..<head>`, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
-For exit code 2, `oont` prints the reason and the usage text to standard error:
+For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 
 ```text
 $ oont validate notes.yaml
@@ -458,29 +525,11 @@ jobs:
         run: oont validate docs/ontology --strict
 ```
 
-Replace `docs/ontology` with your own path. To keep exports in sync, regenerate them in CI and fail when they differ:
+Replace `docs/ontology` with your own path. To run the other checks too, and to keep exported files up to date, write [`oont.config.yaml`](#oont-check) and use one command, after the tests. On pull requests, check out with `fetch-depth: 0` and give the range of the commits:
 
 ```sh
-oont export tools docs/ontology/room-booking.oont.yaml -o agent/tools.json
-git diff --exit-code agent/tools.json
-```
-
-To check that every action type is named by comments in its code and tests:
-
-```sh
-oont trace --strict docs/ontology --code src
-```
-
-To check that every validation has a test named after its requirement and action:
-
-```sh
-oont coverage --strict docs/ontology --code src
-```
-
-On pull requests, `oont commits` checks that the ontology came first. Check out with `fetch-depth: 0`, then:
-
-```sh
-oont commits "$BASE_SHA..$HEAD_SHA" --ontology docs/ontology/room-booking.oont.yaml --code src
+npm test
+oont check --commits "$BASE_SHA..$HEAD_SHA"
 ```
 
 For tools that read the results, use `--format json` and read `summary.errors` and `summary.warnings`.

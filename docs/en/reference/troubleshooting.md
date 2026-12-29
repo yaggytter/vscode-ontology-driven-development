@@ -86,7 +86,8 @@ Exit code 2 means the command could not run at all. `oont` prints the reason, fo
 - a usage mistake: an unknown command, option, `--format` value or export kind, or a missing file argument;
 - a file that does not exist, cannot be read, or (for `-o`) cannot be written;
 - a file named on the command line that is not an Object Ontology (next section);
-- a directory with no `*.oont.yaml`, `*.oont.yml` or `*.oont.json` files in it (`No Object Ontology files ... found in ...`).
+- a directory with no `*.oont.yaml`, `*.oont.yml` or `*.oont.json` files in it (`No Object Ontology files ... found in ...`);
+- for `oont check`, an `oont.config.yaml` that is missing or has a mistake, or a check that could not run. Its report names the check and the reason.
 
 Exit code 1, by contrast, means the files were checked and have errors (or warnings, with `--strict`).
 

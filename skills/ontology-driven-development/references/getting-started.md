@@ -25,19 +25,17 @@ npm install -D @yaggytter/object-ontology-cli   # then: npx oont validate --stri
 
 Record the exact command in the project settings. The VS Code extension "Ontology-Driven Development" shows the same diagnostics in the Problems panel while you type. The [CLI reference](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/docs/en/reference/cli.md) has a GitHub Actions job.
 
-Add the checks to CI, so that an unreferenced requirement, a broken reference or a path to code or tests that does not exist fails the build:
+Copy [assets/oont.config.yaml](../assets/oont.config.yaml) to the root of the project, set its paths, and add the checks to CI, so that an unreferenced requirement, a broken reference or a path to code or tests that does not exist fails the build:
 
 ```yaml
-- run: oont validate --strict ontology
-- run: oont trace --strict ontology --code src      # each action type is named by Ontology: comments in its code and tests
-- run: oont coverage --strict ontology --code src   # each validation has a test named with its requirement and action
-# on pull requests, with actions/checkout fetch-depth: 0:
-- run: oont commits "$BASE_SHA..$HEAD_SHA" --ontology ontology/<project>.oont.yaml --code src
+- run: npm test
+# on pull requests, with actions/checkout fetch-depth: 0. On other branches: oont check
+- run: oont check --commits "$BASE_SHA..$HEAD_SHA"
 ```
 
-Record `oont trace --strict ontology --code <code directories>` as the trace command in the project settings. It passes only once every action type is named by `// Ontology:` comments in its code and in its tests (see Evidence in SKILL.md). An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
+Record `oont check --commits origin/main..HEAD` as the full check command in the project settings. Its trace passes only once every action type is named by `// Ontology:` comments in its code and in its tests (see Evidence in SKILL.md). An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
 
-`oont commits` checks the `Ontology:` and `Requirements:` trailers of each commit in the pull request (see Evidence in SKILL.md). In an existing project, pass `--since <commit>` with the first commit that carries trailers, so that older history is not checked.
+With `--commits`, it also checks the `Ontology:` and `Requirements:` trailers of each commit in the pull request (see Evidence in SKILL.md). In an existing project, set `since` under `commits` to the first commit that carries trailers, so that older history is not checked.
 ## 3. Write the first requirements
 
 **New project:** number the requirements the user gives you (`REQ-001`, …). Ask about anything that is vague, instead of filling the gaps yourself.
