@@ -451,6 +451,6 @@ function readDocument(document: Document.Parsed, { fileExists }: ParseOptions): 
   };
   checkRequirementReferences(reader, registry);
 
-  diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, { objectNodes: objects.nodes, exprNodes: reader.exprNodes, readDiagnostics: reader.diagnostics, fileExists }));
+  diagnostics.push(...reader.diagnostics, ...validateOntology(ontology, document, { objectNodes: objects.nodes, exprNodes: reader.exprNodes, exampleIndexes: reader.exampleIndexes, readDiagnostics: reader.diagnostics, fileExists }));
   return { ontology, diagnostics, document };
 }

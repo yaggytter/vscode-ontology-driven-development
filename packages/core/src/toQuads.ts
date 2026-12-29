@@ -17,7 +17,7 @@ import {
 } from "./vocabulary";
 import type { ObjectOntology, OoActionType, OoLinkSide, OoLinkType, OoObjectType, OoProperty, OoRule } from "./model";
 import { actionAffectedTypes, findSchemaType, foreignKeyEnd } from "./model";
-import { actionTypeIri, assignmentIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
+import { actionTypeIri, assignmentIri, exampleIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
 
 const { namedNode, literal, quad } = DataFactory;
 
@@ -174,6 +174,24 @@ function emitAssignments(sink: QuadSink, ontology: ObjectOntology, action: OoAct
   }
 }
 
+/** Only what an example is about: its data is made up, and would look like objects of the ontology. */
+// Ontology: actionTypes.exportOntology (REQ-077)
+function emitExamples(sink: QuadSink, { namespace: ns }: ObjectOntology, action: OoActionType): void {
+  action.examples?.forEach(({ name, expect }, index) => {
+    const e = exampleIri(ns, action.apiName, index);
+    sink.iri(actionTypeIri(ns, action.apiName), `${OONT}example`, e);
+    sink.iri(e, RDF_TYPE, `${OONT}Example`);
+    sink.text(e, RDFS_LABEL, name);
+    sink.text(e, `${OONT}expects`, expect?.outcome);
+    for (const id of expect?.outcome === "rejected" ? expect.rejectedBy : []) {
+      const validation = action.validations.findIndex((v) => v.id === id);
+      if (validation >= 0) {
+        sink.iri(e, `${OONT}rejectedBy`, validationIri(ns, action.apiName, validation));
+      }
+    }
+  });
+}
+
 function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
   const ns = ontology.namespace;
   for (const action of ontology.actionTypes) {
@@ -225,6 +243,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       sink.text(v, `${OONT}expr`, validation.expr?.trim());
       satisfies(sink, ns, v, validation.requirements);
     });
+    emitExamples(sink, ontology, action);
     for (const effect of action.sideEffects) {
       sink.text(iri, `${OONT}sideEffect`, effect);
     }

@@ -2,6 +2,7 @@ import {
   actionAffectedTypes,
   actionTypeIri,
   describeAlias,
+  describeExampleSetup,
   describeSetValues,
   type ObjectOntology,
   type OoApprover,
@@ -37,6 +38,8 @@ export interface ActionView {
   rules: string[];
   validations: string[];
   sideEffects: string[];
+  /** What each example says itself, without the defaults (REQ-077); `rejectedBy` is absent when it is accepted. */
+  examples?: { name: string; setup: string; rejectedBy?: string[] }[];
   /** "schedule · Every minute" when the action has a trigger (REQ-007); absent when a user runs it. */
   trigger?: string;
   /** Who may call the action, as the file says (REQ-009); absent when it does not say. */
@@ -87,6 +90,15 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
       (v) => `${v.id ? `[${v.id}] ` : ""}${v.expr ? `${v.description} (${language}${v.expr})` : v.description}${v.requirements.length ? ` [${v.requirements.join(", ")}]` : ""}`,
     ),
     sideEffects: action.sideEffects,
+    ...(action.examples?.length
+      ? {
+          examples: action.examples.map((example) => ({
+            name: example.name,
+            setup: describeExampleSetup(ontology, action, example),
+            ...(example.expect?.outcome === "rejected" ? { rejectedBy: example.expect.rejectedBy } : {}),
+          })),
+        }
+      : {}),
     ...(action.trigger ? { trigger: `${action.trigger.kind} · ${action.trigger.description}` } : {}),
     ...(action.callers ? { callers: action.callers } : {}),
     ...(action.reversible !== undefined ? { reversible: { value: action.reversible, by: action.reversedBy ?? [] } } : {}),

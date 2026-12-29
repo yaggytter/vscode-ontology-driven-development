@@ -83,6 +83,13 @@ describe("renderActionDetails: undoing and approval", () => {
     expect(text({ approval: { by: "requester", description: "Check the date." } })).toContain("actionApprovalRequester — Check the date.");
     expect(text({ approval: { by: "reviewer", description: "Another admin." } })).toContain("actionApprovalReviewer — Another admin.");
   });
+
+  it("REQ-077 selectElement: shows the examples and what is expected of them", () => {
+    expect(text({})).not.toContain("actionExamplesLabel");
+    const shown = text({ examples: [{ name: "One", setup: "" }, { name: "Too many", setup: "seats = 9", rejectedBy: ["capacity"] }] });
+    expect(shown).toContain("One → actionExampleAccepted");
+    expect(shown).toContain("Too many: seats = 9 → actionExampleRejected capacity");
+  });
 });
 
 describe("createActionsPanel", () => {

@@ -1,4 +1,5 @@
 import { requirementCoverage, type ObjectOntology, type OoParameter, type OoProperty, type OoRequirementElement, type OoRule } from "../model";
+import { describeExample } from "./exampleText";
 import { describeAlias, describeLinkEnds, describeSetValues } from "./ruleText";
 
 export interface ContextSummaryOptions {
@@ -165,6 +166,9 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
             ...expressionLines(v.expr),
           ]),
         );
+      }
+      if (action.examples?.length) {
+        out.push("Examples:", ...action.examples.map((example) => `  - ${describeExample(ontology, action, example)}`));
       }
       if (action.sideEffects.length > 0) {
         out.push("Side effects:", ...action.sideEffects.map((s) => `  - ${s}`));

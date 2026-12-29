@@ -17,6 +17,7 @@ import {
   type OoTriggerKind,
   type OoValidation,
 } from "./model";
+import { readExampleDefaults, readExamples } from "./readExamples";
 import { isEmpty, missingOr, parseTypeName, withExtensions, type Entry, type Reader } from "./reader";
 
 /** Reads `actionTypes:`. */
@@ -177,6 +178,8 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       "reversible",
       "reversedBy",
       "approval",
+      "exampleDefaults",
+      "examples",
       "requirements",
     ]);
     const requirements = reader.requirementRefs(fields.get("requirements"), `action type ${entry.key}`);
@@ -210,6 +213,8 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       }
       return [validation];
     });
+    const exampleDefaults = readExampleDefaults(reader, fields.get("exampleDefaults"), entry.key);
+    const examples = readExamples(reader, fields.get("examples"), entry.key);
     out.push({
       apiName: entry.key,
       displayName: reader.string(fields.get("displayName"), "displayName"),
@@ -223,6 +228,8 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       ...(reversible !== undefined ? { reversible } : {}),
       ...(reversedBy ? { reversedBy } : {}),
       ...(approval ? { approval } : {}),
+      ...(exampleDefaults ? { exampleDefaults } : {}),
+      ...(examples ? { examples } : {}),
       requirements,
       ...withExtensions(reader, fields),
     });

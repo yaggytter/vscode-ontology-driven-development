@@ -182,6 +182,28 @@ export const CALLERS = ["user", "agent", "system"] as const;
 export type OoCaller = (typeof CALLERS)[number];
 const DEFAULT_CALLERS: readonly OoCaller[] = ["user", "agent"];
 
+/** What an example of an action type starts from (REQ-077). Values are as written; `null` takes one away. */
+export interface OoExampleSetup {
+  /** Parameter id -> value; an object is written as its primary key. */
+  input: ReadonlyMap<string, unknown>;
+  /** The primary key of the person who acts. */
+  actor?: unknown;
+  /** The time when the action runs. */
+  now?: unknown;
+  /** Objects put on top of `objects:`, by primary key. */
+  given?: OoObjectRecord[];
+  extensions?: Record<string, unknown>;
+}
+
+/** `rejectedBy` has the ids of the validations that are false. */
+export type OoExpectation = { outcome: "accepted" } | { outcome: "rejected"; rejectedBy: string[] };
+
+export interface OoExample extends OoExampleSetup {
+  name: string;
+  /** Absent only when it could not be read, which is an error. */
+  expect?: OoExpectation;
+}
+
 export interface OoActionType {
   apiName: string;
   displayName?: string;
@@ -199,6 +221,9 @@ export interface OoActionType {
   /** API names of the action types that undo it. */
   reversedBy?: string[];
   approval?: OoApproval;
+  /** What every example starts from. */
+  exampleDefaults?: OoExampleSetup;
+  examples?: OoExample[];
   /** `x-` extension fields (P1 F2), keyed as written. Absent when there are none. */
   extensions?: Record<string, unknown>;
   /** Requirement IDs this element realizes (P1 F1); empty when none are written. */

@@ -1,7 +1,8 @@
 import type { Document, Node } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
-import type { ObjectOntology, OoActionType, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, OoValidation, SourceRange } from "./model";
+import type { ObjectOntology, OoActionType, OoDiagnostic, OoExample, OoObjectType, OoProperty, OoSeverity, OoValidation, SourceRange } from "./model";
 import { checkActors } from "./checks/actors";
+import { checkExamples } from "./checks/examples";
 import { checkExpressions } from "./checks/expressions";
 import { checkObjects } from "./checks/objects";
 import type { Report as CheckReport } from "./checks/report";
@@ -15,6 +16,8 @@ export interface ValidationInputs {
   objectNodes: readonly Node[];
   /** The node of each expression that is written. */
   exprNodes: ReadonlyMap<OoValidation, Node>;
+  /** The place of each example in the list of its action type. */
+  exampleIndexes: ReadonlyMap<OoExample, number>;
   /** What was wrong with the shape of the file: what these are about may be missing from the model. */
   readDiagnostics: readonly OoDiagnostic[];
   fileExists?: FileExists;
@@ -31,7 +34,7 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
  * parser; this only sees well-formed elements.
  */
 // Ontology: actionTypes.diagnoseDocument (REQ-002, REQ-003, REQ-004, REQ-044)
-export function validateOntology(ontology: ObjectOntology, document: Document, { objectNodes, exprNodes, readDiagnostics, fileExists }: ValidationInputs): OoDiagnostic[] {
+export function validateOntology(ontology: ObjectOntology, document: Document, { objectNodes, exprNodes, exampleIndexes, readDiagnostics, fileExists }: ValidationInputs): OoDiagnostic[] {
   const diagnostics: OoDiagnostic[] = [];
   const at: Report = (path, message, code, severity = "error") => {
     diagnostics.push({ message, code, severity, range: keyRangeAt(document, path) ?? valueRange(document, path) });
@@ -157,6 +160,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
     return range != null && errors.some((d) => d.range.start >= range[0] && d.range.end <= range[2]);
   };
   diagnostics.push(...checkExpressions(ontology, { nodes: exprNodes, hasErrorIn, atKey: at, atValue }));
+  checkExamples(ontology, { indexes: exampleIndexes, atValue, atKey: at, hasErrorIn });
   checkUnused(ontology, { atValue, atKey: at, hasErrorIn }, fileExists);
   return diagnostics;
 }

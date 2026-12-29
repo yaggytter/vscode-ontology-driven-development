@@ -73,6 +73,10 @@ export function validationIri(ns: string, actionName: string, index: number): st
   return `${ns}action/${actionName}/validation/${index + 1}`;
 }
 
+export function exampleIri(ns: string, actionName: string, index: number): string {
+  return `${actionTypeIri(ns, actionName)}/example/${index + 1}`;
+}
+
 export function objectIri(ns: string, typeName: string, primaryKey: string): string {
   return `${ns}${typeName}/${encodeURIComponent(primaryKey)}`;
 }

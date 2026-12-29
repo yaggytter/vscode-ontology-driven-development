@@ -2,7 +2,8 @@ import { isSeq, type Document, type Node } from "yaml";
 import type { OoDiagnosticCode } from "../diagnosticCodes";
 import { MAX_OBJECT_RECORDS } from "../limits";
 import { nodeAt, pairAt, resolveNode } from "../locate";
-import { foreignKeyEnd, type ObjectOntology, type OoDiagnostic, type OoLinkSide, type OoObjectType, type OoProperty, type OoSeverity, type SourceRange } from "../model";
+import { linkEnds, type LinkEnd } from "../examples";
+import type { ObjectOntology, OoDiagnostic, OoObjectType, OoProperty, OoSeverity, SourceRange } from "../model";
 import { enumOf, listValues, typeHint, typeText, valueFits } from "./values";
 
 /** An example that has a type and a key of its own, so that it can be checked further. */
@@ -88,28 +89,6 @@ function identifyExamples(ontology: ObjectOntology, document: Document, nodes: r
   });
 }
 
-/** One end of a link type, seen from an object of its type. */
-interface End {
-  id: string;
-  side: OoLinkSide;
-  other: OoLinkSide;
-  otherId: string;
-  /** The fields of an example that name objects on the other side. */
-  fields: string[];
-}
-
-function linkEnds(ontology: ObjectOntology): End[] {
-  return ontology.linkTypes.flatMap((link): End[] => {
-    const { apiName, from, to, foreignKey } = link;
-    const holder = foreignKeyEnd(link);
-    const [fromId, toId] = [`${apiName}/from`, `${apiName}/to`];
-    return [
-      { id: fromId, side: from, other: to, otherId: toId, fields: [from.name, ...(foreignKey && holder === "from" ? [foreignKey.property] : [])] },
-      { id: toId, side: to, other: from, otherId: fromId, fields: [to.name, ...(foreignKey && holder === "to" ? [foreignKey.property] : [])] },
-    ];
-  });
-}
-
 /** The objects that each end of each object is linked to, written on either side. */
 class Links {
   private readonly targets = new Map<string, Set<string>>();
@@ -178,7 +157,7 @@ function checkLinks({ ontology, document, examples, keysByType, report }: Exampl
     ends.some((end) => end.side.objectType === example.type.apiName && end.fields.includes(property.apiName) && links.count(end.id, example.key) > 0);
 }
 
-function linkNameOf(end: End): string {
+function linkNameOf(end: LinkEnd): string {
   return end.id.slice(0, end.id.indexOf("/"));
 }
 

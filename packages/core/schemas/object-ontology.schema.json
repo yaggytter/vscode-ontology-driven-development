@@ -581,6 +581,138 @@
               }
             }
           },
+          "exampleDefaults": {
+            "description": "What every example starts from (REQ-077).",
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "input": {
+                "description": "Parameter values. An object is written as its primary key; null takes away a value of exampleDefaults.",
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "actor": {
+                "description": "The primary key of the person who acts. Needed when a parameter has from: actor."
+              },
+              "now": {
+                "description": "The time when the action runs, with its offset. Needed when an expression uses now.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "given": {
+                "description": "Objects put on top of objects:, by primary key. null takes a value away.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "patternProperties": {
+              "^x-[A-Za-z0-9][A-Za-z0-9_.-]*$": {
+                "description": "Extension field (F2). Ignored by tools that do not know it; kept on edit."
+              }
+            }
+          },
+          "examples": {
+            "description": "Concrete cases that the action accepts or rejects (REQ-077).",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "expect"
+              ],
+              "properties": {
+                "name": {
+                  "description": "One line, unique in the action type.",
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "expect": {
+                  "oneOf": [
+                    {
+                      "const": "accepted"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "rejectedBy"
+                      ],
+                      "properties": {
+                        "rejectedBy": {
+                          "description": "The ids of the validations that are false.",
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                          }
+                        }
+                      },
+                      "patternProperties": {
+                        "^x-[A-Za-z0-9][A-Za-z0-9_.-]*$": {
+                          "description": "Extension field (F2). Ignored by tools that do not know it; kept on edit."
+                        }
+                      }
+                    }
+                  ]
+                },
+                "input": {
+                  "description": "Parameter values. An object is written as its primary key; null takes away a value of exampleDefaults.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "actor": {
+                  "description": "The primary key of the person who acts. Needed when a parameter has from: actor."
+                },
+                "now": {
+                  "description": "The time when the action runs, with its offset. Needed when an expression uses now.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "given": {
+                  "description": "Objects put on top of objects:, by primary key. null takes a value away.",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "patternProperties": {
+                "^x-[A-Za-z0-9][A-Za-z0-9_.-]*$": {
+                  "description": "Extension field (F2). Ignored by tools that do not know it; kept on edit."
+                }
+              }
+            }
+          },
           "requirements": {
             "$ref": "#/definitions/requirementRefs"
           }

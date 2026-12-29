@@ -47,6 +47,14 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`set-enum-value`](#set-enum-value) | info |
 | [`set-parameter-type`](#set-parameter-type) | info |
 | [`set-parameter-open`](#set-parameter-open) | info |
+| [`example-expect-invalid`](#example-expect-invalid) | error |
+| [`example-rejected-by-unknown`](#example-rejected-by-unknown) | error |
+| [`example-value-invalid`](#example-value-invalid) | error |
+| [`example-input-missing`](#example-input-missing) | error |
+| [`example-actor-invalid`](#example-actor-invalid) | error |
+| [`example-now-missing`](#example-now-missing) | error |
+| [`example-object-missing`](#example-object-missing) | error |
+| [`validation-example-missing`](#validation-example-missing) | info |
 | [`object-key-missing`](#object-key-missing) | error |
 | [`object-key-duplicate`](#object-key-duplicate) | error |
 | [`object-field-unknown`](#object-field-unknown) | warning |
@@ -908,6 +916,217 @@ actionTypes:
 ```
 
 Fix: Give the parameter the `enum` with the values a caller may choose.
+
+## Examples
+
+### `example-expect-invalid`
+
+`expect` is neither `accepted` nor `{ rejectedBy: [id, ...] }` with at least one `id`.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Closed room, input: { room: R-1 }, expect: rejected }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Write `accepted`, or the `id` of every validation that is not met.
+
+### `example-rejected-by-unknown`
+
+`rejectedBy` names a validation that the action does not have.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Closed room, input: { room: R-1 }, expect: { rejectedBy: [opened] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Use the `id` of a validation of the action. Add an `id` to the validation if it has none.
+
+### `example-value-invalid`
+
+A value does not fit the type or the `enum` of the parameter or the property. `now` must be a time with its offset.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, now: 2026-12-29, input: { room: R-1 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Write a value of the type, such as `2026-12-29T10:00:00+09:00`.
+
+### `example-input-missing`
+
+A required parameter has no value, neither in the example nor in `exampleDefaults`.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Add the value to `input`, or to `exampleDefaults` when all examples share it.
+
+### `example-actor-invalid`
+
+The person who acts is missing, is written in `input`, or is given for an action that has no parameter with `from: actor`.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, actor: U-1, input: { room: R-1 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Write `actor` exactly when a parameter has `from: actor`.
+
+### `example-now-missing`
+
+An expression uses `now`, but the example does not say when the action runs. The tools never use the current time, because the result would change from day to day.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != '' && now > timestamp('2026-01-01T00:00:00Z')" }
+    examples:
+      - { name: Open room, input: { room: R-1 }, expect: accepted }
+      - { name: Before 2026, now: "2025-12-31T00:00:00Z", input: { room: R-1 }, expect: { rejectedBy: [open] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Add `now` to the example or to `exampleDefaults`.
+
+### `example-object-missing`
+
+The example uses an object that is neither in `objects:` nor in `given`.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, input: { room: R-2 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Fix the key, or add the object to `given`.
+
+### `validation-example-missing`
+
+The action has examples, but some validations have no example that is rejected by them, or none that passes them. Reported once per action, and only for actions with examples.
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Open room, input: { room: R-1 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+Fix: Add an example just inside the limit and one just outside it.
 
 ## Example objects
 

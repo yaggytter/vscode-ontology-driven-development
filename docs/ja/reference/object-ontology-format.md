@@ -183,6 +183,8 @@ actionTypes:
 | `reversible` | 真偽値 | いいえ | 元に戻すアクション型があるか。[元に戻せるかと承認](#元に戻せるかと承認)を参照。 |
 | `reversedBy` | API 名のリスト | いいえ | 元に戻すアクション型。`reversible: true` のときだけ書けます。 |
 | `approval` | マッピング | いいえ | 実行の前に、だれの承認が要るか。 |
+| `exampleDefaults` | マッピング | いいえ | どの例にも共通の値。[例](#例)を参照。 |
+| `examples` | リスト | いいえ | 通る例と断る例。[例](#例)を参照。 |
 | `requirements` | ID のリスト | いいえ | このアクションが実現する要件。 |
 | `x-*` | 任意 | いいえ | 拡張フィールド。 |
 
@@ -401,6 +403,46 @@ suspendRoom:
 - **要約、アクションパネル、Turtle**（`oont:reversible`、`oont:reversedBy`、`oont:approvalBy`、`oont:approvalDescription`）にも出ます。
 
 これは、エージェントと実装者に守ってほしいことを伝えるもので、呼び出しは止めません。承認を求めるのは、サーバーの側の仕事です。
+
+### 例
+
+「定員4の部屋に4人は通り、5人は断る」のような具体例を、アクション型に書けます。条件の説明文よりも読み違いが起きにくく、業務の人と境目を確かめるのに向いています。
+
+```yaml
+reserveRoom:
+  exampleDefaults:
+    input: { bookingId: B-NEW, room: R-A, organizer: U-01, attendees: 2, startsAt: "2026-11-20T10:00:00+09:00", endsAt: "2026-11-20T11:00:00+09:00" }
+  examples:
+    - { name: 定員ちょうどは通る, input: { attendees: 4 }, expect: accepted }
+    - { name: 定員を1人超えると断る, input: { attendees: 5 }, expect: { rejectedBy: [capacity] } }
+
+cancelBooking:
+  exampleDefaults: { now: "2026-11-19T14:59:59+09:00", actor: U-02, input: { booking: B-1003 } }
+  examples:
+    - { name: 開始の1秒前は取り消せる, expect: accepted }
+    - { name: ほかの人は取り消せない, actor: U-01, expect: { rejectedBy: [organizerOnly] } }
+    - name: 取消済みは断る
+      given: { Booking: [{ bookingId: B-1003, status: cancelled }] }
+      expect: { rejectedBy: [notStarted] }
+```
+
+| フィールド | 書く場所 | 意味 |
+| --- | --- | --- |
+| `name` | 例（必須） | 何の例かを1行で。同じアクション型の中で重ならないこと。 |
+| `expect` | 例（必須） | `accepted`（通る）か、`{ rejectedBy: [capacity] }`（断る）。`rejectedBy` には、満たさない validation の [`id`](#validation) を全部書きます。 |
+| `input` | 例、`exampleDefaults` | パラメーターの値。`objectRef` には、モノの主キーを書きます。`null` は「渡さない」です。 |
+| `actor` | 例、`exampleDefaults` | [操作する人](#操作する人)の主キー。`from: actor` のパラメーターがあるときに必須で、`input` には書けません。 |
+| `now` | 例、`exampleDefaults` | アクションを実行する時刻。時差を付けて書きます。式が `now` を使うときに必須です（`exprLanguage: cel` と書いたファイルで調べます）。 |
+| `given` | 例、`exampleDefaults` | 前提のデータ。[`objects:`](#サンプルオブジェクト) に主キーで重ねます。同じモノがあれば書いた項目だけを上書きし、なければ足します。`null` は、その項目を消します。リンクを書くと、置き換わる元のリンクは、どちらの側に書いてあっても消えます。 |
+
+`exampleDefaults` には、どの例にも共通の値を書きます。例に書いたものが優先です。`input` は項目ごとに重ね、`given` は丸ごと入れ替えます。
+
+書き間違い、型や `enum` に合わない値、足りない入力、いないモノ、知らない `id` は[エラー](diagnostics.md#例)です。例のあるアクション型では、通る例か断る例のない validation を、お知らせで出します。
+
+- **要約**には、`exampleDefaults` を重ねた例を1件1行で全部出します。
+- **アクションパネル**には、名前、その例に書いた値、期待を出します。
+- **Turtle** には、名前と期待だけを出します（`oont:example`、`oont:expects`、`oont:rejectedBy`）。
+- **エージェント用のツール定義**には出しません。長くなり、例の ID が本物として使われるおそれもあるためです。
 
 ## サンプルオブジェクト
 

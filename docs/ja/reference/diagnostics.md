@@ -47,6 +47,14 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`set-enum-value`](#set-enum-value) | お知らせ |
 | [`set-parameter-type`](#set-parameter-type) | お知らせ |
 | [`set-parameter-open`](#set-parameter-open) | お知らせ |
+| [`example-expect-invalid`](#example-expect-invalid) | エラー |
+| [`example-rejected-by-unknown`](#example-rejected-by-unknown) | エラー |
+| [`example-value-invalid`](#example-value-invalid) | エラー |
+| [`example-input-missing`](#example-input-missing) | エラー |
+| [`example-actor-invalid`](#example-actor-invalid) | エラー |
+| [`example-now-missing`](#example-now-missing) | エラー |
+| [`example-object-missing`](#example-object-missing) | エラー |
+| [`validation-example-missing`](#validation-example-missing) | お知らせ |
 | [`object-key-missing`](#object-key-missing) | エラー |
 | [`object-key-duplicate`](#object-key-duplicate) | エラー |
 | [`object-field-unknown`](#object-field-unknown) | 警告 |
@@ -908,6 +916,217 @@ actionTypes:
 ```
 
 直し方：呼び出し側が選べる値を、パラメーターの `enum` に書きます。
+
+## 例
+
+### `example-expect-invalid`
+
+`expect` が、`accepted` でも、`id` を1つ以上並べた `{ rejectedBy: [id, …] }` でもありません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Closed room, input: { room: R-1 }, expect: rejected }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：`accepted` か、満たさない validation の `id` を書きます。
+
+### `example-rejected-by-unknown`
+
+`rejectedBy` の名前の validation が、このアクションにありません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Closed room, input: { room: R-1 }, expect: { rejectedBy: [opened] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：このアクションの validation の `id` を書きます。`id` がなければ、validation に足します。
+
+### `example-value-invalid`
+
+値が、パラメーターやプロパティの型か `enum` に合いません。`now` は、時差の付いた日時です。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, now: 2026-12-29, input: { room: R-1 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：`2026-12-29T10:00:00+09:00` のように、型に合う値を書きます。
+
+### `example-input-missing`
+
+必須のパラメーターの値が、例にも `exampleDefaults` にもありません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：`input` に値を足します。どの例にも共通なら `exampleDefaults` に書きます。
+
+### `example-actor-invalid`
+
+操作する人が、書かれていないか、`input` に書かれているか、`from: actor` のパラメーターがないアクションに書かれています。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, actor: U-1, input: { room: R-1 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：`from: actor` のパラメーターがあるときだけ、`actor` を書きます。
+
+### `example-now-missing`
+
+式が `now` を使っているのに、例に実行する時刻がありません。今の時刻で補うと、実行する日によって結果が変わるので、補いません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != '' && now > timestamp('2026-01-01T00:00:00Z')" }
+    examples:
+      - { name: Open room, input: { room: R-1 }, expect: accepted }
+      - { name: Before 2026, now: "2025-12-31T00:00:00Z", input: { room: R-1 }, expect: { rejectedBy: [open] } }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：例か `exampleDefaults` に `now` を足します。
+
+### `example-object-missing`
+
+例が使うモノが、`objects:` にも `given` にもありません。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    examples:
+      - { name: Open room, input: { room: R-2 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：主キーを直すか、`given` にモノを足します。
+
+### `validation-example-missing`
+
+例のあるアクションに、断る例か通る例のない validation があります。アクションごとに1回、例のあるアクションでだけ出ます。
+
+```yaml
+exprLanguage: cel
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    validations:
+      - { id: open, description: Open., expr: "room.roomId != ''" }
+    examples:
+      - { name: Open room, input: { room: R-1 }, expect: accepted }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+objects:
+  Room: [{ roomId: R-1 }]
+```
+
+直し方：境目のすぐ内側と、すぐ外側の例を足します。
 
 ## 例のデータ
 

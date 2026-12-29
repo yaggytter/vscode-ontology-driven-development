@@ -3,6 +3,7 @@ import type { OoDiagnosticCode } from "../diagnosticCodes";
 import { isValidApiName } from "../iris";
 import type { OoParameterType } from "../model";
 import { durationHint, functionHint, operatorHint, syntaxHint, type Operand } from "./expressionHints";
+import { suggestion } from "./suggestion";
 import { listValues, valueFits } from "./values";
 
 /**
@@ -81,6 +82,16 @@ export function isReservedName(name: string, use: "variable" | "field"): boolean
     return name === NOW || plain.parse(name).ast.op !== "id";
   } catch {
     return true;
+  }
+}
+
+/** Whether the expression needs the time when the action runs. False when it cannot be read. */
+export function usesNow(expression: string): boolean {
+  const find = (node: ASTNode): boolean => (node.op === "id" && node.args === NOW) || childrenOf(node).some(find);
+  try {
+    return find(plain.parse(expression).ast);
+  } catch {
+    return false;
   }
 }
 
@@ -253,28 +264,6 @@ function unknownVariable(name: string, variables: readonly string[]): string {
 
 function unknownField(name: string, owner: string, types: Types): string {
   return `${owner} has no property or link "${name}".${suggestion(name, [...(types.get(owner)?.fields?.keys() ?? [])])}`;
-}
-
-function suggestion(name: string, candidates: readonly string[]): string {
-  const limit = Math.max(1, Math.floor(name.length / 3));
-  const [best] = candidates
-    .map((candidate) => ({ candidate, distance: editDistance(name.toLowerCase(), candidate.toLowerCase()) }))
-    .filter(({ distance }) => distance <= limit)
-    .sort((a, b) => a.distance - b.distance);
-  return best ? ` Did you mean "${best.candidate}"?` : "";
-}
-
-/** How many characters to add, remove or replace to get from one name to the other. */
-function editDistance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) {
-      next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
-    }
-    row = next;
-  }
-  return row[b.length];
 }
 
 function typeNameOf(node: ASTNode): string | undefined {

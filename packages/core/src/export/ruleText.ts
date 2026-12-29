@@ -3,11 +3,16 @@ import type { ObjectOntology, OoRule } from "../model";
 /** Values that read clearly without quotes: letters of any script, digits and `_ . : + -`, or a `$parameter`. */
 const PLAIN_VALUE = /^\$?[\p{L}\p{M}\p{N}_.:+-]+$/u;
 
+/** The value as it is when it reads clearly, else in quotes. */
+export function valueText(value: string): string {
+  return PLAIN_VALUE.test(value) ? value : JSON.stringify(value);
+}
+
 /** "status = cancelled, startsAt = $startsAt"; empty when the rule sets nothing. */
 // Ontology: actionTypes.exportOntology, actionTypes.selectElement (REQ-040, REQ-041, REQ-012)
 export function describeSetValues(rule: OoRule): string {
   return Object.entries(rule.set)
-    .map(([property, value]) => `${property} = ${PLAIN_VALUE.test(value) ? value : JSON.stringify(value)}`)
+    .map(([property, value]) => `${property} = ${valueText(value)}`)
     .join(", ");
 }
 

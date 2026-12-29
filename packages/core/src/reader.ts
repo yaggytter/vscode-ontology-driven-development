@@ -1,7 +1,7 @@
 import { isAlias, isMap, isScalar, isSeq, type Document, type Node, type YAMLMap } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
 import { isValidApiName } from "./iris";
-import type { OoDiagnostic, OoSeverity, OoValidation, SourceRange } from "./model";
+import type { OoDiagnostic, OoExample, OoSeverity, OoValidation, SourceRange } from "./model";
 
 /** Reads the YAML tree into plain values, and reports what does not have the right shape. */
 
@@ -45,6 +45,8 @@ export class Reader {
   readonly requirementSites: RequirementSite[] = [];
   /** The node of each expression, to point into it. */
   readonly exprNodes = new Map<OoValidation, Node>();
+  /** The place of each example in its list, which may also have items that could not be read. */
+  readonly exampleIndexes = new Map<OoExample, number>();
   private visits = 0;
 
   constructor(private readonly doc: Document.Parsed) {}

@@ -93,7 +93,7 @@ objects:                             # examples, not real data
 | Property | `type` (required): `string`, `integer`, `decimal`, `double`, `boolean`, `date`, `timestamp`, `geopoint`, or a list such as `string[]`. Also `displayName`, `description`, `unit`, `enum` (strings only), `required`, `generated` (`true`: the system makes the value when the object is created, so rules do not set it) |
 | Interface | `displayName`, `description`, `extends`, `properties`, `requirements`. Implementing types must have all its properties. |
 | Link type | `from`, `to` (required), `displayName`, `description`, `foreignKey` (`Type.property`), `requirements` |
-| Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `callers`, `reversible`, `reversedBy`, `approval`, `requirements` |
+| Action type | `displayName`, `description`, `parameters`, `rules`, `validations`, `sideEffects` (strings), `trigger`, `callers`, `reversible`, `reversedBy`, `approval`, `exampleDefaults`, `examples`, `requirements` |
 | Link end | `objectType`, `name` (required), `cardinality` (`one` or `many`, default `many`: how many objects of the other side one object of this side links to), `displayName` |
 | Trigger | `kind` (required): `event` or `schedule`; `description` (required): when it runs. Omit `trigger` for an action that a user or an agent runs. |
 | Callers | A non-empty list of `user`, `agent`, `system`: who may call the action. Omitted means `[user, agent]`, even with a `trigger`. Only actions with `agent` are exported as agent tools. Business roles are validations, not callers. |
@@ -102,6 +102,7 @@ objects:                             # examples, not real data
 | Parameter | `type` (required): a property type or `objectRef`; `objectType` (for `objectRef`), `required`, `displayName`, `description`, `enum`; `from: actor` for the person who acts: the server fills it, tools leave it out of the inputs. One `objectRef` per action, without `required` |
 | Rule | `op`: `createObject`, `modifyObject`, `deleteObject`, `createLink`, `deleteLink`. Object ops take `objectType`; `modifyObject` and `deleteObject` take `object` (a parameter); link ops take `linkType`, `from`, `to`; `set` maps properties to values, and `$name` means a parameter. `createObject` may take `as: newBooking`, a name that later rules use in `object`, `from`, `to` and `set`; a parameter that was set as the primary key also names the new object. `description` (optional, non-empty) says in one line what `op` and `set` cannot: a condition on this one effect, a computed value, an upsert, a cascade. A condition that rejects the whole action is a validation, not a rule description. |
 | Validation | A plain string, or `{ id, description (required), expr, requirements }`. With an `id`, `oont coverage` looks for `reserveRoom/capacity` in the tests instead of the requirement IDs. The tools do not evaluate `expr`; the summary and Turtle show it, the agent tools do not. |
+| Example | `name` (required, one line, unique in the action); `expect` (required): `accepted` or `{ rejectedBy: [validation ids] }`; `input` (an object is its primary key); `actor` (its key, required with `from: actor`); `now` (with offset, required when an `expr` uses `now`); `given: { Type: [objects] }`, put on top of `objects:` by primary key, where `null` takes a value away. `exampleDefaults` takes the last four for all examples of the action. |
 | Requirement entry | A string title, or `{ title (required), description, source }`. IDs match `^[A-Za-z][A-Za-z0-9_.-]*$`, up to 64 characters. |
 
 `requirements: [ID, …]` may appear on object types, interfaces, link types, action types and mapping-form validations. It cannot appear on properties, parameters, rules or link ends.
@@ -113,6 +114,10 @@ objects:                             # examples, not real data
 ## Rule and example diagnostics
 
 `rule-alias-invalid` (error) and `generated-property-set` (warning) are about `as` and `generated`. The others are info for now and will become errors or warnings: `rule-reference-type` (an object of the wrong type), `rule-object-missing`, `rule-end-missing`, `create-key-unset`, `create-required-unset`, `foreign-key-type`, `set-value-type`, `set-enum-value`, `set-parameter-type`, and for `objects:` `object-value-type`, `object-enum-value`, `object-required-missing`, `object-link-missing`, `object-link-cardinality`. Fix them; do not leave them because they pass. `set-parameter-open` stays info: give the parameter an `enum` if callers choose the value. Write a `timestamp` with its offset, such as `2026-12-29T10:00:00+09:00`.
+
+## Example diagnostics
+
+Mistakes in `examples` and `exampleDefaults` are errors: `example-expect-invalid`, `example-rejected-by-unknown`, `example-value-invalid`, `example-input-missing`, `example-actor-invalid`, `example-now-missing`, `example-object-missing`. `validation-example-missing` is info: an action has examples, but none is rejected by, or none passes, some validation.
 
 ## Info about what is not used
 

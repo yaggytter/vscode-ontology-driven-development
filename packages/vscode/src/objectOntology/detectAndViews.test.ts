@@ -117,6 +117,15 @@ describe("buildActionViews", () => {
     expect(buildActionViews(parseObjectOntology(text).ontology!)[0].validations).toEqual(["[capacity] Enough seats.", "No id."]);
   });
 
+  it("REQ-077 selectElement: shows what each example says itself, not the defaults", () => {
+    const text =
+      "objectOntology: 1\nname: A\nactionTypes:\n  join:\n    parameters: { room: string, seats: integer }\n    validations:\n      - { id: capacity, description: Enough seats. }\n" +
+      "    exampleDefaults: { input: { room: R-1, seats: 1 } }\n    examples:\n      - { name: One, expect: accepted }\n      - { name: Too many, input: { seats: 9 }, expect: { rejectedBy: [capacity] } }\n";
+    const view = (source: string) => buildActionViews(parseObjectOntology(source).ontology!)[0].examples;
+    expect(view(text)).toEqual([{ name: "One", setup: "" }, { name: "Too many", setup: "seats = 9", rejectedBy: ["capacity"] }]);
+    expect(view(text.slice(0, text.indexOf("    exampleDefaults")))).toBeUndefined();
+  });
+
   it("REQ-045 selectElement: marks the parameter that the server fills with the person who acts", () => {
     const text = "objectOntology: 1\nname: A\nobjectTypes:\n  M: { primaryKey: id, properties: { id: string } }\nactionTypes:\n  leave:\n    parameters: { me: { type: objectRef, objectType: M, from: actor }, other: { type: objectRef, objectType: M } }\n";
     expect(buildActionViews(parseObjectOntology(text).ontology!)[0].parameters.map((p) => p.isActor)).toEqual([true, undefined]);
