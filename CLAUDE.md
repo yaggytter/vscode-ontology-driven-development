@@ -17,9 +17,7 @@
 | オントロジー | [`ontology/odd-extension.oont.yaml`](ontology/odd-extension.oont.yaml) |
 | 要件一覧（本文と確認事項） | [`ontology/requirements.md`](ontology/requirements.md) |
 | 検査コマンド | `npm run ontology:check`（core と CLI をビルドしてから `oont validate --strict ontology skills`） |
-| トレースコマンド | `npm run ontology:trace`（ビルドしてから `oont trace --strict ontology --code packages/core/src --code packages/cli/src --code packages/vscode/src --code packages/vscode/webview`。すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされ、コメントで名指しした要素が実在するかを確かめる。コードとテストができてから通るので、手順 4 と CI で実行する） |
-| テストの網羅の検査コマンド | `npm run ontology:coverage`（ビルドしてから `oont coverage --strict ontology` に trace と同じ `--code`。validation の要件 ID とアクション名が、そのアクションを名指しするテストのファイルの同じ行にあるかを確かめる。手順 4 と CI で実行する） |
-| コミットの検査コマンド | `npm run ontology:commits`（ビルドしてから `oont commits origin/main..HEAD --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4`。`packages/` を変えるコミットのトレーラーを確かめる。`3a91ff4` はトレーラーを付け始めたコミット） |
+| まとめて回す検査（Full check command） | `npm run ontology:all`（ビルドしてから `oont check --commits origin/main..HEAD`。何を回すかは [`oont.config.yaml`](oont.config.yaml) に書く。検証、トレース、テストの網羅、コミットのトレーラーを確かめる。コードとテストができてから通るので、手順 4 と CI で実行する。`since: 3a91ff4` はトレーラーを付け始めたコミット。`results` は書かない：`convertForEditing` のテストが結合テストだけにあり、単体テストの結果では足りないため） |
 | AI レビュー | CI には入れず、ローカルで行う。`npm run ontology:review-context -- -o review-context.md` で材料を作り、作業したのとは別のサブエージェントに `skills/ontology-driven-development/references/ai-review.md` に沿ってレビューさせる |
 | テストコマンド | `npm run verify`。拡張機能ホストの挙動を変えたら `npm run test:integration` も |
 | 式の言語 | 書かない（`exprLanguage` なし）。`parse(document)` のように、ツールの中の処理を名前で呼ぶ式が多く、CEL の型では表せない |
@@ -68,9 +66,7 @@
 ```sh
 npm ci                     # 依存を入れる
 npm run ontology:check     # core と CLI をビルドし、ontology/ と skills/ を --strict で検証する
-npm run ontology:trace     # core と CLI をビルドし、コードとテストの // Ontology: コメントを確かめる
-npm run ontology:coverage  # core と CLI をビルドし、validation ごとにテストがあるかを確かめる
-npm run ontology:commits   # core と CLI をビルドし、origin/main からのコミットのトレーラーを確かめる
+npm run ontology:all       # core と CLI をビルドし、oont.config.yaml の検査をまとめて回す（トレース、テストの網羅、コミットも）
 npm run ontology:review-context   # origin/main からの変更の AI レビューの材料を書き出す
 npm run verify             # lint、型検査、単体テスト、リリース前の検査
 npm run test:integration   # VS Code の拡張機能ホストでの結合テスト

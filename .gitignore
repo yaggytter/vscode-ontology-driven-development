@@ -51,3 +51,4 @@ review-context.md
 
 # Written by npm test
 examples/cases-nodejs/cases.json
+examples/cases-nodejs/junit.xml

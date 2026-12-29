@@ -21,6 +21,7 @@ export * from "./export/ruleText";
 export { describeExampleSetup } from "./export/exampleText";
 export * from "./trace";
 export * from "./commits";
+export * from "./projectConfig";
 export * from "./coverage";
 export * from "./coverageResults";
 export * from "./junit";

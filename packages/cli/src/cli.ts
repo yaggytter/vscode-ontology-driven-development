@@ -1,22 +1,12 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { asksForHelp, EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, REPORT_OPTIONS, reportFormat, UsageError, type CliIo } from "./args";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { asksForHelp, EXIT_OK, EXIT_USAGE, UsageError, type CliIo } from "./args";
+import { checkCommand } from "./check";
 import { commitsCommand } from "./commits";
-import { displayPath, filesToCheck, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
+import { exportCommand } from "./export";
 import { coverageCommand, traceCommand } from "./rootChecks";
 import { reviewContextCommand } from "./reviewContext";
-import {
-  agentActionProblem,
-  agentToolsJson,
-  buildContextSummary,
-  casesJson,
-  objectOntologyToTurtle,
-  checkObjectOntology,
-  sharedNamespaceInfo,
-  type ObjectOntology,
-  type OoDiagnostic,
-  type ParsedObjectOntology,
-} from "@yaggytter/object-ontology-core";
+import { validateCommand } from "./validate";
 
 /**
  * `oont`: validate Object Ontology files and export them, outside VS Code
@@ -33,6 +23,7 @@ const USAGE = `Usage:
                 [--results <file>...] [--format text|json] [--strict]
   oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
                 [--format text|json]
+  oont check    [--config <file>] [--commits <range>] [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
                 [--since <commit>] [-o <out>]
   oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -69,6 +60,12 @@ commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           trailer: "none", or elements (actionTypes.x, ...) that were in
           --ontology before the commit, plus Requirements: with IDs from its
           registry. Exit code 1 for any problem, 2 for Git or usage problems.
+check     Runs validate, trace, coverage, a comparison of exported files and
+          commits, as oont.config.yaml in the current directory says. commits
+          runs only with --commits <range>. All of them run even when one
+          fails, and what did not run is listed. Exit code 2: a check could
+          not run or the configuration is wrong, else 1: a check found
+          problems. It runs no tests and writes no files.
 review-context
           Writes Markdown for reviewing <base>..<head> against the ontology:
           commits and trailers, the named elements as written at <head>,
@@ -96,6 +93,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ["trace", traceCommand],
   ["coverage", coverageCommand],
   ["commits", commitsCommand],
+  ["check", checkCommand],
   ["review-context", reviewContextCommand],
   ["export", exportCommand],
 ]);
@@ -139,177 +137,4 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo): Prom
 function packageVersion(): string {
   const manifest = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")) as { version: string };
   return manifest.version;
-}
-
-// ---------------------------------------------------------------- validate
-
-interface CheckedFile {
-  /** As shown to the user: relative to cwd when the file is under it. */
-  path: string;
-  text: string;
-  parsed: ParsedObjectOntology;
-  diagnostics: OoDiagnostic[];
-}
-
-// Ontology: actionTypes.validateOntologies (REQ-050, REQ-051)
-function validateCommand(args: readonly string[], io: CliIo): number {
-  const { values, positionals } = parse(args, REPORT_OPTIONS);
-  const format = reportFormat(values.format);
-  const read = filesToCheck("validate", positionals, io).map((absolute) => checkFile(absolute, io));
-  const shared = sharedNamespaceInfo(read);
-  const checked = read.map((file) => {
-    const info = shared.get(file.path);
-    return info ? { ...file, diagnostics: [...file.diagnostics, info] } : file;
-  });
-
-  const errors = count(checked, "error");
-  const warnings = count(checked, "warning");
-  const counts = { errors, warnings, info: count(checked, "info") };
-  io.stdout(format === "json" ? jsonReport(checked, counts) : textReport(checked, counts));
-  const failed = errors > 0 || (values.strict === true && warnings > 0);
-  return failed ? EXIT_FAILED : EXIT_OK;
-}
-
-function checkFile(absolute: string, io: CliIo): CheckedFile {
-  const path = displayPath(absolute, io);
-  const text = readOrThrow(absolute, path);
-  const parsed = checkObjectOntology(text, { fileExists: (source) => existsSync(resolve(dirname(absolute), source)) });
-  return { path, text, parsed, diagnostics: parsed.diagnostics };
-}
-
-function count(files: readonly CheckedFile[], severity: OoDiagnostic["severity"]): number {
-  return files.reduce((sum, file) => sum + file.diagnostics.filter((d) => d.severity === severity).length, 0);
-}
-
-/** 1-based line and column of a source offset (P1 spec 6.3). */
-function position(text: string, offset: number): { line: number; column: number } {
-  let line = 1;
-  let lineStart = 0;
-  for (let i = 0; i < offset && i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) {
-      line++;
-      lineStart = i + 1;
-    }
-  }
-  return { line, column: offset - lineStart + 1 };
-}
-
-function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {
-  const { line, column } = position(file.text, diagnostic.range.start);
-  return `${file.path}:${line}:${column}: ${diagnostic.severity}: ${diagnostic.message} [${diagnostic.code}]`;
-}
-
-interface Counts {
-  errors: number;
-  warnings: number;
-  /** Reported only when there is some. */
-  info: number;
-}
-
-function textReport(files: readonly CheckedFile[], { errors, warnings, info }: Counts): string {
-  const lines = files.flatMap((file) => file.diagnostics.map((d) => diagnosticLine(file, d)));
-  lines.push(`${plural(files.length, "file")} checked: ${plural(errors, "error")}, ${plural(warnings, "warning")}${info > 0 ? `, ${info} info` : ""}`);
-  return `${lines.join("\n")}\n`;
-}
-
-function jsonReport(files: readonly CheckedFile[], { errors, warnings, info }: Counts): string {
-  const report = {
-    files: files.map((file) => ({
-      path: file.path,
-      diagnostics: file.diagnostics.map((d) => ({
-        severity: d.severity,
-        code: d.code,
-        message: d.message,
-        range: { start: position(file.text, d.range.start), end: position(file.text, d.range.end) },
-      })),
-    })),
-    summary: { files: files.length, errors, warnings, ...(info > 0 ? { info } : {}) },
-  };
-  return `${JSON.stringify(report, null, 2)}\n`;
-}
-
-// ------------------------------------------------------------------ export
-
-interface ExportOptions {
-  actions?: string[];
-}
-
-const EXPORTERS: Record<string, (ontology: ObjectOntology, options: ExportOptions) => string | Promise<string>> = {
-  tools: agentToolsJson,
-  summary: (ontology) => buildContextSummary(ontology),
-  turtle: (ontology) => objectOntologyToTurtle(ontology),
-  cases: casesJson,
-};
-const EXPORT_KINDS = "tools, summary, turtle or cases";
-
-/** What is wrong with a name in `--actions`, or undefined. */
-function actionProblem(kind: string, ontology: ObjectOntology, name: string): string | undefined {
-  if (kind === "tools") {
-    return agentActionProblem(ontology, name);
-  }
-  return ontology.actionTypes.some((a) => a.apiName === name) ? undefined : `The ontology has no action type "${name}".`;
-}
-
-function reportMissingExamples(ontology: ObjectOntology, actions: readonly string[] | undefined, io: CliIo): void {
-  const chosen = ontology.actionTypes.filter((a) => actions?.includes(a.apiName) ?? true);
-  if (chosen.every((a) => (a.examples ?? []).length === 0)) {
-    io.stderr("oont: The action types have no examples, so there are no cases.\n");
-  }
-}
-
-/** The names in `--actions a,b` (which may be repeated); undefined without the option. */
-function actionNames(kind: string, values: readonly string[] | undefined): string[] | undefined {
-  if (values === undefined) return undefined;
-  if (kind !== "tools" && kind !== "cases") {
-    throw new UsageError("--actions works only with export tools and export cases.");
-  }
-  const names = values.flatMap((value) => value.split(",")).map((name) => name.trim());
-  if (names.includes("")) {
-    throw new UsageError("--actions needs names separated by commas.");
-  }
-  return names;
-}
-
-// Ontology: actionTypes.exportOntology, actionTypes.exportCases (REQ-040, REQ-041, REQ-042, REQ-043, REQ-046, REQ-051, REQ-009)
-async function exportCommand(args: readonly string[], io: CliIo): Promise<number> {
-  const { values, positionals } = parse(args, {
-    output: { type: "string", short: "o" },
-    actions: { type: "string", multiple: true },
-  });
-  const [kind, file, ...extra] = positionals;
-  if (kind === undefined || !(kind in EXPORTERS)) {
-    throw new UsageError(kind === undefined ? `export needs a kind: ${EXPORT_KINDS}.` : `Unknown export "${kind}". Use ${EXPORT_KINDS}.`);
-  }
-  if (file === undefined || extra.length > 0) {
-    throw new UsageError("export needs exactly one file.");
-  }
-  const actions = actionNames(kind, values.actions as string[] | undefined);
-  const absolute = resolve(io.cwd, file);
-  if (statOrThrow(absolute, file).isDirectory()) {
-    throw new UsageError(`${file} is a directory; export needs one file.`);
-  }
-  requireObjectOntologyFile(absolute, file);
-  const checked = checkFile(absolute, io);
-  for (const diagnostic of checked.diagnostics) {
-    io.stderr(`${diagnosticLine(checked, diagnostic)}\n`);
-  }
-  const { parsed } = checked;
-  if (!parsed.ontology || checked.diagnostics.some((d) => d.severity === "error")) {
-    return EXIT_FAILED;
-  }
-  const { ontology } = parsed;
-  const problem = actions?.map((name) => actionProblem(kind, ontology, name)).find((p) => p !== undefined);
-  if (problem !== undefined) {
-    throw new UsageError(problem);
-  }
-  if (kind === "cases") {
-    reportMissingExamples(ontology, actions, io);
-  }
-  const output = await EXPORTERS[kind](ontology, { actions });
-  if (typeof values.output === "string") {
-    writeFileSync(resolve(io.cwd, values.output), output);
-  } else {
-    io.stdout(output);
-  }
-  return EXIT_OK;
 }

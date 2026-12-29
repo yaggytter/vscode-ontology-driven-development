@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **`oont check` で、検査をまとめて回せます。** [`oont.config.yaml`](docs/ja/reference/cli.md#oont-check) に、`validate`、`trace`、`coverage`、最新に保つ書き出しファイルを書きます。`--commits` を付けると、コミットも検査します。1つが落ちても残りも回し、回さなかった検査は理由と一緒に出します。設定にコマンドを書く場所はなく、知らない項目はエラーにします。
 - **`oont coverage` が、テストの結果を読めるようになりました。** `--results reports/junit.xml`（JUnit XML）を付けると、テストのファイルに名前があるだけでは足りず、合格したテストがあるかで数えます。例も1件ずつ数えます。`oont` はテストを動かしません。`oont trace` と `oont coverage` には、名前がテストらしくないファイルのための `--test <path>` も足しました。
 - **例を、自分の実装に流せます。** `oont export cases` は、例を JSON で書き出します。1件に、前提のデータ、入力、操作する人、時刻、期待（ルールを当てたあとのデータの全部も）が入ります。自分で書くのは、コードを呼ぶ「つなぎ」だけです。見本は [`examples/cases-nodejs`](examples/cases-nodejs/) に、ひな形はエージェントスキルにあります。ルールだけではあとのデータが決まらないときは比べず、理由を JSON に書きます。
 - **アクション型に、通る例と断る例を書けます。** `examples` に、`name`（何の例か）、`input`（渡す値）、`expect`（期待）を書きます。期待は `accepted` か、断る validation の `id` を並べた `{ rejectedBy: [capacity] }` です。共通の値は `exampleDefaults` に、その例だけの前提のデータは `given` に書きます。名前、型、足りない入力、いないモノをツールが検査します。`exprLanguage: cel` のファイルでは、例を式に流して期待と比べるので、`<=` を `<` と書いた間違いも、エラー（`example-mismatch`）で見つかります。例は、要約、Turtle、アクションパネルに出ます。エージェント用のツール定義には出ません。[例](docs/ja/reference/object-ontology-format.md#例)を参照してください。

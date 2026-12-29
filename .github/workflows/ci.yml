@@ -36,19 +36,19 @@ jobs:
           node packages/cli/bin/oont.js --version
           node packages/cli/bin/oont.js validate --strict packages/vscode/samples examples packages/core/fixtures ontology skills
       - name: Run the examples of an ontology against an implementation
-        run: npm test
+        run: npm run check
         working-directory: examples/cases-nodejs
-      - name: Ontology traceability (Ontology comments in code and tests)
-        run: node packages/cli/bin/oont.js trace --strict ontology --code packages/core/src --code packages/cli/src --code packages/vscode/src --code packages/vscode/webview
-      - name: Validation coverage (each validation is named in a test)
-        run: node packages/cli/bin/oont.js coverage --strict ontology --code packages/core/src --code packages/cli/src --code packages/vscode/src --code packages/vscode/webview
-      # 3a91ff4 is the first commit with Ontology:/Requirements: trailers.
-      - name: Ontology first (commit trailers)
-        if: github.event_name == 'pull_request'
+      # The checks that oont.config.yaml names. On pull requests also: the ontology came first (commit trailers).
+      - name: oont check
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node packages/cli/bin/oont.js commits "$BASE_SHA..$HEAD_SHA" --ontology ontology/odd-extension.oont.yaml --code packages --since 3a91ff4
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            node packages/cli/bin/oont.js check --commits "$BASE_SHA..$HEAD_SHA"
+          else
+            node packages/cli/bin/oont.js check
+          fi
       - run: npm run package
       - name: Upload VSIX for review
         uses: actions/upload-artifact@v7

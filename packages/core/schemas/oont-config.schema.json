@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:object-ontology:config:1",
+  "title": "oont.config.yaml",
+  "description": "What oont check runs. Paths start at the folder of this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["oontConfig", "ontology"],
+  "dependencies": {
+    "tests": ["code"],
+    "commits": { "anyOf": [{ "required": ["code"] }, { "properties": { "commits": { "required": ["code"] } } }] }
+  },
+  "definitions": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "texts": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/text" } }
+  },
+  "properties": {
+    "oontConfig": { "const": 1, "description": "The version of this file." },
+    "ontology": { "$ref": "#/definitions/texts", "description": "Ontology files and directories, as for oont validate." },
+    "code": { "$ref": "#/definitions/texts", "description": "Files and directories with Ontology: comments. Runs trace and coverage." },
+    "tests": { "$ref": "#/definitions/texts", "description": "Files and directories that are tests, whatever their names are." },
+    "results": { "$ref": "#/definitions/texts", "description": "JUnit XML files that your tests wrote. coverage then counts only tests that passed." },
+    "strict": { "type": "boolean", "description": "Warnings fail the checks too. Default: false." },
+    "exports": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Exported files that must be up to date.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "ontology", "file"],
+        "properties": {
+          "kind": { "enum": ["tools", "summary", "turtle", "cases"] },
+          "ontology": { "$ref": "#/definitions/text", "description": "The file that is exported." },
+          "file": { "$ref": "#/definitions/text", "description": "The file that oont export wrote." },
+          "actions": { "$ref": "#/definitions/texts", "description": "The action types of --actions, for tools and cases." }
+        },
+        "if": { "required": ["actions"] },
+        "then": { "properties": { "kind": { "enum": ["tools", "cases"] } } }
+      }
+    },
+    "commits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ontology"],
+      "description": "Used with oont check --commits <range>.",
+      "properties": {
+        "ontology": { "$ref": "#/definitions/text", "description": "The ontology file that the trailers name." },
+        "since": { "$ref": "#/definitions/text", "description": "Commits before this one are not checked." },
+        "code": { "$ref": "#/definitions/texts", "description": "Paths whose changes need a trailer. Default: code above." }
+      }
+    }
+  }
+}

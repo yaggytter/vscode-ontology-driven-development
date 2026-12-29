@@ -33,7 +33,7 @@ Leave evidence that each implementation came from the ontology. A reviewer must 
 1. **Order in history:** the ontology change is committed before the code that implements it. Use a separate commit, or a separate pull request when the ontology needs review first.
 2. **Trace in the code:** the code points to the ontology, never the other way round. The ontology holds no file paths.
    - Each implementation entry point carries a one-line comment that names its element, for example `// Ontology: actionTypes.reserveRoom (REQ-001, REQ-002)`. Use the path form `<section>.<apiName>`, and start the line with the comment marker.
-   - Each test file of an action type carries the same kind of comment, for example `// Ontology: actionTypes.reserveRoom`. The trace command treats a comment in a test file (`*.test.*`, `*.spec.*`, `test/`, …) as the action's tests, and any other comment as its implementation.
+   - Each test file of an action type carries the same kind of comment, for example `// Ontology: actionTypes.reserveRoom`. `oont trace` treats a comment in a test file (`*.test.*`, `*.spec.*`, `test/`, …) as the action's tests, and any other comment as its implementation.
    - Each validation test has the requirement ID and the element in its name, for example `REQ-002 reserveRoom: rejects an overlapping booking`.
 3. **Trace in the commits:** each commit that implements or changes behavior has these trailers:
 
@@ -42,7 +42,7 @@ Leave evidence that each implementation came from the ontology. A reviewer must 
    Requirements: REQ-001, REQ-002
    ```
 
-   Name elements as `<section>.<apiName>`, separated by commas. A commit that changes code without changing behavior (refactoring, tests, dependencies) says `Ontology: none`, optionally followed by the reason. The commits command checks these trailers: in a commit that changes code, every named element and requirement must already be in the ontology of the previous commit.
+   Name elements as `<section>.<apiName>`, separated by commas. A commit that changes code without changing behavior (refactoring, tests, dependencies) says `Ontology: none`, optionally followed by the reason. `oont commits` checks these trailers: in a commit that changes code, every named element and requirement must already be in the ontology of the previous commit.
 
 4. **Trace report:** when you finish, put this table in the pull request description (or in your final report when there is no pull request).
 
@@ -63,9 +63,7 @@ Each project states these in its CLAUDE.md (or AGENTS.md). Use the defaults when
 | Ontology file | `ontology/<project>.oont.yaml` |
 | Requirements list (bodies, open questions, decisions) | `ontology/requirements.md` |
 | Check command | `oont validate --strict ontology` |
-| Trace command | `oont trace --strict ontology --code <code directories>` |
-| Coverage command | `oont coverage --strict ontology --code <code directories>` |
-| Commits command | `oont commits origin/main..HEAD --ontology <ontology file> --code <code directories>` |
+| Full check command | `oont check --commits origin/main..HEAD`, which runs what `oont.config.yaml` names (template: [assets/oont.config.yaml](assets/oont.config.yaml)) |
 | Test command | the project's usual test command |
 
 If the project has no ontology yet, follow [references/getting-started.md](references/getting-started.md) first.
@@ -78,7 +76,7 @@ Read the ontology, and the "Decisions" section of the requirements list. Then, a
 
 - Which requirements (`REQ-…`, `NFR-…`) does this touch? Is it a new requirement or a change to an existing one?
 - Which object types, link types, action types and validations does it touch?
-- Which code and tests name those elements in `Ontology:` comments? Search for the element (for example `grep -rn "actionTypes.reserveRoom" src`), or read `elements` in the trace command's `--format json` output. Start reading code there.
+- Which code and tests name those elements in `Ontology:` comments? Search for the element (for example `grep -rn "actionTypes.reserveRoom" src`), or read `elements` in the output of `oont trace --format json ontology --code src`. Start reading code there.
 
 If the behavior fits no element, the ontology is missing a concept. Add it before implementing.
 
@@ -108,7 +106,7 @@ Show the ontology diff to the user and agree on the concepts and operations befo
 | The answer decides | Record it |
 | --- | --- |
 | The shape or behavior of an element (identity, lifecycle, cardinality, what an action does) | Add it to the ontology's `requirements:` registry under its question ID, for example `Q-001: { title: "Is a cancelled booking deleted? No, its status changes.", source: requirements.md }`. Reference the ID from the object type, link type or action type it shaped. |
-| A condition that rejects an action | Add or extend a requirement (`REQ-…`) and reference that from the validation. Do not reference a `Q-…` ID from a validation: the coverage command would then ask for a test named after the question. |
+| A condition that rejects an action | Add or extend a requirement (`REQ-…`) and reference that from the validation. Do not reference a `Q-…` ID from a validation: `oont coverage` would then ask for a test named after the question. |
 | Something with no element to point at, such as "we will not build this" | Write it in the requirements list's "Decisions" section only. An entry in the registry that no element references fails the check command with `--strict`. |
 
 If an answer decides more than one of these, record each part in its own row. A `Q-…` entry explains a choice; it does not replace the `REQ-…` that new behavior needs.
@@ -127,11 +125,12 @@ For the first two, also write the reason and the date in the "Decisions" section
 
 Before reporting the work as done, confirm all of these:
 
-- [ ] The check command reports 0 errors and 0 warnings.
-- [ ] The trace command reports 0 errors and 0 warnings. It passes only once every action type is named by `Ontology:` comments in its code and its tests, so run it here, not in step 2. CI runs it on the latest commit of the pull request.
-- [ ] The coverage command reports 0 warnings: each validation has a test named with its requirement ID and action.
-- [ ] The commits command reports 0 errors for the commits of this work.
 - [ ] The project's tests pass.
+- [ ] The full check command passes, and nothing that it lists as "not run" should have run. It covers:
+  - the ontology and its examples (`validate`): 0 errors and 0 warnings;
+  - the trace: every action type is named by `Ontology:` comments in its code and its tests. That is so only once the code exists, so run this command here, not in step 2. CI runs it on the latest commit of the pull request;
+  - the coverage: each validation has a test with its name;
+  - the commits of this work: the ontology came first.
 - [ ] The changed behavior matches the action types, validations and side effects as written.
 - [ ] Answered open questions have moved to a recorded decision (see step 2), and new ones are recorded.
 - [ ] Every piece of evidence is in place: commit order, `// Ontology:` comments in the code and the tests, test names, commit trailers.
@@ -169,5 +168,5 @@ The format in short is in [references/object-ontology-cheatsheet.md](references/
 
 ## Tools
 
-- **`oont` CLI:** `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... --code <path>... [--strict] [--format json]` checks that every action type is named by `Ontology:` comments in its code and its tests, and that every element a comment names exists; the json output lists each element's files. `oont coverage <path>... --code <path>... [--strict]` checks that each validation's requirement is named with its action in the action's test files. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle. `oont export cases <file>` writes the examples of the action types as JSON for tests of the code.
+- **`oont` CLI:** `oont check [--commits <range>]` runs the checks that `oont.config.yaml` names, and says what did not run. `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... --code <path>... [--strict] [--format json]` checks that every action type is named by `Ontology:` comments in its code and its tests, and that every element a comment names exists; the json output lists each element's files. `oont coverage <path>... --code <path>... [--strict]` checks that each validation's requirement is named with its action in the action's test files. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle. `oont export cases <file>` writes the examples of the action types as JSON for tests of the code.
 - **VS Code extension "Ontology-Driven Development":** shows diagnostics while typing, a diagram for review with the business, an Inspector and an Actions panel showing each element's requirements, and local SPARQL. Example: a SPARQL query listing which actions modify a given type gives you the impact of a change.
