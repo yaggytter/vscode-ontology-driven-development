@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { checkObjectOntology, detectObjectOntology, type ObjectOntology } from "@yaggytter/object-ontology-core";
 import { UsageError, type CliIo } from "./args";
 import { displayPath, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
-import { ABBREV_LENGTH, fromRepoRoot, Git, splitRange } from "./git";
+import { ABBREV_LENGTH, fromRepoRoot, Git, mergeBase, splitRange } from "./git";
 
 /** Two versions of an ontology, from files or from the local `git`. */
 
@@ -36,16 +36,6 @@ export function readFile(path: string, io: CliIo): Version {
   requireObjectOntologyFile(absolute, path);
   const shown = displayPath(absolute, io);
   return readVersion(readOrThrow(absolute, shown), shown);
-}
-
-/** The commit where the two histories parted, so that later changes in `base` do not show up reversed. */
-function mergeBase(git: Git, base: string, head: string): string {
-  const [baseCommit, headCommit] = [base, head].map((revision) => git.run(["rev-parse", "--verify", "--end-of-options", `${revision}^{commit}`]).trim());
-  const found = git.tryRun(["merge-base", baseCommit, headCommit])?.trim();
-  if (!found) {
-    throw new UsageError(`${base} and ${head} have no common commit here. In a shallow clone, fetch the whole history (fetch-depth: 0 for actions/checkout).`);
-  }
-  return found;
 }
 
 /** Undefined when the commit does not have the file. A file that Git cannot read is an error. */

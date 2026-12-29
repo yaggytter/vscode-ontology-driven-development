@@ -512,8 +512,10 @@ Markdown には次の節があります。
 2. **Ontology elements named in the commits**：名指しされた要素を、`<head>` の時点のオントロジーに書かれたとおりに（コメントと `x-` フィールドも含めて）引用したもの。
 3. **Requirements**：トレーラーと名指しされた要素の要件 ID と、そのタイトル。
 4. **Commits that claim no behavior change**：`Ontology: none` のコミット。
-5. **Impact of the ontology change**：同じ範囲についての [`oont impact`](#oont-impact) の一覧（コードの場所は除く）。`<base>` から枝分かれした点と `<head>` を比べます。どちらかの版にエラーがあれば、代わりにその理由を書き、ほかの節はいつもどおり書き出します。
-6. **Ontology diff** と **Code diff**：`<base>` と `<head>` の差分。
+5. **Impact of the ontology change**：同じ範囲についての [`oont impact`](#oont-impact) の一覧（コードの場所は除く）。どちらかの版にエラーがあれば、代わりにその理由を書き、ほかの節はいつもどおり書き出します。
+6. **Ontology diff** と **Code diff**：オントロジーとコードの差分。
+
+影響と差分は、`<base>` から枝分かれした点と `<head>` を比べます。枝を作ったあとに `<base>` に入ったほかの人の変更は出ません。浅い clone のように枝分かれの点が見つからなければ、終了コード 2 で終わります。
 
 これを使ったレビューの手順は、エージェントスキルの[レビューガイド](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md)にあります。
 
@@ -625,7 +627,7 @@ oont export cases room-booking.oont.yaml -o test/cases.json
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
 | 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact` と `review-context` では、範囲が `<base>..<head>` の形でない。`impact` では、どちらかの版にエラーがあるか、共通のコミットが見つからない。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact` と `review-context` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 

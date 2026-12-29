@@ -510,8 +510,10 @@ The Markdown has these sections:
 2. **Ontology elements named in the commits**: each element as written in the ontology at `<head>`, comments and `x-` fields included.
 3. **Requirements**: the IDs from the trailers and from the named elements, with their titles.
 4. **Commits that claim no behavior change**: the `Ontology: none` commits.
-5. **Impact of the ontology change**: what [`oont impact`](#oont-impact) says about the same range, without the places in the code. It compares the commit where the branch left `<base>` with `<head>`. When a version has errors, the reason is here instead, and the other sections are written as usual.
-6. **Ontology diff** and **Code diff** between `<base>` and `<head>`.
+5. **Impact of the ontology change**: what [`oont impact`](#oont-impact) says about the same range, without the places in the code. When a version has errors, the reason is here instead, and the other sections are written as usual.
+6. **Ontology diff** and **Code diff**.
+
+The last two sections and the impact compare the commit where the branch left `<base>` with `<head>`, so changes that others made in `<base>` later do not appear. Without such a commit, as in a shallow clone, the exit code is 2.
 
 How to review with it is in the agent skill's [review guide](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md).
 
@@ -623,7 +625,7 @@ These tests find where your code differs from the examples. They say nothing abo
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
 | 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `impact` and `review-context`) a range that is not `<base>..<head>`, (for `impact`) a version with errors or no common commit, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `impact` and `review-context`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 

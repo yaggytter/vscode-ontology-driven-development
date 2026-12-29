@@ -105,7 +105,7 @@ describe("oont review-context", () => {
     git("switch", "-q", "-c", "impact-branch", sha.tidy);
     commit("branch", { "ontology/app.oont.yaml": ONTOLOGY.replace("itemId: { type: string }", "itemId: { type: integer }") }, "docs(ontology): number the items");
     git("switch", "-q", "main");
-    commit("later", { "ontology/app.oont.yaml": ONTOLOGY.replace("name: Lending", "name: Lending desk") }, "docs(ontology): rename");
+    commit("later", { "ontology/app.oont.yaml": ONTOLOGY.replace("name: Lending", "name: Lending desk"), "docs/later.md": "work of others\n" }, "docs(ontology): rename");
     const { code, out } = await run(["review-context", "main..impact-branch", "--ontology", "ontology/app.oont.yaml"]);
     const section = out.split("## Impact of the ontology change\n")[1].split("## Ontology diff")[0];
     expect(code).toBe(0);
@@ -114,6 +114,18 @@ describe("oont review-context", () => {
     expect(section).toContain("Affected action types (1)\n  borrowItem   direct");
     expect(section).not.toContain("Code (");
     expect(section).not.toContain("problems.");
+    const diff = out.split("## Ontology diff")[1];
+    expect(diff).toContain("+      itemId: { type: integer }");
+    expect(diff).not.toContain("Lending desk");
+    expect(diff).not.toContain("work of others");
+  });
+
+  it("REQ-055, REQ-051 exportReviewContext: exits 2 when the two ends have no common commit", async () => {
+    git("switch", "-q", "--orphan", "unrelated");
+    commit("unrelated", { "other.md": "x\n" }, "chore: another history");
+    git("switch", "-q", "main");
+    const result = await run(["review-context", "main..unrelated", "--ontology", "ontology/app.oont.yaml"]);
+    expect([result.code, result.out, result.err]).toEqual([2, "", expect.stringContaining("main and unrelated have no common commit here. In a shallow clone")]);
   });
 
   it("REQ-055 exportReviewContext: says why a version cannot be compared, and writes the rest", async () => {

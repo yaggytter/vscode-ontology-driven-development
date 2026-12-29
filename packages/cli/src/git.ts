@@ -76,6 +76,16 @@ export function splitRange(command: string, range: string): { base: string; head
   return { base: match[1], head: match[2] };
 }
 
+/** The commit where the two histories parted, so that later changes in `base` do not show up reversed. */
+export function mergeBase(git: Git, base: string, head: string): string {
+  const [baseCommit, headCommit] = [base, head].map((revision) => git.run(["rev-parse", "--verify", "--end-of-options", `${revision}^{commit}`]).trim());
+  const found = git.tryRun(["merge-base", baseCommit, headCommit])?.trim();
+  if (!found) {
+    throw new UsageError(`${base} and ${head} have no common commit here. In a shallow clone, fetch the whole history (fetch-depth: 0 for actions/checkout).`);
+  }
+  return found;
+}
+
 /** Non-merge commits in the range, oldest first, without those before --since. */
 export function listCommits(git: Git, range: string, since: string | undefined): string[] {
   const exclude: string[] = [];
