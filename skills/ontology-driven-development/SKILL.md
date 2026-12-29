@@ -34,7 +34,7 @@ Leave evidence that each implementation came from the ontology. A reviewer must 
 2. **Trace in the code:** the code points to the ontology, never the other way round. The ontology holds no file paths.
    - Each implementation entry point carries a one-line comment that names its element, for example `// Ontology: actionTypes.reserveRoom (REQ-001, REQ-002)`. Use the path form `<section>.<apiName>`, and start the line with the comment marker.
    - Each test file of an action type carries the same kind of comment, for example `// Ontology: actionTypes.reserveRoom`. `oont trace` treats a comment in a test file (`*.test.*`, `*.spec.*`, `test/`, …) as the action's tests, and any other comment as its implementation.
-   - Each validation test has the requirement ID and the element in its name, for example `REQ-002 reserveRoom: rejects an overlapping booking`.
+   - Each validation test has the action and the `id` of the validation in its name, for example `reserveRoom/noOverlap: rejects an overlapping booking`. For a validation without an `id`, use the requirement ID and the action: `REQ-002 reserveRoom: rejects an overlapping booking`.
 3. **Trace in the commits:** each commit that implements or changes behavior has these trailers:
 
    ```text
@@ -87,9 +87,13 @@ For any change in behavior, do these before touching code:
 1. Add or edit the requirement in the requirements list: its body, acceptance conditions and source.
 2. Add the same ID with a short title to the ontology's `requirements:` registry.
 3. Reference the ID from every element that realizes it: `requirements: [REQ-…]`.
-4. Write each rejection condition as a validation, with a plain-language `description` and an `expr`. When the file says `exprLanguage: cel`, as the starter does, write it in CEL: the check command then finds misspelled names and wrong types. If CEL cannot say the condition, write only the `description`. Give the validation its own `requirements`.
-5. If the system runs an action type instead of a user (on a schedule, or when something happens), set its `trigger`.
-6. Run the check command until it reports 0 errors and 0 warnings.
+4. Write each rejection condition as a validation, with a plain-language `description` and an `expr`. When the file says `exprLanguage: cel`, as the starter does, write it in CEL: the check command then finds misspelled names and wrong types. If CEL cannot say the condition, write only the `description`. Give the validation an `id` and its own `requirements`.
+5. Write `examples` for each action type with validations: concrete cases with their data, input and expected result. With `exprLanguage: cel` the check command runs them through the expressions.
+   - For each limit, write the value on the limit and the value one step outside it: 4 people in a room for 4, then 5.
+   - Each rejected example breaks one condition only. Otherwise it does not show which condition works.
+   - Take the expected result from the requirement or from the user, not from the expression you just wrote. When both come from the same reading, they agree even if it is wrong. Show the examples to the user: they are easier to check than expressions.
+6. If the system runs an action type instead of a user (on a schedule, or when something happens), set its `trigger`.
+7. Run the check command until it reports 0 errors and 0 warnings.
 
 Show the ontology diff to the user and agree on the concepts and operations before implementing. Do this even for small changes.
 
@@ -116,7 +120,7 @@ For the first two, also write the reason and the date in the "Decisions" section
 ### 3. Write tests, then implement
 
 - Start from the ontology as committed, not from the request. Write tests from the action type: for each validation, write one test where it holds and one where it rejects. Name tests as described in [Evidence](#evidence).
-- If the action type has `examples`, run them against the code: `oont export cases <file> -o cases.json`, then the files in [assets/cases](assets/cases/) (Node.js; write only `adapter.mjs`). The adapter must not see `expect`.
+- If the action type has `examples`, run them against the code: `oont export cases <file> -o cases.json`, then the files in [assets/cases](assets/cases/) (Node.js; write only `adapter.mjs`). The adapter must not see `expect`. Examples do not cover side effects, or input that no example has: write tests for those yourself.
 - Put an `// Ontology: actionTypes.<apiName>` comment in each test file of the action type.
 - Implement exactly what the action type defines: parameters, rules, validations and side effects. To add a side effect, add it to `sideEffects` first.
 - Mark each implementation entry point with its `// Ontology: …` comment.
@@ -168,5 +172,5 @@ The format in short is in [references/object-ontology-cheatsheet.md](references/
 
 ## Tools
 
-- **`oont` CLI:** `oont check [--commits <range>]` runs the checks that `oont.config.yaml` names, and says what did not run. `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... --code <path>... [--strict] [--format json]` checks that every action type is named by `Ontology:` comments in its code and its tests, and that every element a comment names exists; the json output lists each element's files. `oont coverage <path>... --code <path>... [--strict]` checks that each validation's requirement is named with its action in the action's test files. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle. `oont export cases <file>` writes the examples of the action types as JSON for tests of the code.
+- **`oont` CLI:** `oont check [--commits <range>]` runs the checks that `oont.config.yaml` names, and says what did not run. `oont validate <path>... [--strict] [--format json]` checks files and directories. `oont trace <path>... --code <path>... [--strict] [--format json]` checks that every action type is named by `Ontology:` comments in its code and its tests, and that every element a comment names exists; the json output lists each element's files. `oont coverage <path>... --code <path>... [--strict]` checks that each validation is named in the tests: `<action>/<id>` when it has an `id`, otherwise its requirement with the action. With `--results` only tests that passed count. `oont commits <range> --ontology <file> --code <path>...` checks the commit trailers. `oont review-context <base>..<head> --ontology <file> [--code <path>...]` writes the material for the AI review. `oont export summary|tools|turtle <file>` writes an LLM context summary, agent tool definitions, or Turtle. `oont export cases <file>` writes the examples of the action types as JSON for tests of the code.
 - **VS Code extension "Ontology-Driven Development":** shows diagnostics while typing, a diagram for review with the business, an Inspector and an Actions panel showing each element's requirements, and local SPARQL. Example: a SPARQL query listing which actions modify a given type gives you the impact of a change.

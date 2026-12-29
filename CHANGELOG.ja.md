@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **会議室予約のサンプルに、通る例と断る例が付きました。** 条件にも短い名前があります。書き方はチュートリアル[要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)にあり、ODD のスキルも例を書くよう求めます。
 - **`oont check` で、検査をまとめて回せます。** [`oont.config.yaml`](docs/ja/reference/cli.md#oont-check) に、`validate`、`trace`、`coverage`、最新に保つ書き出しファイルを書きます。`--commits` を付けると、コミットも検査します。1つが落ちても残りも回し、回さなかった検査は理由と一緒に出します。設定にコマンドを書く場所はなく、知らない項目はエラーにします。
 - **`oont coverage` が、テストの結果を読めるようになりました。** `--results reports/junit.xml`（JUnit XML）を付けると、テストのファイルに名前があるだけでは足りず、合格したテストがあるかで数えます。例も1件ずつ数えます。`oont` はテストを動かしません。`oont trace` と `oont coverage` には、名前がテストらしくないファイルのための `--test <path>` も足しました。
 - **例を、自分の実装に流せます。** `oont export cases` は、例を JSON で書き出します。1件に、前提のデータ、入力、操作する人、時刻、期待（ルールを当てたあとのデータの全部も）が入ります。自分で書くのは、コードを呼ぶ「つなぎ」だけです。見本は [`examples/cases-nodejs`](examples/cases-nodejs/) に、ひな形はエージェントスキルにあります。ルールだけではあとのデータが決まらないときは比べず、理由を JSON に書きます。

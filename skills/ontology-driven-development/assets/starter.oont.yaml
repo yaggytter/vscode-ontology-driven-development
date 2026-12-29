@@ -43,8 +43,13 @@ actionTypes:
     rules:
       - { op: modifyObject, objectType: Item, object: item, set: { status: lent } }
       - { op: createLink, linkType: itemBorrower, from: item, to: member }
+    exampleDefaults: { input: { item: I-1, member: M-1 } }
+    examples:
+      - { name: An available item, expect: accepted }
+      - { name: An item that somebody has, input: { item: I-2 }, expect: { rejectedBy: [available] } }
     validations:
-      - description: Only an available item can be borrowed.
+      - id: available
+        description: Only an available item can be borrowed.
         requirements: [REQ-001, REQ-002]
         expr: "item.status == 'available'"
     sideEffects:

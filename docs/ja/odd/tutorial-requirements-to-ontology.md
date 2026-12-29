@@ -379,9 +379,60 @@ oont export tools room-booking.oont.yaml -o room-booking.tools.json
 
 これらのファイルを AI エージェントで使う方法は、[チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md)と[チュートリアル8](../ai/tutorial-8-claude-code-object-ontology.md)で説明しています。
 
-## 8. サンプルと見比べる
+## 8. 通る例と断る例を書く
 
-**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、`x-retention` のメモがある、サンプルオブジェクトがある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
+条件は、書き方が正しくても、中身が間違っていることがあります。例があればそれに気づけます。式を読まない人でも、例なら確かめられます。
+
+`reserveRoom` の定員の条件に、短い名前を付けます。
+
+```yaml
+      - id: capacity
+        description: 参加人数が定員以下であること
+        requirements: [REQ-003]
+        expr: "attendees <= room.capacity"
+```
+
+`reserveRoom` の `requirements:` の下に、例を2つ足します。通る最後の人数と、断る最初の人数です。`exampleDefaults` には、どの例にも共通する値を書きます。
+
+```yaml
+    exampleDefaults:
+      input: { bookingId: B-1, room: R-A, organizer: U-01, startsAt: "2026-11-20T10:00:00+09:00", endsAt: "2026-11-20T11:00:00+09:00" }
+    examples:
+      - { name: 定員ちょうどは通る, input: { attendees: 4 }, expect: accepted }
+      - { name: 定員を1人超えると断る, input: { attendees: 5 }, expect: { rejectedBy: [capacity] } }
+```
+
+例にはデータも要るので、ファイルの最後に足します。
+
+```yaml
+objects:
+  Member:
+    - { memberId: U-01, name: 佐藤, role: staff }
+  Room:
+    - { roomId: R-A, name: 会議室A, capacity: 4, status: active }
+```
+
+これで `oont validate` が、例を式に流します。
+
+```text
+$ oont validate room-booking.oont.yaml
+room-booking.oont.yaml:64:5: info: No example of reserveRoom is rejected by "会議室が利用停止中でないこと", "同じ会議室の予約済み・利用中の予約と時間帯が重ならないこと". [validation-example-missing]
+1 file checked: 0 errors, 0 warnings, 1 info
+```
+
+`info` は、まだ例のない条件を知らせています。ここで、定員の条件の `<=` を `<` に変えて、もう一度検証してください。出力の中に、次の行が出ます。
+
+```text
+room-booking.oont.yaml:65:61: error: Example "定員ちょうどは通る" expects accepted, but capacity is false: attendees < room.capacity (attendees = 4, room.capacity = 4). [example-mismatch]
+```
+
+式としては正しいままですが、定員ちょうどの予約を断っています。`<=` に戻してください。期待する結果は、要件から決めます。式から写すと、両方が間違っていても一致してしまいます。
+
+同じ例を、自分の実装のテストに流すこともできます。[`oont export cases`](../reference/cli.md#oont-export-cases) を見てください。
+
+## 9. サンプルと見比べる
+
+**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、`x-retention` のメモがある、サンプルオブジェクトがある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
 
 ## このチュートリアルでしたこと
 
@@ -389,6 +440,7 @@ oont export tools room-booking.oont.yaml -o room-booking.tools.json
 - 要件をオブジェクト型、リンク、アクション、validation に落とし込んだ
 - 各要素を要件につなぎ、`requirement-unreferenced` で残りの作業を、`requirement-undefined` で打ち間違いを見つけた
 - 図、Inspector、アクションパネル、SPARQL でレビューした
+- 例を書き、間違った条件を見つけた
 - `oont validate` で検証し、`oont export summary` でエージェント向けのコンテキストを作った
 
 ## 次のステップ

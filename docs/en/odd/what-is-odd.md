@@ -48,7 +48,7 @@ Requirements → Ontology → Review → Design → Implementation → Verificat
 | Review | Walk through the diagram with business people and agree on the concepts and operations. Record the questions you asked and the answers. | A reviewed ontology and a record of decisions | The diagram, the Inspector's **Requirements** section, and the **Actions** panel. |
 | Design | Map the ontology onto modules, databases and APIs. Decide context boundaries. | Design documents | SPARQL for dependency analysis and for listing the elements behind each requirement. |
 | Implementation | Implement from the ontology. Give AI agents the ontology as context. | Code and tests | `oont export summary` and `oont export tools` (the same output as the extension's exports). |
-| Verification | Check that the implementation matches the ontology, for example that every action type has a test. | Test results | Manual for now. |
+| Verification | Check that the implementation matches the ontology, for example that every action type has a test. | Test results | [`oont check`](../reference/cli.md#oont-check) and [tests that run the examples](../reference/cli.md#oont-export-cases). Review the rest. |
 
 When a requirement changes, change the ontology before the code. The diff of the ontology then explains the scope of the change. SPARQL can answer impact questions such as "which actions modify Booking?".
 
@@ -94,14 +94,14 @@ The [hands-on tutorial](tutorial-requirements-to-ontology.md) goes through these
 | See mistakes while you write | The Problems panel: broken references, unknown fields, and the [requirement diagnostics](../reference/object-ontology-format.md#requirement-diagnostics) |
 | Review with the business | The diagram (`Cmd+Alt+O` / `Ctrl+Alt+O`), the Inspector's **Requirements** section, the **Actions** panel |
 | Trace requirements | SPARQL example **9. Requirements and the elements that realize them**, or the `## Requirements` section of the LLM summary |
-| Check in CI or from an agent | [`oont validate`](../reference/cli.md) |
+| Check in CI or from an agent | [`oont validate`](../reference/cli.md), or [`oont check`](../reference/cli.md#oont-check) for all checks together |
 | Hand the ontology to an AI agent | `oont export summary` / `oont export tools`, or the matching **ODD: Export ...** commands ([Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md)) |
 | Connect to glossaries and external knowledge | The Semantic Web side of the extension: OWL, RDF and SKOS files, and the Turtle export of an Object Ontology ([Choosing an Ontology Style](../learn/choosing-ontology-style.md)) |
 
 ## Current limits
 
 - The tools do not check that the `expr` of a validation means what the description says. With `exprLanguage: cel` they check that it is [written correctly](../reference/object-ontology-format.md#expressions) and gives the results that the [examples](../reference/object-ontology-format.md#examples) expect. They cannot tell about a case that has no example.
-- Verification (does the code match the ontology?) is manual for now.
+- The tools cannot decide whether the code matches the ontology. `oont check` finds missing traces and tests. If your tests run the [examples](../reference/cli.md#oont-export-cases), they find behavior that differs from the examples. Side effects, input that no example has, and tests that check nothing are left to review.
 - There is no dedicated place yet for read-only queries such as "list" or "search". Keep them in the requirements list if you need them.
 
 ## Next steps

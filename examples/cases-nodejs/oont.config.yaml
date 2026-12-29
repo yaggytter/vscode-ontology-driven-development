@@ -1,6 +1,6 @@
 # What `oont check` runs. Paths start at this folder.
 oontConfig: 1
-ontology: [../../packages/core/fixtures/room-booking.examples.oont.yaml]
+ontology: [../../packages/vscode/samples/room-booking.oont.yaml]
 code: [service.mjs]
 tests: [adapter.mjs]
 results: [junit.xml]

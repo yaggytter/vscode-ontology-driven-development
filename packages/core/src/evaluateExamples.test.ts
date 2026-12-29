@@ -228,12 +228,12 @@ describe("examples with unusual data", () => {
 });
 
 describe("the examples of the meeting room", () => {
-  const FIXTURE = readFileSync(join(__dirname, "..", "fixtures", "room-booking.examples.oont.yaml"), "utf8");
+  const FIXTURE = readFileSync(join(__dirname, "..", "..", "vscode", "samples", "room-booking.oont.yaml"), "utf8");
   const mismatches = (text: string): number => checkObjectOntology(text).diagnostics.filter((d) => d.code === "example-mismatch").length;
 
-  it("REQ-078 diagnoseDocument: 22 examples fit the expressions", () => {
+  it("REQ-078 diagnoseDocument: 28 examples fit the expressions", () => {
     const { ontology, diagnostics } = checkObjectOntology(FIXTURE);
-    expect(ontology!.actionTypes.flatMap((a) => a.examples ?? [])).toHaveLength(22);
+    expect(ontology!.actionTypes.flatMap((a) => a.examples ?? [])).toHaveLength(28);
     expect(diagnostics.map((d) => d.code)).toEqual([]);
   });
 
