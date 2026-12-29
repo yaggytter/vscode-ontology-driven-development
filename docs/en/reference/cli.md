@@ -33,6 +33,7 @@ oont export summary <file> [-o <out>]
 oont export turtle  <file> [-o <out>]
 oont export states  <file> [--type <ObjectType.property>] [-o <out>]
 oont export cases   <file> [--actions <name>,...] [-o <out>]
+oont slice    <file> <name>... [--requirement <id>]... [--objects] [--format yaml|summary] [-o <out>]
 oont [<command>] --help
 oont --version
 ```
@@ -51,6 +52,7 @@ oont --version
 | `export turtle` | Writes the RDF projection as Turtle, like **ODD: Export Object Ontology as Turtle (OWL)...**. |
 | `export states` | Draws how actions change the state of an object, as Mermaid text, like **ODD: Export State Diagram (Mermaid)...**. |
 | `export cases` | Writes the examples of the action types as JSON that tests of your implementation can run. |
+| `slice` | Writes only the part of an ontology that belongs to the elements or requirements you name. |
 | `--help`, `-h` | Prints the usage text and exits with code 0. After a command (`oont validate --help`) it does the same and does not run the command. |
 | `--version`, `-v` | Prints the CLI version. |
 
@@ -626,13 +628,51 @@ What you write yourself is an adapter: it loads `given`, calls your code and say
 
 These tests find where your code differs from the examples. They say nothing about cases that have no example.
 
+## `oont slice`
+
+```sh
+oont slice booking.oont.yaml reserveRoom                    # what belongs to this action
+oont slice booking.oont.yaml --requirement REQ-003          # what belongs to this requirement
+oont slice booking.oont.yaml Room Booking --objects         # two types, with example objects
+oont slice booking.oont.yaml reserveRoom --format summary   # Markdown for an LLM's context
+```
+
+A large ontology is hard to read as a whole, for people and for agents. `oont slice` writes only what belongs to the elements you name, as an ontology of its own. In the ontology of this repository, the summary of one action is about a tenth of the whole summary. In a small file you save little.
+
+```text
+# Slice of booking.oont.yaml: objectTypes.Room. Do not edit; edit the source.
+# Only in part: Member, Booking.
+# Left out: the examples of suspendRoom.
+```
+
+**A slice is for reading.** The source stays the only place to edit, and `oont` never writes a slice back.
+
+Name an object type, interface, link type or action type. When two elements have the same name, write `linkTypes.bookingRoom`. With several names you get everything that belongs to any of them.
+
+| You name | You get as written |
+| --- | --- |
+| An action type | The action, the types of its parameters and rules, the links of its rules, and the links that its conditions read, with the types behind them. |
+| An object type | The type, its links, and the actions that create, modify or delete it, with the types and links of their rules. |
+| An interface | The interface and the types that implement it. |
+| A link type | The link, the types at both ends, and the actions that create or delete it. |
+| `--requirement <id>` | What belongs to each element that names the requirement, also in a validation. |
+
+- **Other types are there in part.** They show who the other side is: the display name, the primary key, and the properties that a link or a condition in the slice needs. The comment at the top names them.
+- Requirements and interfaces that the slice names are included. Descriptions, comments and `x-` fields of the elements stay. The description of the file and its own `x-` fields are left out. The comment at the top names link values that are not in the example objects.
+- **Without `--objects`**, example objects and the `examples` of actions are left out, because the examples need the objects. With it, the objects of the types that are there as written are included, and the examples whose data is all there.
+- Names in `reversedBy` of actions that are not in the slice are left out. The comment says so.
+- With `exprLanguage: cel`, `oont` reads the conditions to find the links they use. In other files it looks for the names of link ends, such as `.room`, so **it can miss one**.
+- When the source has no errors or warnings, neither has the slice. The output is YAML, also for a JSON file.
+
+The exit code is 2, and nothing is written, when a name is unknown, no element names the requirement, the file has errors, or `-o` names the file itself. To see what a *change* reaches, use [`oont impact`](#oont-impact).
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
 | 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `impact` and `review-context`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact` and `review-context`) no Git repository, a range or commit that Git cannot resolve, (for `impact` and `review-context`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, (for `slice`) a file with errors, an unknown name, or `-o` with the file itself, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 
@@ -694,7 +734,7 @@ The text format is easy for agents to read, and the exit code tells them whether
 After editing any *.oont.yaml file, run `oont validate <file>` and fix every error before continuing.
 ```
 
-To give an agent the ontology as context, or to serve its actions as tools, use `oont export summary` and `oont export tools`. See [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md) and [Tutorial 8](../ai/tutorial-8-claude-code-object-ontology.md).
+When the ontology is large, let the agent read [a slice](#oont-slice) of the elements it works on first. To give an agent the ontology as context, or to serve its actions as tools, use `oont export summary` and `oont export tools`. See [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md) and [Tutorial 8](../ai/tutorial-8-claude-code-object-ontology.md).
 
 ## See also
 

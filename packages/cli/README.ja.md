@@ -27,6 +27,7 @@ oont --help
 | `oont commits <range> --ontology <file> --code <path>...` | コードを変えたコミットの `Ontology:`・`Requirements:` トレーラーが、すでにオントロジーにあるものを指している。 |
 | `oont impact <base>..<head> --ontology <file>` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツール。 |
 | `oont review-context <base>..<head> --ontology <file>` | 変更をオントロジーに照らしてレビューするための Markdown。 |
+| `oont slice <file> <name>... [-o <out>]` | 指定した要素に関係する部分だけのオントロジー。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle。 |
 
 終了コードは、エラーなしが 0、エラーあり（`--strict` なら警告も）が 1、実行できなかったときが 2 です。

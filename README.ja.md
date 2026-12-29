@@ -80,6 +80,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | コードを変えたコミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあり、`Requirements:` の ID が要件台帳にあるかを確かめます。 |
 | `oont impact <base>..<head> --ontology <file> [--code <path>...]` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツールを一覧にします。2つのファイルも比べられます。 |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | エージェントや人がレビューするための材料（コミットとトレーラー、名指しされた要素の定義、その要件、オントロジーの変更の影響、差分）を Markdown で書き出します。LLM は呼びません。 |
+| `oont slice <file> <name>... [--requirement <id>]... [--format yaml\|summary] [-o <out>]` | 指定した要素や要件に関係する部分だけを書き出します。大きなオントロジーを読むときに使います。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |
 
 CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm からインストールします（Node.js 22.12 以上）。
