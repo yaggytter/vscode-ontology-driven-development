@@ -12,5 +12,6 @@
   "command.exportAgentTools.title": "Export Actions as AI Agent Tools (JSON Schema)...",
   "command.exportContextSummary.title": "Export Ontology Summary for LLM Context...",
   "command.exportObjectOntologyTurtle.title": "Export Object Ontology as Turtle (OWL)...",
+  "command.exportStateDiagram.title": "Export State Diagram (Mermaid)...",
   "command.convertObjectOntologyToYaml.title": "Convert Object Ontology JSON to YAML for Editing..."
 }

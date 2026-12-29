@@ -209,6 +209,8 @@
   "Exported {0} action types as agent tool definitions (MCP / function-calling JSON Schema).": "Exported {0} action types as agent tool definitions (MCP / function-calling JSON Schema).",
   "Exported an LLM context summary. Paste it into a system prompt, project knowledge or CLAUDE.md.": "Exported an LLM context summary. Paste it into a system prompt, project knowledge or CLAUDE.md.",
   "Exported the ontology as Turtle (OWL + oont: vocabulary).": "Exported the ontology as Turtle (OWL + oont: vocabulary).",
+  "Exported a state diagram as Mermaid text. Paste it into a mermaid code block in Markdown.": "Exported a state diagram as Mermaid text. Paste it into a mermaid code block in Markdown.",
+  "There is nothing to draw: no action type says with allowedFrom in which states it can run.": "There is nothing to draw: no action type says with allowedFrom in which states it can run.",
   "This file is already YAML.": "This file is already YAML.",
   "Converted to YAML in a new untitled file. Save it as *.oont.yaml to edit it from the diagram.": "Converted to YAML in a new untitled file. Save it as *.oont.yaml to edit it from the diagram.",
   "Bicycle Parts Compatibility": "Bicycle Parts Compatibility",

@@ -555,6 +555,46 @@ describe("oont <command> --help", () => {
   });
 });
 
+describe("oont export states", () => {
+  const STATES = `objectOntology: 1
+name: Loans
+objectTypes:
+  Loan: { primaryKey: id, properties: { id: string, status: { type: string, enum: [out, returned] } } }
+actionTypes:
+  giveBack:
+    allowedFrom: { loan: { status: [out] } }
+    parameters: { loan: { type: objectRef, objectType: Loan } }
+    rules: [{ op: modifyObject, objectType: Loan, object: loan, set: { status: returned } }]
+objects:
+  Loan: [{ id: L-1, status: out }]
+`;
+  const DIAGRAM = "stateDiagram-v2\n  %% Loan.status\n  out --> returned: giveBack\n  %% No action leaves: returned\n";
+
+  it("REQ-082 exportOntology: writes the diagram, also for one property", async () => {
+    writeFileSync(join(dir, "loans.oont.yaml"), STATES);
+    expect(await runAsync(["export", "states", "loans.oont.yaml"])).toEqual({ code: 0, out: DIAGRAM, err: "" });
+    expect((await runAsync(["export", "states", "loans.oont.yaml", "--type", "Loan.status", "-o", "loan.mmd"])).code).toBe(0);
+    expect(readFileSync(join(dir, "loan.mmd"), "utf8")).toBe(DIAGRAM);
+  });
+
+  it("REQ-082 exportOntology: writes nothing, and says so, when there is nothing to draw", async () => {
+    writeFileSync(join(dir, "loans.oont.yaml"), STATES);
+    for (const [args, name] of [[["clean.oont.yaml"], "a property"], [["loans.oont.yaml", "--type", "Loan.id"], "Loan.id"]] as const) {
+      const result = await runAsync(["export", "states", ...args, "-o", "none.mmd"]);
+      expect(result).toEqual({ code: 0, out: "", err: `oont: No allowedFrom names ${name}, so there is no diagram.\n` });
+      expect(existsSync(join(dir, "none.mmd"))).toBe(false);
+    }
+  });
+
+  it("REQ-082, REQ-051 exportOntology: exits 2 for an unknown type, and for --type with another export", async () => {
+    writeFileSync(join(dir, "loans.oont.yaml"), STATES);
+    const unknown = await runAsync(["export", "states", "loans.oont.yaml", "--type", "Loans.status"]);
+    expect([unknown.code, unknown.err]).toEqual([2, expect.stringContaining('The ontology has no object type or interface "Loans". Did you mean "Loan"?')]);
+    const other = await runAsync(["export", "summary", "loans.oont.yaml", "--type", "Loan.status"]);
+    expect([other.code, other.err]).toEqual([2, expect.stringContaining("--type works only with export states.")]);
+  });
+});
+
 // Ontology: actionTypes.exportCases
 describe("oont export cases", () => {
   const EXAMPLES = join(REPO_ROOT, "packages", "vscode", "samples", "room-booking.oont.yaml");

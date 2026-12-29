@@ -12,5 +12,6 @@
   "command.exportAgentTools.title": "アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...",
   "command.exportContextSummary.title": "LLM コンテキスト用のオントロジー要約をエクスポート...",
   "command.exportObjectOntologyTurtle.title": "Object Ontology を Turtle (OWL) としてエクスポート...",
+  "command.exportStateDiagram.title": "状態遷移図 (Mermaid) をエクスポート...",
   "command.convertObjectOntologyToYaml.title": "Object Ontology の JSON を編集用に YAML へ変換..."
 }

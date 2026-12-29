@@ -209,6 +209,8 @@
   "Exported {0} action types as agent tool definitions (MCP / function-calling JSON Schema).": "{0} 件のアクション型をエージェント用ツール定義（MCP / function calling の JSON Schema）としてエクスポートしました。",
   "Exported an LLM context summary. Paste it into a system prompt, project knowledge or CLAUDE.md.": "LLM コンテキスト用の要約をエクスポートしました。システムプロンプト、プロジェクトのナレッジ、CLAUDE.md などに貼り付けて使えます。",
   "Exported the ontology as Turtle (OWL + oont: vocabulary).": "オントロジーを Turtle（OWL + oont: 語彙）としてエクスポートしました。",
+  "Exported a state diagram as Mermaid text. Paste it into a mermaid code block in Markdown.": "状態遷移図を Mermaid の文字としてエクスポートしました。Markdown の mermaid のコードブロックに貼ると図になります。",
+  "There is nothing to draw: no action type says with allowedFrom in which states it can run.": "描くものがありません。実行できる状態（allowedFrom）を書いたアクション型がありません。",
   "This file is already YAML.": "このファイルはすでに YAML です。",
   "Converted to YAML in a new untitled file. Save it as *.oont.yaml to edit it from the diagram.": "新しい無題ファイルに YAML として変換しました。*.oont.yaml として保存すると、図から編集できます。",
   "Bicycle Parts Compatibility": "自転車パーツの互換性",

@@ -443,6 +443,7 @@ cancelBooking:
 
 - **要約とエージェント用のツール定義の説明**に、`Allowed from: booking.status = reserved` と出ます。
 - **アクションパネルと Turtle** にも出ます。Turtle では、`oont:allowedFrom` の先に `oont:parameter`、`oont:property`、値ごとの `oont:value` があります。
+- **[`oont export states`](cli.md#oont-export-states)** で、状態とその間のアクションを図にできます。
 
 ### 例
 

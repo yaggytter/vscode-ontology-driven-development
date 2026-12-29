@@ -225,6 +225,7 @@ SPARQL による問い合わせは、この表のすべての形式で利用で�
 | ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート... | — |
 | ODD: LLM コンテキスト用のオントロジー要約をエクスポート... | — |
 | ODD: Object Ontology を Turtle (OWL) としてエクスポート... | — |
+| ODD: 状態遷移図 (Mermaid) をエクスポート... | — |
 | ODD: Object Ontology の JSON を編集用に YAML へ変換... | — |
 
 `Cmd+Shift+O` / `Ctrl+Shift+O`は、VS Code標準の**エディター内のシンボルへ移動**に割り当てたままです。

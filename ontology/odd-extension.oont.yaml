@@ -58,6 +58,7 @@ requirements:
   REQ-079: { title: 名前を変えたときに、前の名前を書ける, source: requirements.md }
   REQ-080: { title: アクション型に、実行できる状態を書ける, source: requirements.md }
   REQ-081: { title: 実行できる状態と、式と例の食い違いを知らせる, source: requirements.md }
+  REQ-082: { title: 状態の移り変わりを図（Mermaid）として書き出す, source: requirements.md }
   NFR-001: { title: ローカルで処理し、外部に送らない, source: requirements.md }
   NFR-002: { title: UI と文書を英語と日本語で提供する, source: requirements.md }
   NFR-003: { title: テーマ、キーボード、狭い幅で使える, source: requirements.md }
@@ -152,11 +153,11 @@ objectTypes:
   ExportArtifact:
     displayName: エクスポート結果
     description: 文書から書き出したもの。拡張機能では確認しやすいよう無題の文書やファイルとして開き、 CLI では標準出力か -o のファイルに書く。
-    requirements: [REQ-013, REQ-014, REQ-040, REQ-041, REQ-042, REQ-043, REQ-046, REQ-055]
+    requirements: [REQ-013, REQ-014, REQ-040, REQ-041, REQ-042, REQ-043, REQ-046, REQ-055, REQ-082]
     primaryKey: artifactId
     properties:
       artifactId: { type: string }
-      kind: { type: string, enum: [agentTools, contextSummary, turtle, cases, layoutJson, png, reviewContext] }
+      kind: { type: string, enum: [agentTools, contextSummary, turtle, states, cases, layoutJson, png, reviewContext] }
       producedBy: { type: string, enum: [extension, cli] }
 
   ValidationRun:
@@ -464,14 +465,15 @@ actionTypes:
 
   exportOntology:
     displayName: Object Ontology を書き出す
-    description: アクション型のツール定義、LLM 向けの要約、Turtle のどれかを書き出す。trigger、ルールの description、set の値は、ツール定義・要約・Turtle のすべてに含める。set の値は「項目 = 値」と書き、パラメーターの値は $名前 と書く。リンクを作る・消すルールは、ツール定義と要約では、つなぐパラメーターも書く。作ったモノの名前（as）は、ツール定義・要約・Turtle に含める。システムが決める値の印（generated）は、要約と Turtle に含め、ツール定義には含めない。validation の式と、式の言語（exprLanguage）は、要約と Turtle に含め、ツール定義には含めない。Turtle には、要件のない validation も含める。validation の id は、要約と Turtle に含め、ツール定義には含めない。renamedFrom は、Turtle だけに含める。allowedFrom は、書いたアクション型についてだけ、要約、ツール定義の説明、Turtle に含める。examples は、要約には exampleDefaults を重ねて全部、Turtle には名前と期待だけを含め、ツール定義には含めない。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。from が actor のパラメーターは、ツール定義の入力から外して、操作する人をサーバーが埋めると説明に書き、要約と Turtle にも含める。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。
-    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-074, REQ-076, REQ-077, REQ-079, REQ-080, NFR-001, REQ-051]
+    description: アクション型のツール定義、LLM 向けの要約、Turtle、状態遷移図（states）のどれかを書き出す。状態遷移図は、allowedFrom に出てくるプロパティごとに、作成・変更・削除のルールから線を引いた Mermaid の文字で、状態を変えるのに allowedFrom のない操作は、線を引かずに名前だけを注に書く。trigger、ルールの description、set の値は、ツール定義・要約・Turtle のすべてに含める。set の値は「項目 = 値」と書き、パラメーターの値は $名前 と書く。リンクを作る・消すルールは、ツール定義と要約では、つなぐパラメーターも書く。作ったモノの名前（as）は、ツール定義・要約・Turtle に含める。システムが決める値の印（generated）は、要約と Turtle に含め、ツール定義には含めない。validation の式と、式の言語（exprLanguage）は、要約と Turtle に含め、ツール定義には含めない。Turtle には、要件のない validation も含める。validation の id は、要約と Turtle に含め、ツール定義には含めない。renamedFrom は、Turtle だけに含める。allowedFrom は、書いたアクション型についてだけ、要約、ツール定義の説明、Turtle に含める。examples は、要約には exampleDefaults を重ねて全部、Turtle には名前と期待だけを含め、ツール定義には含めない。拡張機能と CLI は packages/core の同じ関数を使い、同じ入力から同じ内容を出す。LLM もネットワークも呼ばない。CLI では、--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。from が actor のパラメーターは、ツール定義の入力から外して、操作する人をサーバーが埋めると説明に書き、要約と Turtle にも含める。ツール定義には、callers に agent を含む（省略時は含むとみなす）アクション型だけを出す。callers は、書いたアクション型についてだけ、要約と Turtle に含める。reversible・reversedBy・approval は、書いたアクション型についてだけ、要約と Turtle に含め、ツール定義の説明には reversible が false であること・reversedBy・approval を含める。reversible か approval を書いたアクション型のツール定義には、ルールの種類から決めた注釈 destructiveHint（変更・削除・リンクの削除があれば true、作成だけなら false、ルールがなければ注釈なし）を付ける。
+    requirements: [REQ-040, REQ-041, REQ-042, REQ-043, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-074, REQ-076, REQ-077, REQ-079, REQ-080, REQ-082, NFR-001, REQ-051]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
-      kind: { type: string, required: true, enum: [agentTools, contextSummary, turtle] }
+      kind: { type: string, required: true, enum: [agentTools, contextSummary, turtle, states] }
       producedBy: { type: string, required: true, enum: [extension, cli] }
       actions: { type: "string[]", description: ツール定義に出すアクション型の API 名（CLI の --actions）。省略時は、エージェントが呼べるものすべて。出す順番はオントロジーに書いた順。 }
+      type: { type: string, description: 状態遷移図に描くプロパティ（CLI の --type。Booking.status の形）。省略時は、allowedFrom に出てくるものすべて。 }
     rules:
       - op: createObject
         objectType: ExportArtifact
@@ -487,8 +489,11 @@ actionTypes:
       - description: actions を指定できるのはツール定義だけで、指定した名前がすべて、callers に agent を含むアクション型であること。満たさなければ終了コード 2。
         requirements: [REQ-040, REQ-009, REQ-051]
         expr: "actions == null || (kind == 'agentTools' && count(actions) > 0 && all(actions, a => isActionType(document, a) && 'agent' in callersOf(document, a)))"
+      - description: type を指定できるのは状態遷移図だけで、文書にある型とプロパティであること。満たさなければ終了コード 2。
+        requirements: [REQ-082, REQ-051]
+        expr: "type == null || (kind == 'states' && isProperty(document, type))"
     sideEffects:
-      - 拡張機能では、結果を確認しやすいよう無題の文書として開く。ツール定義に出すアクション型が1つもなければ、文書を作らずに、そのことを知らせる（CLI は空の一覧を書く）。
+      - 拡張機能では、結果を確認しやすいよう無題の文書として開く。ツール定義に出すアクション型が1つもなければ、文書を作らずに、そのことを知らせる（CLI は空の一覧を書く）。allowedFrom がなく、描く状態遷移図がないときも、文書もファイルも作らずに知らせる。
       - CLI では、標準出力か -o で指定したファイルに書く。
 
   exportCases:
@@ -626,8 +631,8 @@ actionTypes:
 
   checkProject:
     displayName: CLI で検査をまとめて回す
-    description: oont check。設定ファイル oont.config.yaml に書いたとおりに、validate、trace、coverage、書き出しの差分、commits を順に回す。1つが落ちても残りも回し、回さなかった検査は理由と一緒に必ず出す。trace は code、coverage は code か results、書き出しの差分は exports が設定にあるときに、commits は範囲を渡したときに回す。書き出しの差分は、メモリの中で書き出し直して比べ、ファイルは書き換えない（改行の違いは見ない）。設定はカレントディレクトリからだけ探し、中のパスは設定ファイルの場所から数える。設定からコマンドを実行せず、テストも動かさない。ネットワークに接続しない。
-    requirements: [REQ-056, REQ-051, NFR-001]
+    description: oont check。設定ファイル oont.config.yaml に書いたとおりに、validate、trace、coverage、書き出しの差分、commits を順に回す。1つが落ちても残りも回し、回さなかった検査は理由と一緒に必ず出す。trace は code、coverage は code か results、書き出しの差分は exports が設定にあるときに、commits は範囲を渡したときに回す。書き出しの差分は、メモリの中で書き出し直して比べ、ファイルは書き換えない（改行の違いは見ない）。描く図のない状態遷移図は、ファイルがあれば問題にする。設定はカレントディレクトリからだけ探し、中のパスは設定ファイルの場所から数える。設定からコマンドを実行せず、テストも動かさない。ネットワークに接続しない。
+    requirements: [REQ-056, REQ-051, REQ-082, NFR-001]
     parameters:
       runId: { type: string, required: true }
       config: { type: string, description: 設定ファイル（--config）。省略時はカレントディレクトリの oont.config.yaml。 }
