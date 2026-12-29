@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **`oont commits` が、`Ontology: none` と申告したコミットを確かめます。** `Ontology:` コメントのあるファイルを変えていれば、ファイル、要素、申告の理由をお知らせで出します。終了コードは変わりません。`--fail-on none` か、`oont.config.yaml` の `commits` に `failOn: [none]` と書くと、エラーになります。JSON のレポートの問題には `severity` が付きます。
 - **省略できる入力が渡されたかを、式で聞けるようになりました**（`!has(params.reason) || reason.size() > 0`）。`params` には、渡された入力が入ります。`params` という名前のパラメーターがあるアクションでは、今までどおりそのパラメーターを指し、警告（`expr-reserved-name`）で知らせます。
 - **Object Ontology のサンプルの式が、すべて CEL になりました。** 配送と問い合わせ対応も CEL で書いてあります。[チュートリアル8](docs/ja/ai/tutorial-8-claude-code-object-ontology.md)の MCP サーバーは、この式をそのまま評価するので、条件を変えてもコードを書き足さずに効きます。式のない条件には関数が必要で、どちらもなければ断ります。返金の「30日以内」は、24時間ごとではなく、日本の日付で数えるようになりました。
 - **会議室予約のサンプルに、通る例と断る例が付きました。** 条件にも短い名前があります。書き方はチュートリアル[要件からオントロジーを作る](docs/ja/odd/tutorial-requirements-to-ontology.md)にあり、ODD のスキルも例を書くよう求めます。

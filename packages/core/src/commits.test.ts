@@ -51,7 +51,9 @@ describe("parseCommitTrailers", () => {
   });
 
   it("REQ-053 checkCommits: reads none with a reason, and nothing when there is no trailer", () => {
-    expect(parseCommitTrailers("Ontology: none (refactoring only)\n")).toEqual({ ontology: { kind: "none" } });
+    expect(parseCommitTrailers("Ontology: none (refactoring only)\n")).toEqual({ ontology: { kind: "none", reason: "refactoring only" } });
+    expect(parseCommitTrailers("Ontology: none - a (small) change.\n").ontology).toEqual({ kind: "none", reason: "a (small) change." });
+    expect(parseCommitTrailers("Ontology: none\n").ontology).toEqual({ kind: "none", reason: "" });
     expect(parseCommitTrailers("Signed-off-by: someone\n")).toEqual({});
   });
 });
@@ -104,12 +106,25 @@ describe("checkCommit", () => {
     ]);
   });
 
+  it.each([
+    ["none (a) and (b)", "(a) and (b)."],
+    ["none (why).", "why."],
+    ["none: rename!?", "rename!?"],
+    ["none - 理由。", "理由。"],
+    ["none (see f(x) (twice))", "see f(x) (twice)."],
+    ["none", undefined],
+  ])("REQ-053 checkCommits: shows the reason of %s", (trailer, reason) => {
+    const claim = { ...commit(`Ontology: ${trailer}\n`), changedFiles: () => [{ path: "src/a.ts", text: "// Ontology: actionTypes.borrowItem" }] };
+    const [problem] = checkCommit(claim, at);
+    expect(problem.message.split("(actionTypes.borrowItem). ")[1]).toBe(reason === undefined ? "No reason given." : `Reason given: ${reason}`);
+  });
+
   it("REQ-053 checkCommits: carries the commit's sha and subject on each problem", () => {
     expect(checkCommit(commit(""), at)).toEqual([
       {
         sha: "abc1234",
         subject: "feat: borrow",
-        message: "Changes code but has no Ontology: trailer. Use Ontology: none for a change without behavior change.",
+        severity: "error", message: "Changes code but has no Ontology: trailer. Use Ontology: none for a change without behavior change.",
       },
     ]);
   });

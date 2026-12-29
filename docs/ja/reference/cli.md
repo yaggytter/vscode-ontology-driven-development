@@ -283,6 +283,7 @@ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 | `--ontology <file>` | （必須） | リポジトリ内のオントロジーのファイル。作業ツリーではなく、各コミットの時点の内容を Git から読みます。 |
 | `--code <path>` | （必須） | コードとみなすファイルかディレクトリ。複数あるときは繰り返します。 |
 | `--since <commit>` | | このコミットより前は検査しません。トレーラーを付け始める前の履歴のために使います。 |
+| `--fail-on none` | | [`Ontology: none` の確認](#ontology-none-の確認)のお知らせを、エラーにします。 |
 | `--format text` | ○ | 問題を1件1行で出し、最後に集計を1行出します。 |
 | `--format json` | | JSON のレポートを標準出力に書きます。 |
 
@@ -305,7 +306,17 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 5 commits checked: 2 errors
 ```
 
-問題はすべてエラーです。JSON のレポートには、`problems[]` として `sha`、`subject`、`message` が並び、`summary` に `commits` と `errors` が入ります。
+### `Ontology: none` の確認
+
+`Ontology: none` のコミットが、`Ontology:` コメントのあるファイルを変えていると、お知らせを出します。ファイル、コメントが名指しする要素、トレーラーに書かれた理由が並びます。コメントはコミットの前と後の両方で読むので、コメントごと消しても見つかります。テストのファイルは見ません。
+
+```text
+4c1d2aa refactor: borrow: info: Says Ontology: none, but changes code that implements the ontology: src/borrow.ts (actionTypes.borrowItem). Reason given: rename a variable.
+```
+
+申告が正しいこともあるので、コミットの中身を見て判断してください。お知らせは終了コードを変えません。失敗にしたいときは `--fail-on none` を付けます。**何も出なくても、申告が正しいとは限りません。** コメントのないファイルで挙動を変えても、見つかりません。
+
+ほかの問題はすべてエラーです。JSON のレポートには、`problems[]` として `sha`、`subject`、`severity`、`message` が並び、`summary` に `commits`、`errors`、あれば `info` が入ります。
 
 ## `oont check`
 
@@ -337,7 +348,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `code`、`tests`、`results` | いいえ | [`oont trace`](#oont-trace) と [`oont coverage`](#oont-coverage) の `--code`、`--test`、`--results` と同じ。`tests` には `code` が必要。 |
 | `strict` | いいえ | 警告も失敗にする。省略すると `false`。 |
 | `exports` | いいえ | [`oont export`](#oont-export) で書き出し、最新に保つファイル。`kind`（`tools`、`summary`、`turtle`、`cases`）、`ontology`（元のファイル）、`file`（書き出したファイル）、`actions`（`--actions` と同じ）を書く。 |
-| `commits` | いいえ | `--commits` で使う。`ontology`（ファイル）と `since` は [`oont commits`](#oont-commits) と同じ。トレーラーを求めるパスが上の `code` より広いときは、`commits` の中にも `code` を書く（`[package.json, src]` など）。 |
+| `commits` | いいえ | `--commits` で使う。`ontology`（ファイル）と `since` は [`oont commits`](#oont-commits) と同じ。トレーラーを求めるパスが上の `code` より広いときは、`commits` の中にも `code` を書く（`[package.json, src]` など）。`failOn: [none]` は `--fail-on none` と同じ。 |
 
 - パスは、設定ファイルのあるディレクトリから数えます。別のファイルを使うには `--config <file>` を付けます。上のディレクトリは探しません。
 - 知らない項目や違う値があると、何も回さずに終了コード 2 で終わります。`result:` のような打ち間違いで、検査が黙って消えるのを防ぐためです。
@@ -481,7 +492,7 @@ oont export cases room-booking.oont.yaml -o test/cases.json
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：問題のあるコミットがある。`check`：問題のある検査がある。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`export`：ファイルにエラーがあり、何も出力していない。 |
 | 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。

@@ -42,7 +42,7 @@ Leave evidence that each implementation came from the ontology. A reviewer must 
    Requirements: REQ-001, REQ-002
    ```
 
-   Name elements as `<section>.<apiName>`, separated by commas. A commit that changes code without changing behavior (refactoring, tests, dependencies) says `Ontology: none`, optionally followed by the reason. `oont commits` checks these trailers: in a commit that changes code, every named element and requirement must already be in the ontology of the previous commit.
+   Name elements as `<section>.<apiName>`, separated by commas. A commit that changes code without changing behavior (refactoring, tests, dependencies) says `Ontology: none` with the reason, for example `Ontology: none (rename a variable)`. When it changes a file with an `Ontology:` comment, `oont commits` shows the claim and the reason, so that a reviewer can look. `oont commits` checks these trailers: in a commit that changes code, every named element and requirement must already be in the ontology of the previous commit.
 
 4. **Trace report:** when you finish, put this table in the pull request description (or in your final report when there is no pull request).
 

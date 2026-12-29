@@ -47,7 +47,8 @@
       "properties": {
         "ontology": { "$ref": "#/definitions/text", "description": "The ontology file that the trailers name." },
         "since": { "$ref": "#/definitions/text", "description": "Commits before this one are not checked." },
-        "code": { "$ref": "#/definitions/texts", "description": "Paths whose changes need a trailer. Default: code above." }
+        "code": { "$ref": "#/definitions/texts", "description": "Paths whose changes need a trailer. Default: code above." },
+        "failOn": { "type": "array", "minItems": 1, "items": { "enum": ["none"] }, "description": "none: fail when a commit that says Ontology: none changes a file with an Ontology: comment." }
       }
     }
   }

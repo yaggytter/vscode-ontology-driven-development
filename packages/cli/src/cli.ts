@@ -22,6 +22,7 @@ const USAGE = `Usage:
   oont coverage <path>... [--code <path>...] [--test <path>...]
                 [--results <file>...] [--format text|json] [--strict]
   oont commits  <range> --ontology <file> --code <path>... [--since <commit>]
+                [--fail-on none]
                 [--format text|json]
   oont check    [--config <file>] [--commits <range>] [--format text|json]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
