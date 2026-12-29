@@ -25,6 +25,7 @@ Or without installing: `npx -p @yaggytter/object-ontology-cli oont validate onto
 | `oont trace <path>... --code <path>... [--strict]` | Every action type is named by `// Ontology:` comments in its code and its tests, and every element a comment names exists. |
 | `oont coverage <path>... --code <path>... [--strict]` | Each validation's requirement is named, with its action, in the action's tests. |
 | `oont commits <range> --ontology <file> --code <path>...` | Each code commit's `Ontology:` and `Requirements:` trailers name what was already in the ontology. |
+| `oont impact <base>..<head> --ontology <file>` | What a change of the ontology reaches: action types, requirements, code and agent tools. |
 | `oont review-context <base>..<head> --ontology <file>` | Markdown material for reviewing a change against the ontology. |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | Agent tool definitions, an LLM context summary, or Turtle. |
 

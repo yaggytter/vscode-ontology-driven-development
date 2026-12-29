@@ -78,6 +78,7 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | `oont trace <path>... --code <path>... [--strict]` | すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされているか、コメントで名指しした要素が実在するかを確かめます。終了コードは validate と同じです。 |
 | `oont coverage <path>... --code <path>... [--strict]` | 各 validation の要件が、そのアクション名と一緒に、アクションのテストのファイルのどこかの行に書かれているかを確かめます。 |
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | コードを変えたコミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあり、`Requirements:` の ID が要件台帳にあるかを確かめます。 |
+| `oont impact <base>..<head> --ontology <file> [--code <path>...]` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツールを一覧にします。2つのファイルも比べられます。 |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | エージェントや人がレビューするための材料（コミットとトレーラー、名指しされた要素の定義、その要件、差分）を Markdown で書き出します。LLM は呼びません。 |
 | `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |
 

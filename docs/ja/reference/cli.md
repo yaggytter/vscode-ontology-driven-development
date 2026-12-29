@@ -25,6 +25,8 @@ oont trace    <path>... --code <path>... [--test <path>...] [--format text|json]
 oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont check    [--config <file>] [--commits <range>] [--format text|json]
+oont impact   <old-file> <new-file> [--code <path>...] [--fail-on tools|untraced|requirements]... [--format text|json]
+oont impact   <base>..<head> --ontology <file> [--code <path>...] [--fail-on ...]... [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
@@ -41,6 +43,7 @@ oont --version
 | `coverage` | 各 validation の要件が、そのアクション名と一緒にアクションのテストに書かれているかを確かめます。 |
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
 | `check` | `oont.config.yaml` に書いたとおりに、上の検査をまとめて回します。 |
+| `impact` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツールを一覧にします。 |
 | `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
 | `export tools` | エージェントが呼べるアクション型を、AI エージェント用のツール定義（JSON Schema）として書き出します。**ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...** と同じ内容です。 |
 | `export summary` | LLM のコンテキストに入れる Markdown の要約を書き出します。**ODD: LLM コンテキスト用のオントロジー要約をエクスポート...** と同じ内容です。 |
@@ -383,6 +386,71 @@ commits   not run (no --commits <range>)
 
 終了コードは、回せない検査があれば 2（`results` のファイルがないときなど）、なければ問題のある検査があれば 1、どちらもなければ 0 です。`strict` なら警告も問題に数えます。古い書き出しは、`strict` でなくても問題です。`--format json` では、各コマンドのレポートが `checks` に、検査の名前が `summary` の `passed`・`failed`・`couldNotRun`・`notRun` に入ります。
 
+## `oont impact`
+
+オントロジーの変更が何に響くかを一覧にします。アクション型、その要件、コード、エージェントのツールのうち、どこを見ればよいかが分かります。変更のよしあしや、条件が厳しくなったかどうかは判定しません。
+
+```sh
+oont impact old.oont.yaml new.oont.yaml
+oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src
+```
+
+| オプション | 既定 | 意味 |
+| --- | --- | --- |
+| `<old-file> <new-file>` | | 比べる2つの版のファイル。 |
+| `<base>..<head>` | | Git の2つの版。`<head>` を、`<base>` から枝分かれした時点のコミットと比べます。そのあと `<base>` でほかの人がした変更は混ざりません。その時点にファイルがなければ、すべて追加として出します。 |
+| `--ontology <file>` | （範囲のときは必須） | リポジトリ内のオントロジーのファイル。 |
+| `--code <path>` | | `Ontology:` コメントを探す場所。数え方は [`oont trace`](#数えるコメント) と同じです。いまのファイルを読みます。複数あれば繰り返します。 |
+| `--fail-on <種類>` | | 当てはまれば終了コード 1 にします。`tools`（ツール定義が変わった。順だけでも）、`untraced`（影響を受けるアクション型を名指しするコメントがない。`--code` が必要）、`requirements`（台帳の項目が変わったか消えた）。複数あれば繰り返します。 |
+| `--format text\|json` | `text` | 出力の形式。 |
+
+影響があるだけでは失敗になりません。`--fail-on` がなければ終了コードは 0 です。どちらかの版にエラーがあれば終了コード 2 なので、先にその版を `oont validate` で確かめてください。
+
+```text
+$ oont impact old.oont.yaml new.oont.yaml --code src
+Changed (2)
+  objectTypes.Room            properties.status.enum: added closed
+  actionTypes.cancelBooking   validations.notStarted.description changed
+
+Affected action types (3)
+  reserveRoom     expression (expression uses Room.status)
+  cancelBooking   direct (changed itself)
+  suspendRoom     direct (sets Room.status)
+
+Requirements (6)
+  REQ-001, REQ-002, REQ-003, REQ-004, REQ-007, REQ-008
+
+Code (3)
+  actionTypes.cancelBooking   src/booking/cancel.ts:8; tests: src/booking/cancel.test.ts:3
+  actionTypes.reserveRoom     src/booking/reserve.ts:12; tests: src/booking/reserve.test.ts:3
+  actionTypes.suspendRoom     (no comment names it)
+
+Agent tools (1)
+  cancelBooking   description changed
+
+0 problems.
+```
+
+- **Changed** には、`x-` フィールド、コメント、レイアウトを除くすべての違いが出ます。並べ替えは変更とみなしません。ただし、ルールの順と、リストのプロパティの値の順は、意味を持ちうるので出します。validation は `id` で、なければ番号で指します。
+- **Affected action types** には、つながりの確かさが付きます。
+
+  | 確かさ | 意味 |
+  | --- | --- |
+  | direct | アクション自身が変わった。または、そのオブジェクトを受け取る・作る・変える・消す、プロパティに値を入れる、リンクを作る・消す、要件を名指しする。 |
+  | indirect | 上と同じことを、インターフェースを通してする。 |
+  | expression | validation の式が、そのプロパティかリンクを使う。[`exprLanguage: cel`](object-ontology-format.md#式) が必要です。 |
+  | text match | ファイルに `exprLanguage` がなく、式に `.status` のような同じ言葉がある。別のオブジェクト型のものかもしれません。 |
+
+- **Agent tools** は、`oont export tools` が書くツールを1つずつ比べたものです。ファイルの先頭に入るオントロジーの名前は比べません。`order only` は、中身は同じで順だけが違うという意味ですが、書き出したファイルは古くなっています。`removed (callers)` は、アクションは残っていて、エージェントが呼べなくなったという意味です。
+
+JSON のレポートの中身も同じです。`old`、`new`、`changed`、`affected`（`via` は、何を通して影響するか）、`requirements`、`code` と `untraced`（`--code` があるときだけ）、`tools`、`toolListReordered`、`problems`（`--fail-on` に当てはまったもの）があります。ファイルが新しいとき、`old` は `null` です。
+
+CI では、`fetch-depth: 0` でチェックアウトします。
+
+```sh
+oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src >> "$GITHUB_STEP_SUMMARY"
+```
+
 ## `oont review-context`
 
 変更をオントロジーに照らしてレビューするための材料（オントロジー駆動開発の AI レビュー）を書き出します。ローカルの `git` から作る決定論的な Markdown で、`oont` は LLM を呼びません。これをもとにエージェントか人がレビューします。
@@ -492,8 +560,8 @@ oont export cases room-booking.oont.yaml -o test/cases.json
 | コード | 意味 |
 | --- | --- |
 | 0 | エラーなし。`--strict` のときは警告もなし。 |
-| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`export`：ファイルにエラーがあり、何も出力していない。 |
-| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits` と `review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`review-context` では、範囲が `<base>..<head>` の形でない。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
+| 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`export`：ファイルにエラーがあり、何も出力していない。 |
+| 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace` と `coverage` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`commits`・`impact`・`review-context` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact` と `review-context` では、範囲が `<base>..<head>` の形でない。`impact` では、どちらかの版にエラーがあるか、共通のコミットが見つからない。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
 終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 

@@ -5,6 +5,7 @@ import { checkCommand } from "./check";
 import { commitsCommand } from "./commits";
 import { exportCommand } from "./export";
 import { coverageCommand, traceCommand } from "./rootChecks";
+import { impactCommand } from "./impact";
 import { reviewContextCommand } from "./reviewContext";
 import { validateCommand } from "./validate";
 
@@ -25,6 +26,9 @@ const USAGE = `Usage:
                 [--fail-on none]
                 [--format text|json]
   oont check    [--config <file>] [--commits <range>] [--format text|json]
+  oont impact   <old-file> <new-file> [--code <path>...]
+                [--fail-on tools|untraced|requirements]... [--format text|json]
+  oont impact   <base>..<head> --ontology <file> [the same options]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
                 [--since <commit>] [-o <out>]
   oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -67,6 +71,15 @@ check     Runs validate, trace, coverage, a comparison of exported files and
           fails, and what did not run is listed. Exit code 2: a check could
           not run or the configuration is wrong, else 1: a check found
           problems. It runs no tests and writes no files.
+impact    Lists what a change of the ontology reaches: the changed elements, the
+          action types affected and why, their requirements, the places in the
+          code under --code that name them, and the changed agent tools. For a
+          Git range, compares <head> with the commit where it left <base>.
+          Exit code 0 also when there is impact. Exit code 1: something named
+          with --fail-on applies (tools: an agent tool changed; untraced: no
+          comment in the code names an affected action type; requirements: a
+          requirement of the registry changed or is gone). Exit code 2: a
+          version has errors, or for Git and usage problems.
 review-context
           Writes Markdown for reviewing <base>..<head> against the ontology:
           commits and trailers, the named elements as written at <head>,
@@ -95,6 +108,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ["coverage", coverageCommand],
   ["commits", commitsCommand],
   ["check", checkCommand],
+  ["impact", impactCommand],
   ["review-context", reviewContextCommand],
   ["export", exportCommand],
 ]);

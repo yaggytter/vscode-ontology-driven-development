@@ -43,6 +43,7 @@ requirements:
   REQ-054: { title: oont coverage でバリデーションごとにテストがあるかを検査する, source: requirements.md }
   REQ-055: { title: oont review-context で AI レビューの材料を書き出す, source: requirements.md }
   REQ-056: { title: oont check で検査をまとめて回す, source: requirements.md }
+  REQ-057: { title: oont impact で変更の影響を一覧にする, source: requirements.md }
   REQ-060: { title: サンプルオントロジーから始められる, source: requirements.md }
   REQ-070: { title: 作ったばかりのモノを as で指し、システムが決める値に generated を付ける, source: requirements.md }
   REQ-071: { title: 変更の対象とリンクの両端を検査する, source: requirements.md }
@@ -156,12 +157,12 @@ objectTypes:
 
   ValidationRun:
     displayName: CLI の検証の実行
-    description: oont validate、oont trace、oont commits、oont coverage、oont check の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
-    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054, REQ-056]
+    description: oont validate、oont trace、oont commits、oont coverage、oont check、oont impact の1回の実行。--help か -h が付いていれば実行せず、使い方を標準出力に出して終了コード 0 で終わる。
+    requirements: [REQ-050, REQ-051, REQ-052, REQ-053, REQ-054, REQ-056, REQ-057]
     primaryKey: runId
     properties:
       runId: { type: string }
-      command: { type: string, enum: [validate, trace, commits, coverage, check], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査、check は設定ファイルに書いた検査をまとめて回すもの。 }
+      command: { type: string, enum: [validate, trace, commits, coverage, check, impact], description: validate は形式と要件の診断、trace はコードの Ontology コメントから実装とテストへのトレースの検査、commits はコミットのトレーラーとオントロジー先行の検査、coverage はバリデーションごとのテストの検査、check は設定ファイルに書いた検査をまとめて回すもの、impact は2つの版の変更の影響の一覧。 }
       outputFormat: { type: string, enum: [text, json] }
       strict: { type: boolean }
       filesChecked: { type: integer }
@@ -645,6 +646,39 @@ actionTypes:
         expr: "range == null || commitsOf(config) != null"
     sideEffects:
       - 検査ごとの結果を標準出力に書く。回せない検査があれば終了コード 2、なければ問題のある検査があれば終了コード 1 で終わる。
+
+  analyzeImpact:
+    displayName: CLI で変更の影響を一覧にする
+    description: oont impact。オントロジーの2つの版を比べ、変わった要素、影響を受けるアクション型（理由と、直接・間接・式・文字の一致の確かさ）、要件、--code のコードの場所、ツール定義の変更を出す。2つのファイルか、Git の範囲 base..head を渡す。範囲では、base と head の枝分かれの点と head を比べ、枝分かれの点にファイルがなければすべて追加として出す。比べるのは x- 以外の項目の全部で、並べ替えだけなら出さない（ルールと、リストの値の順は出す。ツール定義は、順だけの変更もそう書いて出す）。影響があっても終了コードは 0。条件が厳しくなったか緩くなったかは判定しない。ファイルとローカルの git を読むだけで、ネットワークに接続しない。
+    requirements: [REQ-057, REQ-051, NFR-001]
+    parameters:
+      runId: { type: string, required: true }
+      old: { type: string, description: 前の版のファイル。 }
+      new: { type: string, description: 新しい版のファイル。 }
+      range: { type: string, description: base..head の形のコミット範囲。old と new の代わりに渡す。 }
+      ontology: { type: string, description: range のときの、リポジトリ内のオントロジーのファイル。 }
+      code: { type: "string[]", description: Ontology コメントを探すコードとテストのパス。省略すると、コードの場所を出さない。 }
+      failOn: { type: "string[]", enum: [tools, untraced, requirements], description: 当てはまれば終了コード 1 にするもの。 }
+      outputFormat: { type: string, enum: [text, json] }
+    rules:
+      - op: createObject
+        objectType: ValidationRun
+        set: { runId: $runId, command: impact, outputFormat: $outputFormat }
+    validations:
+      - description: 2つのファイルか、base..head の形の範囲と ontology の、どちらか一方だけが指定され、すべて読めること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-057]
+        expr: "(old != null && new != null && range == null && ontology == null && exists(old) && exists(new)) || (old == null && new == null && isTwoDotRange(range) && ontology != null && existsAt(head(range), ontology))"
+      - description: 範囲では、カレントディレクトリが Git のリポジトリの中にあり、base と head の枝分かれの点が見つかること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-057]
+        expr: "range == null || (isGitRepository(cwd) && mergeBase(base(range), head(range)) != null)"
+      - description: どちらの版も Object Ontology として読め、エラーの診断がないこと。満たさなければ終了コード 2 で、どちらの版かを出す。
+        requirements: [REQ-051, REQ-057]
+        expr: "parse(oldVersion).errors == [] && parse(newVersion).errors == []"
+      - description: failOn に untraced があれば、code もあること。満たさなければ終了コード 2。
+        requirements: [REQ-051, REQ-057]
+        expr: "!('untraced' in failOn) || count(code) > 0"
+    sideEffects:
+      - 一覧を標準出力に書き、failOn に書いたものが1つでも当てはまれば終了コード 1 で終わる。
 
   exportReviewContext:
     displayName: AI レビューの材料を書き出す
