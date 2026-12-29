@@ -99,6 +99,8 @@ export interface SchemaProperty {
   isIdentifier?: boolean;
   /** The system makes the value (Object Ontology `generated: true`). */
   isGenerated?: boolean;
+  /** The name before it was renamed (Object Ontology `renamedFrom`). */
+  renamedFrom?: string;
   unit?: string;
   enumValues?: string[];
   description?: string;
@@ -131,6 +133,8 @@ export interface SchemaEntity {
   };
   /** A validated `#rrggbb`-family literal found in the document, if any. */
   colorOverride?: string;
+  /** The name before it was renamed (Object Ontology `renamedFrom`). */
+  renamedFrom?: string;
   /** Object Ontology only, and only when the element references requirements. */
   requirements?: SchemaRequirement[];
 }
@@ -147,6 +151,8 @@ export interface SchemaRelation {
   inverseOfIri?: string;
   provenance: Provenance;
   attributes?: { name: string; type: PropertyType }[];
+  /** The name before it was renamed (Object Ontology `renamedFrom`). */
+  renamedFrom?: string;
   /** Object Ontology only, and only when the link type references requirements. */
   requirements?: SchemaRequirement[];
 }

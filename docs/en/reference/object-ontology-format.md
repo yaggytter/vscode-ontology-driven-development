@@ -62,6 +62,7 @@ objectTypes:
 | `implements` | list of API names | No | Interfaces this type implements. The type must have every property the interface declares. |
 | `properties` | mapping | No | Properties, keyed by API name. See [Properties](#properties). |
 | `requirements` | list of IDs | No | Requirements this type realizes. |
+| `renamedFrom` | API name | No | The name it had before. See [Renaming](#renaming). |
 | `x-*` | any | No | Extension fields. |
 
 ## Properties
@@ -84,6 +85,7 @@ properties:
 | `enum` | list | No | Allowed values. Meaningful on `string` properties only; elsewhere it is a warning. |
 | `required` | boolean | No | Whether every object must have a value. |
 | `generated` | boolean | No | `true` when the system makes the value as the object is created, such as a number it assigns or the time of creation. A rule then leaves the property out of `set`; setting it is a warning. Omitted says nothing. |
+| `renamedFrom` | API name | No | The name it had before. See [Renaming](#renaming). |
 | `x-*` | any | No | Extension fields (mapping form only). |
 
 ## Interfaces
@@ -109,6 +111,7 @@ objectTypes:
 | `extends` | list of API names | No | Interfaces this interface extends. |
 | `properties` | mapping | No | Properties, written as for object types. |
 | `requirements` | list of IDs | No | Requirements this interface realizes. |
+| `renamedFrom` | API name | No | The name it had before. See [Renaming](#renaming). |
 | `x-*` | any | No | Extension fields. |
 
 An interface and an object type cannot share a name.
@@ -133,6 +136,7 @@ linkTypes:
 | `description` | string | No | Meaning of the link. |
 | `foreignKey` | `Type.property` | No | The property that stores the link, on one of the two object types, such as `Shipment.vehicleId`. |
 | `requirements` | list of IDs | No | Requirements this link realizes. |
+| `renamedFrom` | API name | No | The name it had before. See [Renaming](#renaming). |
 | `x-*` | any | No | Extension fields. |
 
 Each side (`from` and `to`) has these fields:
@@ -186,6 +190,7 @@ actionTypes:
 | `exampleDefaults` | mapping | No | What all examples share. See [Examples](#examples). |
 | `examples` | list | No | Cases that are accepted or rejected. See [Examples](#examples). |
 | `requirements` | list of IDs | No | Requirements this action realizes. |
+| `renamedFrom` | API name | No | The name it had before. See [Renaming](#renaming). |
 | `x-*` | any | No | Extension fields. |
 
 ### Parameters
@@ -199,6 +204,7 @@ actionTypes:
 | `displayName` | string | No | Human-readable name. |
 | `description` | string | No | Meaning of the parameter. |
 | `enum` | list | No | Allowed values. |
+| `renamedFrom` | API name | No | The name it had before. See [Renaming](#renaming). |
 | `x-*` | any | No | Extension fields. |
 
 ### The person who acts
@@ -475,6 +481,26 @@ objects:
 - Each object needs its primary key, and keys must be unique within a type.
 - Values must fit the type and the `enum` of their property, and a linked object must be among the examples of its type, if there are any. See [Example objects](diagnostics.md#example-objects) in the diagnostics.
 - `x-` fields are not allowed in example objects.
+
+## Renaming
+
+To rename an object type, interface, link type, action type, property or parameter, change the name everywhere in the file and write the earlier one as `renamedFrom`:
+
+```yaml
+objectTypes:
+  MeetingRoom:
+    renamedFrom: Room
+    primaryKey: roomId
+    properties:
+      roomId: string
+      seats: { type: integer, renamedFrom: capacity }
+```
+
+[`oont impact`](cli.md#oont-impact) then shows one renamed element instead of one that is gone and one that is new, and compares what else changed in it. Without `renamedFrom`, it can only point out that two elements have the same content.
+
+`renamedFrom` changes nothing in your system: existing data and agents still use the earlier name until you migrate them. Write it in the same change as the new name. You may leave it there or delete it later. The earlier name must not exist any more in the same list, and only one element can have it. It appears in the Inspector, the Actions panel and Turtle (`oont:renamedFrom`), not in the LLM context summary or the agent tools.
+
+The names of link sides, enum values and requirement IDs have no `renamedFrom`.
 
 ## Requirements
 

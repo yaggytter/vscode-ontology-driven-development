@@ -228,6 +228,21 @@ export class Reader {
   }
 }
 
+/** Spread into a model element: adds `renamedFrom` only when the file says so. */
+// Ontology: actionTypes.diagnoseDocument (REQ-079)
+export function readRenamedFrom(reader: Reader, fields: ReadonlyMap<string, Entry>, what: string): { renamedFrom?: string } {
+  const entry = fields.get("renamedFrom");
+  const name = isEmpty(entry) ? undefined : reader.string(entry, `renamedFrom of ${what}`);
+  if (name === undefined) {
+    return {};
+  }
+  if (!isValidApiName(name)) {
+    reader.report(entry?.value, `renamedFrom of ${what} must be the earlier API name, not "${name}".`, "renamed-from-invalid");
+    return {};
+  }
+  return { renamedFrom: name };
+}
+
 /** Spread into a model element: adds `extensions` only when the mapping has `x-` fields. */
 export function withExtensions(reader: Reader, fields: ReadonlyMap<string, Entry>): { extensions?: Record<string, unknown> } {
   const extensions = reader.extensions(fields);

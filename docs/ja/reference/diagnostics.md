@@ -35,6 +35,7 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`actor-duplicate`](#actor-duplicate) | エラー |
 | [`actor-without-person`](#actor-without-person) | 警告 |
 | [`validation-id-invalid`](#validation-id-invalid) | エラー |
+| [`renamed-from-invalid`](#renamed-from-invalid) | エラー |
 | [`rule-alias-invalid`](#rule-alias-invalid) | エラー |
 | [`generated-property-set`](#generated-property-set) | 警告 |
 | [`rule-reference-type`](#rule-reference-type) | お知らせ |
@@ -562,6 +563,22 @@ actionTypes:
 ```
 
 直し方：`capacity` のように、英字で始まる英数字と `_` にします。同じアクションの中では、別々の `id` にします。
+
+### `renamed-from-invalid`
+
+`renamedFrom` は、`oont impact` が名前の変更をたどるための、変える前の名前です。名前の形が違う、いまの名前と同じ、まだ残っているものの名前、2つの要素に同じ名前を書いた、のどれかです。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: integer
+      seats: { type: integer, renamedFrom: capacity }
+```
+
+直し方：置き換わった1つの要素だけに書き、前の名前の要素を消します。両方を残すなら、`renamedFrom` を消します。
 
 ## ルール
 

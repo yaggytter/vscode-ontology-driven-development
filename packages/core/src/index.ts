@@ -27,6 +27,7 @@ export * from "./coverageResults";
 export * from "./junit";
 export * from "./reviewContext";
 export * from "./impact/impact";
-export type { AffectedAction, Certainty, ChangedElement } from "./impact/affected";
+export type { AffectedAction, Certainty } from "./impact/affected";
+export type { Breaks, ChangedElement } from "./impact/changed";
 export type { ToolChange } from "./impact/tools";
 export type { PartChange } from "./impact/tree";

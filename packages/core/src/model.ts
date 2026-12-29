@@ -42,6 +42,8 @@ export interface SourceRange {
 
 export interface OoProperty {
   apiName: string;
+  /** The name before the last renaming (REQ-079). */
+  renamedFrom?: string;
   type: OoPropertyType;
   isArray: boolean;
   displayName?: string;
@@ -57,6 +59,8 @@ export interface OoProperty {
 
 export interface OoObjectType {
   apiName: string;
+  /** The name before the last renaming (REQ-079). */
+  renamedFrom?: string;
   displayName?: string;
   pluralDisplayName?: string;
   description?: string;
@@ -74,6 +78,8 @@ export interface OoObjectType {
 
 export interface OoInterface {
   apiName: string;
+  /** The name before the last renaming (REQ-079). */
+  renamedFrom?: string;
   displayName?: string;
   description?: string;
   extends: string[];
@@ -97,6 +103,8 @@ export interface OoLinkSide {
 
 export interface OoLinkType {
   apiName: string;
+  /** The name before the last renaming (REQ-079). */
+  renamedFrom?: string;
   displayName?: string;
   description?: string;
   from: OoLinkSide;
@@ -111,6 +119,8 @@ export interface OoLinkType {
 
 export interface OoParameter {
   id: string;
+  /** The name before the last renaming (REQ-079). */
+  renamedFrom?: string;
   type: OoParameterType;
   isArray: boolean;
   objectType?: string;
@@ -206,6 +216,8 @@ export interface OoExample extends OoExampleSetup {
 
 export interface OoActionType {
   apiName: string;
+  /** The name before the last renaming (REQ-079). */
+  renamedFrom?: string;
   displayName?: string;
   description?: string;
   parameters: OoParameter[];

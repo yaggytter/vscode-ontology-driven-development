@@ -23,9 +23,9 @@ oont --help
 oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... --code <path>... [--test <path>...] [--format text|json] [--strict]
 oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
-oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
+oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--fail-on none] [--format text|json]
 oont check    [--config <file>] [--commits <range>] [--format text|json]
-oont impact   <old-file> <new-file> [--code <path>...] [--fail-on tools|untraced|requirements]... [--format text|json]
+oont impact   <old-file> <new-file> [--code <path>...] [--fail-on breaking|tools|untraced|requirements]... [--format text|json]
 oont impact   <base>..<head> --ontology <file> [--code <path>...] [--fail-on ...]... [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -401,7 +401,7 @@ oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 | `<base>..<head>` | | Git の2つの版。`<head>` を、`<base>` から枝分かれした時点のコミットと比べます。そのあと `<base>` でほかの人がした変更は混ざりません。その時点にファイルがなければ、すべて追加として出します。 |
 | `--ontology <file>` | （範囲のときは必須） | リポジトリ内のオントロジーのファイル。 |
 | `--code <path>` | | `Ontology:` コメントを探す場所。数え方は [`oont trace`](#数えるコメント) と同じです。いまのファイルを読みます。複数あれば繰り返します。 |
-| `--fail-on <種類>` | | 当てはまれば終了コード 1 にします。`tools`（ツール定義が変わった。順だけでも）、`untraced`（影響を受けるアクション型を名指しするコメントがない。`--code` が必要）、`requirements`（台帳の項目が変わったか消えた）。複数あれば繰り返します。 |
+| `--fail-on <種類>` | | 当てはまれば終了コード 1 にします。`breaking`（[印](#壊れる変更)の `breaks data` か `breaks tools` がある）、`tools`（ツール定義が変わった。順だけでも）、`untraced`（影響を受けるアクション型を名指しするコメントがない。`--code` が必要）、`requirements`（台帳の項目が変わったか消えた）。複数あれば繰り返します。 |
 | `--format text\|json` | `text` | 出力の形式。 |
 
 影響があるだけでは失敗になりません。`--fail-on` がなければ終了コードは 0 です。どちらかの版にエラーがあれば終了コード 2 なので、先にその版を `oont validate` で確かめてください。
@@ -441,9 +441,44 @@ Agent tools (1)
   | expression | validation の式が、そのプロパティかリンクを使う。[`exprLanguage: cel`](object-ontology-format.md#式) が必要です。 |
   | text match | ファイルに `exprLanguage` がなく、式に `.status` のような同じ言葉がある。別のオブジェクト型のものかもしれません。 |
 
+- **名前の変わった要素**は、新しい版に [`renamedFrom`](object-ontology-format.md#名前を変える) があれば、1つの変更として出します。`looks renamed; write renamedFrom: Room` は、1つが消えて、中身の同じ別の1つが増えたという意味です。同じものかどうかを確かめてください。
 - **Agent tools** は、`oont export tools` が書くツールを1つずつ比べたものです。ファイルの先頭に入るオントロジーの名前は比べません。`order only` は、中身は同じで順だけが違うという意味ですが、書き出したファイルは古くなっています。`removed (callers)` は、アクションは残っていて、エージェントが呼べなくなったという意味です。
 
-JSON のレポートの中身も同じです。`old`、`new`、`changed`、`affected`（`via` は、何を通して影響するか）、`requirements`、`code` と `untraced`（`--code` があるときだけ）、`tools`、`toolListReordered`、`problems`（`--fail-on` に当てはまったもの）があります。ファイルが新しいとき、`old` は `null` です。
+### 壊れる変更
+
+```text
+$ oont impact old.oont.yaml new.oont.yaml --fail-on breaking
+Changed (2)
+  objectTypes.MeetingRoom   renamed from Room [breaks data]
+  actionTypes.reserveRoom   parameters.purpose.required: false → true [breaks tools]
+
+Affected action types (2)
+  reserveRoom   direct (changed itself; takes MeetingRoom)
+  suspendRoom   direct (modifies MeetingRoom; takes MeetingRoom)
+
+Requirements (5)
+  REQ-001, REQ-002, REQ-003, REQ-007, REQ-008
+
+Agent tools (2)
+  reserveRoom   description, inputSchema changed [breaks tools]
+  suspendRoom   description, inputSchema changed
+
+2 breaking changes (1 data, 1 tools).
+
+1 problem: 2 breaking changes (1 data, 1 tools) (--fail-on breaking).
+```
+
+| 印 | 意味 | 付く変更 |
+| --- | --- | --- |
+| `breaks data` | すでにあるオブジェクトやリンクが、合わなくなるかもしれない。 | オブジェクト型・リンク型・プロパティが消えたか名前が変わった。`type` が変わった。`enum` が新しく付いたか、値が減った。プロパティが必須になったか、必須のプロパティが増えた。`primaryKey` が変わった。`cardinality` が `many` から `one` になった。リンクの端のオブジェクト型が変わった。 |
+| `breaks tools` | 前のツール定義のとおりに呼ぶエージェントが、失敗するかもしれない。 | ツールが消えたか名前が変わった。入力が消えた、名前が変わった、型か受け取るオブジェクト型が変わった。入力が必須になったか、必須の入力が増えた。入力の `enum` が新しく付いたか、値が減った。 |
+| `behavior` | 壊れはしないが、アクションの動きが変わる。 | アクションの条件、ルール、副作用、承認、きっかけ。 |
+
+印は、定義だけを比べて付けます。`oont` はデータを見ないので、`breaks data` は「移行が要るか確かめてください」という意味です。`unit`、インターフェース、リンクの端の名前の変更には、影響がありうるものでも印を付けません。`behavior` は壊れる変更には数えません。条件が厳しくなったかどうかも判定しません。`namespace` が変わると Turtle の IRI がすべて変わるので、そのことを1行で出します。
+
+### JSON のレポート
+
+JSON のレポートの中身も同じです。`old`、`new`、`changed`、`affected`（`via` は、何を通して影響するか）、`requirements`、`code` と `untraced`（`--code` があるときだけ）、`tools`、`toolListReordered`、`breaking`（データが合わなくなる要素の数と、壊れるツールの数）、`problems`（`--fail-on` に当てはまったもの）があります。ファイルが新しいとき、`old` は `null` です。`changed` の1件ごとに `breaks`（`data`、`tools`）と `behavior` があり、当てはまれば `renamedFrom` か `looksRenamedFrom` も付きます。
 
 CI では、`fetch-depth: 0` でチェックアウトします。
 

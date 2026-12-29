@@ -68,6 +68,12 @@ function renderRequirements(container: HTMLElement, strings: UiStrings, requirem
   container.appendChild(list);
 }
 
+function renderRenamedFrom(container: HTMLElement, strings: UiStrings, renamedFrom: string | undefined): void {
+  if (renamedFrom !== undefined) {
+    container.appendChild(h("p", { className: "inspector-meta inspector-renamed-from", text: `${strings.renamedFromLabel}: ${renamedFrom}` }));
+  }
+}
+
 export function renderEmptySelection(container: HTMLElement, strings: UiStrings): void {
   clear(container);
   container.appendChild(
@@ -119,6 +125,7 @@ export function renderEntitySelection(
   });
   header.appendChild(nameInput);
   container.appendChild(header);
+  renderRenamedFrom(container, strings, entity.renamedFrom);
 
   const commentInput = h("textarea", {
     className: "inspector-comment-input",
@@ -223,6 +230,9 @@ export function renderEntitySelection(
       if (prop.isGenerated) {
         row.appendChild(h("span", { className: "inspector-property-badge", text: strings.generatedLabel, attrs: { title: strings.generatedHint } }));
       }
+      if (prop.renamedFrom !== undefined) {
+        row.appendChild(h("span", { className: "inspector-property-badge", text: `${strings.renamedFromLabel}: ${prop.renamedFrom}` }));
+      }
       if (declared) {
         row.appendChild(
           h("button", {
@@ -299,6 +309,7 @@ export function renderRelationSelection(
   if (relation.cardinality !== "unspecified") {
     container.appendChild(h("p", { className: "inspector-meta", text: relation.cardinality }));
   }
+  renderRenamedFrom(container, strings, relation.renamedFrom);
   if (relation.description) {
     container.appendChild(h("p", { className: "inspector-description", text: relation.description }));
   }

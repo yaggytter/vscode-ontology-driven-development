@@ -23,9 +23,9 @@ The library behind it, with the parser, the checks and the exports, is [`@yaggyt
 oont validate <path>... [--format text|json] [--strict]
 oont trace    <path>... --code <path>... [--test <path>...] [--format text|json] [--strict]
 oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
-oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
+oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--fail-on none] [--format text|json]
 oont check    [--config <file>] [--commits <range>] [--format text|json]
-oont impact   <old-file> <new-file> [--code <path>...] [--fail-on tools|untraced|requirements]... [--format text|json]
+oont impact   <old-file> <new-file> [--code <path>...] [--fail-on breaking|tools|untraced|requirements]... [--format text|json]
 oont impact   <base>..<head> --ontology <file> [--code <path>...] [--fail-on ...]... [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -399,7 +399,7 @@ oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 | `<base>..<head>` | | The two versions, in Git. It compares `<head>` with the commit where it left `<base>`, so that what others did in `<base>` since then does not show up. When the file did not exist there, everything is added. |
 | `--ontology <file>` | (required with a range) | The ontology file in the repository. |
 | `--code <path>` | | Where to look for `Ontology:` comments, as for [`oont trace`](#which-comments-count). It reads the files as they are now. Repeat it for several. |
-| `--fail-on <kind>` | | Exit with code 1 when `tools` (a tool definition changed, even if only its order), `untraced` (no comment names an affected action type; needs `--code`) or `requirements` (an entry of the registry changed or is gone) applies. Repeat it for several. |
+| `--fail-on <kind>` | | Exit with code 1 when `breaking` (one of the [marks](#breaking-changes) `breaks data` or `breaks tools`), `tools` (a tool definition changed, even if only its order), `untraced` (no comment names an affected action type; needs `--code`) or `requirements` (an entry of the registry changed or is gone) applies. Repeat it for several. |
 | `--format text\|json` | `text` | Output format. |
 
 Impact alone never fails: without `--fail-on`, the exit code is 0. When one of the versions has errors, the exit code is 2; run `oont validate` on it first.
@@ -439,9 +439,44 @@ Agent tools (1)
   | expression | An expression of a validation uses the property or the link. Needs [`exprLanguage: cel`](object-ontology-format.md#expressions). |
   | text match | The file has no `exprLanguage`, and an expression has the same word, such as `.status`. It can belong to another object type. |
 
+- **Renamed elements** are one change when the new version says [`renamedFrom`](object-ontology-format.md#renaming). `looks renamed; write renamedFrom: Room` means that one element went and another one with the same content came: check whether it is the same thing.
 - **Agent tools** compares each tool that `oont export tools` writes, but not the name of the ontology at the top of that file. `order only` means that a tool says the same in another order: an exported file is still out of date. `removed (callers)` means that the action is there, but agents may no longer call it.
 
-The JSON report has the same content: `old`, `new`, `changed`, `affected` (with `via`, what it was reached by), `requirements`, `code` and `untraced` (only with `--code`), `tools`, `toolListReordered` and `problems` (what `--fail-on` found). `old` is `null` when the file is new.
+### Breaking changes
+
+```text
+$ oont impact old.oont.yaml new.oont.yaml --fail-on breaking
+Changed (2)
+  objectTypes.MeetingRoom   renamed from Room [breaks data]
+  actionTypes.reserveRoom   parameters.purpose.required: false → true [breaks tools]
+
+Affected action types (2)
+  reserveRoom   direct (changed itself; takes MeetingRoom)
+  suspendRoom   direct (modifies MeetingRoom; takes MeetingRoom)
+
+Requirements (5)
+  REQ-001, REQ-002, REQ-003, REQ-007, REQ-008
+
+Agent tools (2)
+  reserveRoom   description, inputSchema changed [breaks tools]
+  suspendRoom   description, inputSchema changed
+
+2 breaking changes (1 data, 1 tools).
+
+1 problem: 2 breaking changes (1 data, 1 tools) (--fail-on breaking).
+```
+
+| Mark | Meaning | Changes |
+| --- | --- | --- |
+| `breaks data` | Existing objects or links may no longer fit. | An object type, link type or property is gone or renamed; another `type`; an `enum` that is new or lost a value; a property that became required, or a new required one; another `primaryKey`; `cardinality` from `many` to `one`; another object type at the end of a link. |
+| `breaks tools` | An agent that calls the tool by its old definition may fail. | The tool is gone or renamed; an input is gone, renamed, has another type or takes another object type; an input that became required, or a new required one; an `enum` of an input that is new or lost a value. |
+| `behavior` | Nothing breaks, but the action does something else. | The conditions, rules, side effects, approval or trigger of an action. |
+
+The marks compare the definitions only. `oont` does not see your data, so `breaks data` means "check whether a migration is needed". It does not mark a change of `unit`, of an interface or of the name of a link end, although they can matter. `behavior` does not count as breaking, and it does not say whether a condition became stricter. A changed `namespace` gets a line of its own, because every IRI in the Turtle export changes.
+
+### The JSON report
+
+The JSON report has the same content: `old`, `new`, `changed`, `affected` (with `via`, what it was reached by), `requirements`, `code` and `untraced` (only with `--code`), `tools`, `toolListReordered`, `breaking` (the number of elements that break data, and of tools that break) and `problems` (what `--fail-on` found). `old` is `null` when the file is new. Each entry of `changed` has `breaks` (`data`, `tools`) and `behavior`, and `renamedFrom` or `looksRenamedFrom` when they apply.
 
 In CI, check out with `fetch-depth: 0`:
 

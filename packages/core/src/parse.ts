@@ -20,7 +20,7 @@ import { defaultNamespace, isValidApiName } from "./iris";
 import type { FileExists } from "./checks/unused";
 import { MAX_OBJECT_RECORDS } from "./limits";
 import { readActionTypes } from "./readActions";
-import { invalidRequirementIdMessage, isEmpty, isValidRequirementId, MAX_DOCUMENT_LENGTH, parseTypeName, ParseBudgetExceeded, rangeOf, Reader, withExtensions, type Entry } from "./reader";
+import { invalidRequirementIdMessage, isEmpty, isValidRequirementId, MAX_DOCUMENT_LENGTH, parseTypeName, ParseBudgetExceeded, rangeOf, Reader, readRenamedFrom, withExtensions, type Entry } from "./reader";
 import { validateOntology, type ValidationInputs } from "./validate";
 
 export { EXTENSION_FIELD_PATTERN, isValidRequirementId, MAX_DOCUMENT_LENGTH, MAX_NODE_VISITS, MAX_REQUIREMENT_ID_LENGTH, rangeOf, REQUIREMENT_ID_PATTERN } from "./reader";
@@ -40,7 +40,7 @@ export interface ParseOptions {
   fileExists?: FileExists;
 }
 
-const PROPERTY_FIELDS = ["type", "displayName", "description", "unit", "enum", "required", "generated"];
+const PROPERTY_FIELDS = ["type", "displayName", "description", "unit", "enum", "required", "generated", "renamedFrom"];
 
 interface RequirementRegistry {
   /** Valid entries in written order. */
@@ -138,6 +138,7 @@ function readProperties(reader: Reader, node: Node | null, owner: string): OoPro
       enumValues,
       required: reader.boolean(fields.get("required"), "required") ?? false,
       ...(!isEmpty(fields.get("generated")) && reader.boolean(fields.get("generated"), "generated") ? { generated: true as const } : {}),
+      ...readRenamedFrom(reader, fields, `property ${owner}.${entry.key}`),
       ...withExtensions(reader, fields),
     });
   }
@@ -155,6 +156,7 @@ const OBJECT_TYPE_FIELDS = [
   "implements",
   "properties",
   "requirements",
+  "renamedFrom",
 ];
 
 function readObjectTypes(reader: Reader, node: Node | null): OoObjectType[] {
@@ -180,6 +182,7 @@ function readObjectTypes(reader: Reader, node: Node | null): OoObjectType[] {
       implements: reader.stringList(fields.get("implements"), "implements"),
       properties: readProperties(reader, fields.get("properties")?.value ?? null, entry.key),
       requirements: reader.requirementRefs(fields.get("requirements"), `object type ${entry.key}`),
+      ...readRenamedFrom(reader, fields, `object type ${entry.key}`),
       ...withExtensions(reader, fields),
     });
   }
@@ -192,7 +195,7 @@ function readInterfaces(reader: Reader, node: Node | null): OoInterface[] {
     if (!reader.apiName(entry, "Interface")) {
       continue;
     }
-    const fields = reader.fields(entry.value, `interface ${entry.key}`, ["displayName", "description", "extends", "properties", "requirements"]);
+    const fields = reader.fields(entry.value, `interface ${entry.key}`, ["displayName", "description", "extends", "properties", "requirements", "renamedFrom"]);
     out.push({
       apiName: entry.key,
       displayName: reader.string(fields.get("displayName"), "displayName"),
@@ -200,6 +203,7 @@ function readInterfaces(reader: Reader, node: Node | null): OoInterface[] {
       extends: reader.stringList(fields.get("extends"), "extends"),
       properties: readProperties(reader, fields.get("properties")?.value ?? null, entry.key),
       requirements: reader.requirementRefs(fields.get("requirements"), `interface ${entry.key}`),
+      ...readRenamedFrom(reader, fields, `interface ${entry.key}`),
       ...withExtensions(reader, fields),
     });
   }
@@ -247,7 +251,7 @@ function readLinkTypes(reader: Reader, node: Node | null): OoLinkType[] {
     if (!reader.apiName(entry, "Link type")) {
       continue;
     }
-    const fields = reader.fields(entry.value, `link type ${entry.key}`, ["displayName", "description", "from", "to", "foreignKey", "requirements"]);
+    const fields = reader.fields(entry.value, `link type ${entry.key}`, ["displayName", "description", "from", "to", "foreignKey", "requirements", "renamedFrom"]);
     const from = readLinkSide(reader, fields.get("from"), entry.key, "from");
     const to = readLinkSide(reader, fields.get("to"), entry.key, "to");
     if (!from || !to) {
@@ -274,6 +278,7 @@ function readLinkTypes(reader: Reader, node: Node | null): OoLinkType[] {
       to,
       foreignKey,
       requirements: reader.requirementRefs(fields.get("requirements"), `link type ${entry.key}`),
+      ...readRenamedFrom(reader, fields, `link type ${entry.key}`),
       ...withExtensions(reader, fields),
     });
   }

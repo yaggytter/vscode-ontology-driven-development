@@ -92,3 +92,25 @@ actionTypes:
   expect(badges).toEqual([true, false]);
   expect(buildActionViews(generated)[0].rules).toEqual(["createObject Ticket as made · set: note = new"]);
 });
+
+it("REQ-079 selectElement: shows the earlier name of a type, a property, a link, an action and a parameter", () => {
+  const renamed = parseObjectOntology(`objectOntology: 1
+name: X
+objectTypes:
+  Thing: { renamedFrom: Item, primaryKey: id, properties: { id: string, status: { type: string, renamedFrom: state } } }
+linkTypes:
+  next: { renamedFrom: after, from: { objectType: Thing, name: next }, to: { objectType: Thing, name: previous } }
+actionTypes:
+  open: { renamedFrom: start, parameters: { thing: { type: objectRef, objectType: Thing, required: true, renamedFrom: item } } }
+`).ontology!;
+  const model = objectOntologyToSchemaModel(renamed);
+  const [type, link] = [document.createElement("div"), document.createElement("div")];
+  renderEntitySelection(type, strings, model, model.entities[0], callbacks, true);
+  renderRelationSelection(link, strings, model, model.relations[0], callbacks);
+  expect(type.querySelector(".inspector-renamed-from")?.textContent).toBe("renamedFromLabel: Item");
+  expect(Array.from(type.querySelectorAll(".inspector-property-row")).map((row) => row.textContent?.includes("renamedFromLabel: state"))).toEqual([false, true]);
+  expect(link.querySelector(".inspector-renamed-from")?.textContent).toBe("renamedFromLabel: after");
+  const action = renderActionDetails(buildActionViews(renamed)[0], strings).textContent;
+  expect(action).toContain("renamedFromLabelstart");
+  expect(action).toContain("(actionRequiredLabel, renamedFromLabel: item)");
+});

@@ -35,6 +35,7 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`actor-duplicate`](#actor-duplicate) | error |
 | [`actor-without-person`](#actor-without-person) | warning |
 | [`validation-id-invalid`](#validation-id-invalid) | error |
+| [`renamed-from-invalid`](#renamed-from-invalid) | error |
 | [`rule-alias-invalid`](#rule-alias-invalid) | error |
 | [`generated-property-set`](#generated-property-set) | warning |
 | [`rule-reference-type`](#rule-reference-type) | info |
@@ -562,6 +563,22 @@ actionTypes:
 ```
 
 Fix: Use letters, digits and `_`, starting with a letter, such as `capacity`. Give each validation of the action its own.
+
+### `renamed-from-invalid`
+
+`renamedFrom` is the name that an element had before, so that `oont impact` can follow it. Here it is not a valid name, is the name the element has now, names something that is still there, or is written on two elements.
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: integer
+      seats: { type: integer, renamedFrom: capacity }
+```
+
+Fix: Write the earlier name on the one element that replaced it, and delete the element with the earlier name. If both should stay, delete `renamedFrom`.
 
 ## Rules
 

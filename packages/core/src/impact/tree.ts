@@ -15,16 +15,18 @@ export interface Steps {
 
 export type Tree = Scalar | ReadonlySet<string> | ReadonlyMap<string, Tree> | Steps;
 
-export type ChangeKind = "added" | "removed" | "modified";
+export type ChangeKind = "added" | "removed" | "modified" | "renamed";
 
 export interface PartChange {
   /** `["properties", "status", "enum"]`; the number of a step is written as `[2]`. */
   path: readonly string[];
   change: ChangeKind;
-  /** For a single value that is there in both versions. */
+  /** For a single value that is there in both versions, and for the two names of a renamed part. */
   values?: { old: Scalar; new: Scalar };
   /** For a set. */
   items?: { added: string[]; removed: string[] };
+  /** For an added part: the name of one that is gone and had the same content. */
+  looksRenamedFrom?: string;
 }
 
 export function isSteps(tree: Tree): tree is Steps {
@@ -67,12 +69,37 @@ function isScalar(tree: Tree): tree is Scalar {
   return typeof tree !== "object" || tree === null;
 }
 
+/** Parts that `renamedFrom` can follow. */
+const LISTS_OF_NAMES = new Set(["properties", "parameters"]);
+
+/** The old key by the new one, for those with the same content, when no other could be meant. */
+export function looksRenamed(removed: readonly string[], added: readonly string[], before: ReadonlyMap<string, Tree>, after: ReadonlyMap<string, Tree>): Map<string, string> {
+  const byContent = (keys: readonly string[], trees: ReadonlyMap<string, Tree>): Map<string, string[]> => {
+    const groups = new Map<string, string[]>();
+    for (const key of keys) {
+      const content = fingerprint(trees.get(key) as Tree);
+      groups.set(content, [...(groups.get(content) ?? []), key]);
+    }
+    return groups;
+  };
+  const old = byContent(removed, before);
+  return new Map(
+    [...byContent(added, after)].flatMap(([content, [name, ...others]]) => {
+      const [from, ...more] = old.get(content) ?? [];
+      return from !== undefined && others.length + more.length === 0 ? [[name, from] as const] : [];
+    }),
+  );
+}
+
 function diffMaps(before: ReadonlyMap<string, Tree>, after: ReadonlyMap<string, Tree>, path: readonly string[]): PartChange[] {
   const keys = [...new Set([...before.keys(), ...after.keys()])];
+  const isOfNames = path.length === 1 && LISTS_OF_NAMES.has(path[0]);
+  const looks = isOfNames ? looksRenamed(keys.filter((key) => !after.has(key)), keys.filter((key) => !before.has(key)), before, after) : undefined;
   return keys.flatMap((key): PartChange[] => {
     const [old, current] = [before.get(key), after.get(key)];
     if (old === undefined || current === undefined) {
-      return [{ path: [...path, key], change: old === undefined ? "added" : "removed" }];
+      const lookalike = looks?.get(key);
+      return [{ path: [...path, key], change: old === undefined ? "added" : "removed", ...(lookalike === undefined ? {} : { looksRenamedFrom: lookalike }) }];
     }
     return diffTrees(old, current, [...path, key]);
   });
@@ -80,9 +107,13 @@ function diffMaps(before: ReadonlyMap<string, Tree>, after: ReadonlyMap<string, 
 
 type Item = Steps["items"][number];
 
+function withoutRequirements(tree: Tree): string {
+  return fingerprint(tree instanceof Map ? new Map([...tree].filter(([key]) => key !== "requirements")) : tree);
+}
+
 /**
  * Pairs the steps: first those with the same id, then those with the same
- * content, then what is left by its place. So a step that is added at the
+ * content (at least apart from the requirements), then what is left by its place. So a step that is added at the
  * start does not make all others look changed.
  */
 function pairSteps(before: readonly Item[], after: readonly Item[]): Map<number, number> {
@@ -99,9 +130,17 @@ function pairSteps(before: readonly Item[], after: readonly Item[]): Map<number,
   };
   const hasOneName = (old: Item, current: Item): boolean => old.id === undefined || current.id === undefined;
   pairWhere((old, current) => old.id !== undefined && old.id === current.id);
-  pairWhere((old, current) => hasOneName(old, current) && fingerprint(old.tree) === fingerprint(current.tree));
+  pairWhere((old, current) => fingerprint(old.tree) === fingerprint(current.tree));
+  pairWhere((old, current) => withoutRequirements(old.tree) === withoutRequirements(current.tree));
   pairWhere((old, current, oldIndex, index) => hasOneName(old, current) && oldIndex === index);
   return pairs;
+}
+
+function idChange(old: string | undefined, current: string | undefined, path: readonly string[]): PartChange {
+  if (old === undefined || current === undefined) {
+    return { path: [...path], change: old === undefined ? "added" : "removed" };
+  }
+  return { path: [...path], change: "modified", values: { old, new: current } };
 }
 
 function diffSteps(before: Steps, after: Steps, path: readonly string[]): PartChange[] {
@@ -111,7 +150,7 @@ function diffSteps(before: Steps, after: Steps, path: readonly string[]): PartCh
   const changed = [...pairs].flatMap(([oldIndex, index]): PartChange[] => {
     const [old, current] = [before.items[oldIndex], after.items[index]];
     const own = [...path, nameOf(current, index)];
-    const named = old.id === current.id ? [] : [{ path: [...own, "id"], change: old.id === undefined ? ("added" as const) : ("removed" as const) }];
+    const named = old.id === current.id ? [] : [idChange(old.id, current.id, [...own, "id"])];
     return [...named, ...diffTrees(old.tree, current.tree, own)];
   });
   const removed = before.items.flatMap((item, i): PartChange[] => (pairs.has(i) ? [] : [{ path: [...path, nameOf(item, i)], change: "removed" }]));

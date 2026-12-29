@@ -3,7 +3,7 @@ import { analyzeImpact, checkObjectOntology, detectObjectOntology, type Impact, 
 import { EXIT_FAILED, EXIT_OK, parse, reportFormat, UsageError, type CliIo } from "./args";
 import { displayPath, readOrThrow, requireObjectOntologyFile, statOrThrow } from "./files";
 import { ABBREV_LENGTH, fromRepoRoot, Git, splitRange } from "./git";
-import { impactText } from "./impactText";
+import { breakingText, impactText } from "./impactText";
 import { readCode } from "./rootChecks";
 
 /**
@@ -11,7 +11,7 @@ import { readCode } from "./rootChecks";
  * files and the local `git`; nothing goes over the network.
  */
 
-const FAIL_ON = ["tools", "untraced", "requirements"] as const;
+const FAIL_ON = ["breaking", "tools", "untraced", "requirements"] as const;
 type FailOn = (typeof FAIL_ON)[number];
 
 interface Version {
@@ -27,6 +27,7 @@ interface Versions {
 }
 
 const PROBLEMS: Readonly<Record<FailOn, (impact: Impact) => string | undefined>> = {
+  breaking: ({ breaking }) => (breaking.data + breaking.tools > 0 ? `${breakingText(breaking)} (--fail-on breaking)` : undefined),
   tools: ({ tools, isToolListReordered }) => (tools.length > 0 || isToolListReordered ? "the agent tools changed (--fail-on tools)" : undefined),
   untraced: ({ untraced = [] }) => (untraced.length > 0 ? `no comment in the code names ${untraced.join(", ")} (--fail-on untraced)` : undefined),
   requirements: ({ changed }) => {
@@ -115,7 +116,7 @@ function readVersions(positionals: readonly string[], ontology: string | undefin
   return { old: readFile(positionals[0], io), new: readFile(positionals[1], io) };
 }
 
-// Ontology: actionTypes.analyzeImpact (REQ-057, REQ-051)
+// Ontology: actionTypes.analyzeImpact (REQ-057, REQ-058, REQ-051)
 export function impactCommand(args: readonly string[], io: CliIo): number {
   const list = { type: "string", multiple: true } as const;
   const { values, positionals } = parse(args, { format: { type: "string", default: "text" }, ontology: { type: "string" }, code: list, "fail-on": list });
@@ -133,12 +134,21 @@ function report(versions: Versions, impact: Impact, problems: readonly string[])
   return {
     old: versions.old?.label ?? null,
     new: versions.new.label,
-    changed: impact.changed.map(({ element, change, parts }) => ({ element, change, parts: parts.map((part) => part.text) })),
+    changed: impact.changed.map(({ element, change, renamedFrom, looksRenamedFrom, parts, breaks, isBehavior }) => ({
+      element,
+      change,
+      ...(renamedFrom === undefined ? {} : { renamedFrom }),
+      ...(looksRenamedFrom === undefined ? {} : { looksRenamedFrom }),
+      parts: parts.map((part) => part.text),
+      breaks,
+      behavior: isBehavior,
+    })),
     affected: impact.affected.map(({ element, via, certainty, reasons }) => ({ element, via, certainty, reasons })),
     requirements: impact.requirements,
     ...(impact.code ? { code: impact.code, untraced: impact.untraced } : {}),
     tools: impact.tools,
     toolListReordered: impact.isToolListReordered,
+    breaking: impact.breaking,
     problems,
   };
 }

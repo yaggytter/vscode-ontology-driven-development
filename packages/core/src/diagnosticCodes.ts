@@ -32,6 +32,7 @@ export const DIAGNOSTIC_CODES = [
   "actor-duplicate",
   "actor-without-person",
   "validation-id-invalid",
+  "renamed-from-invalid",
   "rule-alias-invalid",
   "generated-property-set",
   "rule-reference-type",

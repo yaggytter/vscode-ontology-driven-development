@@ -27,7 +27,8 @@ const USAGE = `Usage:
                 [--format text|json]
   oont check    [--config <file>] [--commits <range>] [--format text|json]
   oont impact   <old-file> <new-file> [--code <path>...]
-                [--fail-on tools|untraced|requirements]... [--format text|json]
+                [--fail-on breaking|tools|untraced|requirements]...
+                [--format text|json]
   oont impact   <base>..<head> --ontology <file> [the same options]
   oont review-context <base>..<head> --ontology <file> [--code <path>...]
                 [--since <commit>] [-o <out>]
@@ -75,8 +76,10 @@ impact    Lists what a change of the ontology reaches: the changed elements, the
           action types affected and why, their requirements, the places in the
           code under --code that name them, and the changed agent tools. For a
           Git range, compares <head> with the commit where it left <base>.
-          Exit code 0 also when there is impact. Exit code 1: something named
-          with --fail-on applies (tools: an agent tool changed; untraced: no
+          Marks what breaks existing data or agents that use the old tools,
+          and follows elements with renamedFrom. Exit code 0 also when there
+          is impact. Exit code 1: something named with --fail-on applies
+          (breaking: such a mark; tools: an agent tool changed; untraced: no
           comment in the code names an affected action type; requirements: a
           requirement of the registry changed or is gone). Exit code 2: a
           version has errors, or for Git and usage problems.

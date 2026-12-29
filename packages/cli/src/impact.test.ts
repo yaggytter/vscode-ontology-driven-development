@@ -120,7 +120,7 @@ Code (1)
       {
         old: "v1.oont.yaml",
         new: "v3.oont.yaml",
-        changed: [{ element: "actionTypes.lendItem", change: "modified", parts: ["validations.isIn.description"] }],
+        changed: [{ element: "actionTypes.lendItem", change: "modified", parts: ["validations.isIn.description"], breaks: [], behavior: true }],
         affected: [{ element: "actionTypes.lendItem", via: ["actionTypes.lendItem"], certainty: "direct", reasons: ["changed itself"] }],
         requirements: ["REQ-001"],
         code: [
@@ -128,8 +128,9 @@ Code (1)
           { element: "actionTypes.lendItem", path: "src/lend.test.ts", line: 2, test: true },
         ],
         untraced: [],
-        tools: [{ name: "lendItem", change: "modified", parts: ["description"] }],
+        tools: [{ name: "lendItem", change: "modified", parts: ["description"], breaks: false }],
         toolListReordered: false,
+        breaking: { data: 0, tools: 0 },
         problems: [],
       },
       null,
@@ -151,6 +152,40 @@ Code (1)
 
   it("REQ-057 analyzeImpact: says nothing about code when no --code was given", async () => {
     expect((await run(["v1.oont.yaml", "v2.oont.yaml"])).out).not.toContain("Code (");
+  });
+
+  it("REQ-058 analyzeImpact: marks what breaks, and follows renamedFrom", async () => {
+    write("renamed.oont.yaml", V1.replace("  lendItem:\n", "  handOut:\n    renamedFrom: lendItem\n").replace("[in, out]", "[in, out, lost]").replace("state == 'in'", "state != 'out'").replace("state: { type: string", "state: { type: string, required: true"));
+    const { code, out } = await run(["v1.oont.yaml", "renamed.oont.yaml", "--fail-on", "breaking"]);
+    expect({ code, out }).toEqual({
+      code: 1,
+      out: `Changed (2)
+  objectTypes.Item      properties.state.enum: added lost; properties.state.required: false → true [breaks data]
+  actionTypes.handOut   renamed from lendItem; validations.isIn.expr: item.state == 'in' → item.state != 'out' [breaks tools] [behavior]
+
+Affected action types (1)
+  handOut   direct (changed itself; sets Item.state; expression uses Item.state)
+
+Requirements (1)
+  REQ-001
+
+Agent tools (1)
+  handOut   renamed from lendItem; description changed [breaks tools]
+
+2 breaking changes (1 data, 1 tools).
+
+1 problem: 2 breaking changes (1 data, 1 tools) (--fail-on breaking).
+`,
+    });
+    expect((await run(["v1.oont.yaml", "v2.oont.yaml", "--fail-on", "breaking"])).code).toBe(0);
+  });
+
+  it("REQ-058 analyzeImpact: suggests renamedFrom, and says that the namespace changes every IRI", async () => {
+    write("plain.oont.yaml", V1.replace("  lendItem:\n", "  handOut:\n").replace("name: Lending\n", 'name: Lending\nnamespace: "urn:x#"\n'));
+    const { out } = await run(["v1.oont.yaml", "plain.oont.yaml"]);
+    expect(out).toContain("actionTypes.handOut    added (looks renamed; write renamedFrom: lendItem)\n");
+    expect(out).toContain("actionTypes.lendItem   removed [breaks tools]\n");
+    expect(out).toContain("The namespace changed, so every IRI in the Turtle export changes.");
   });
 
   it.each([
@@ -177,7 +212,7 @@ describe("REQ-057 analyzeImpact: a Git range", () => {
     const { code, out } = await run(["main..work", "--ontology", FILE, "--format", "json"]);
     const report = JSON.parse(out);
     expect(code).toBe(0);
-    expect(report.changed).toEqual([{ element: "objectTypes.Item", change: "modified", parts: ["properties.state.enum"] }]);
+    expect(report.changed).toEqual([{ element: "objectTypes.Item", change: "modified", parts: ["properties.state.enum"], breaks: [], behavior: false }]);
     expect(report).toMatchObject({ old: `${FILE}@${git("rev-parse", "v1").slice(0, 7)}`, new: `${FILE}@work` });
   });
 

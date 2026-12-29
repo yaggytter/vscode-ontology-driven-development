@@ -30,6 +30,11 @@ export function linkCardinality(link: OoLinkType): Cardinality {
   return `${link.to.cardinality}-to-${link.from.cardinality}` as Cardinality;
 }
 
+/** Only when the file has it, so that other models stay as they were. */
+function renamedFromOf({ renamedFrom }: { renamedFrom?: string }): { renamedFrom?: string } {
+  return renamedFrom === undefined ? {} : { renamedFrom };
+}
+
 function toSchemaProperty(ns: string, owner: string, property: OoProperty, primaryKey?: string): SchemaProperty {
   return {
     iri: memberIri(ns, owner, property.apiName),
@@ -38,6 +43,7 @@ function toSchemaProperty(ns: string, owner: string, property: OoProperty, prima
     datatypeIri: XSD_DATATYPE[property.type],
     isIdentifier: property.apiName === primaryKey ? true : undefined,
     ...(property.generated ? { isGenerated: true } : {}),
+    ...renamedFromOf(property),
     unit: property.unit,
     enumValues: property.enumValues,
     description: property.description,
@@ -78,6 +84,7 @@ export function objectOntologyToSchemaModel(ontology: ObjectOntology): SchemaMod
         colorIndex: 0,
         connectionGroup: { index: 1, count: 1, size: 1 },
         colorOverride: type.color && looksLikeColor(type.color) ? type.color.trim() : undefined,
+        ...renamedFromOf(type),
         ...requirementsOf(type.requirements),
       };
     }),
@@ -91,6 +98,7 @@ export function objectOntologyToSchemaModel(ontology: ObjectOntology): SchemaMod
       icon: DEFAULT_INTERFACE_ICON,
       colorIndex: 0,
       connectionGroup: { index: 1, count: 1, size: 1 },
+      ...renamedFromOf(iface),
       ...requirementsOf(iface.requirements),
     })),
   ];
@@ -114,6 +122,7 @@ export function objectOntologyToSchemaModel(ontology: ObjectOntology): SchemaMod
       cardinality: linkCardinality(link),
       description: link.description,
       provenance: "declared",
+      ...renamedFromOf(link),
       ...requirementsOf(link.requirements),
     });
   }

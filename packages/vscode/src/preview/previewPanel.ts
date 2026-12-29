@@ -194,6 +194,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionRequiredLabel: vscode.l10n.t("required"),
     generatedLabel: vscode.l10n.t("generated"),
     generatedHint: vscode.l10n.t("The system makes this value when the object is created."),
+    renamedFromLabel: vscode.l10n.t("Earlier name"),
     actionExportToolsLabel: vscode.l10n.t("Export as agent tools"),
   };
   if (kind !== "objectOntology") {
