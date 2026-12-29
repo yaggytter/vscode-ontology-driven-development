@@ -38,7 +38,8 @@ const USAGE = `Usage:
   oont export turtle  <file> [-o <out>]
   oont export states  <file> [--type <ObjectType.property>] [-o <out>]
   oont export cases   <file> [--actions <name>,...] [-o <out>]
-  oont slice    <file> <name>... [--requirement <id>]... [--objects]
+  oont slice    <file> <name>... [--requirement <id>]...
+                [--changed <base>..<head>] [--objects]
                 [--format yaml|summary] [-o <out>]
   oont [<command>] --help
   oont --version
@@ -106,7 +107,9 @@ slice     Writes only what belongs to the named elements (API names, or
           actionTypes.reserveRoom) or requirements, as an ontology of its own
           or as a summary. For reading a large ontology: the source stays the
           only place to edit. Types that only show who the other side is are
-          there in part. --objects adds example objects and examples. Exit code
+          there in part. --changed starts from the elements that a Git range
+          changed, as impact finds them, and reads the file at <head>.
+          --objects adds example objects and examples. Exit code
           2: an unknown name, or a file with errors.
 `;
 

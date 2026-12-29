@@ -524,13 +524,14 @@ actionTypes:
 
   sliceOntology:
     displayName: オントロジーを切り抜く
-    description: oont slice。起点（型・リンク型・アクション型の名前か、要件）に関係する要素だけの Object Ontology を、YAML か要約で書き出す。読むためのもので、元のファイルは変えない。要素は、全体で入れるか、相手がだれかを示すだけの代役で入れる。代役が持つのは、displayName、主キー、残したリンクの外部キー、残した条件と allowedFrom が読む項目だけ。条件が読むものは、exprLanguage が cel なら構文で、ほかは文字の一致でたどる。--objects を付けると、全体で入れた型の例のデータと、使うデータがすべて残るアクションの例を入れる。残していないアクション型を指す reversedBy の名前と、残っていない相手への値は落とす。元のファイルのエラーと警告が0件なら、切り抜きも0件。起点を書いた順で出力は変わらない。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ネットワークに接続しない。
+    description: oont slice。起点（型・リンク型・アクション型の名前か、要件か、Git の範囲で変わった要素）に関係する要素だけの Object Ontology を、YAML か要約で書き出す。読むためのもので、元のファイルは変えない。要素は、全体で入れるか、相手がだれかを示すだけの代役で入れる。代役が持つのは、displayName、主キー、残したリンクの外部キー、残した条件と allowedFrom が読む項目だけ。条件が読むものは、exprLanguage が cel なら構文で、ほかは文字の一致でたどる。--objects を付けると、全体で入れた型の例のデータと、使うデータがすべて残るアクションの例を入れる。残していないアクション型を指す reversedBy の名前と、残っていない相手への値は落とす。元のファイルのエラーと警告が0件なら、切り抜きも0件。起点を書いた順で出力は変わらない。--changed では、oont impact と同じ比べ方で変わった要素を探し、消えた要素と、起点にできないものの変更は、名前だけを先頭のコメントに書く。変わった要素が1つもなければ、何も書かずに知らせる。--help か -h が付いていれば書き出さず、使い方を標準出力に出して終了コード 0 で終わる。ネットワークに接続しない。
     requirements: [REQ-059, REQ-051, REQ-041, NFR-001]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       artifactId: { type: string, required: true }
       names: { type: "string[]", description: 起点の要素。API 名か section.apiName の形。 }
       requirementIds: { type: "string[]", description: 起点にする要件（--requirement）。それを参照する要素のすべてが起点になる。 }
+      changedRange: { type: string, description: base..head の形のコミット範囲（--changed）。その間に中身の変わった型・リンク型・アクション型が起点になり、head の時点のファイルから切り抜く。 }
       includeObjects: { type: boolean, description: 例のデータを入れるか（--objects）。 }
       outputFormat: { type: string, enum: [yaml, summary] }
       outputPath: { type: string, description: 書き出すファイル（-o）。省略時は標準出力。 }
@@ -541,12 +542,15 @@ actionTypes:
       - description: 切り抜く元が Object Ontology で、エラーの診断がないこと（警告はあってよい）。満たさなければ終了コード 2。
         requirements: [REQ-059, REQ-051]
         expr: "document.style == 'objectOntology' && count(filter(document.diagnostics, d => d.severity == 'error')) == 0"
-      - description: 起点が1つ以上あり、名前がどれも、ちょうど1つの要素に当てはまること。満たさなければ終了コード 2 で、2つ以上に当てはまるときは候補を示す。
+      - description: 起点を1つ以上指定し（names、requirementIds、changedRange のどれか）、名前がどれも、ちょうど1つの要素に当てはまること。満たさなければ終了コード 2 で、2つ以上に当てはまるときは候補を示す。
         requirements: [REQ-059, REQ-051]
-        expr: "count(names) + count(requirementIds) > 0 && all(names, n => count(elementsNamed(document, n)) == 1)"
+        expr: "(count(names) + count(requirementIds) > 0 || changedRange != null) && all(names, n => count(elementsNamed(document, n)) == 1)"
       - description: 起点の要件がどれも台帳にあり、参照する要素があること。満たさなければ終了コード 2。
         requirements: [REQ-059, REQ-051]
         expr: "all(requirementIds, r => count(elementsReferring(document, r)) > 0)"
+      - description: changedRange は base..head の形で、カレントディレクトリが Git のリポジトリの中にあり、base と head の枝分かれの点が見つかり、head にファイルがあること。どちらの版にもエラーがないこと。満たさなければ終了コード 2。
+        requirements: [REQ-059, REQ-051]
+        expr: "changedRange == null || (isTwoDotRange(changedRange) && isGitRepository(cwd) && mergeBase(base(changedRange), head(changedRange)) != null && existsAt(head(changedRange), document) && parse(oldVersion).errors == [] && parse(newVersion).errors == [])"
       - description: 書き出す先が、切り抜く元のファイルでないこと。満たさなければ終了コード 2。
         requirements: [REQ-059, REQ-051]
         expr: "outputPath == null || !isSameFile(outputPath, document)"

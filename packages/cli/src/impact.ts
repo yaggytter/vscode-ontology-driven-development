@@ -36,7 +36,10 @@ function failOnOf(values: readonly string[], hasCode: boolean): FailOn[] {
 
 function readVersions(positionals: readonly string[], ontology: string | undefined, io: CliIo): Versions {
   if (positionals.length === 1) {
-    return readRange(positionals[0], ontology, io);
+    if (ontology === undefined) {
+      throw new UsageError("impact needs two files, or a range <base>..<head> with --ontology <file>.");
+    }
+    return readRange("impact", positionals[0], ontology, io);
   }
   if (positionals.length !== 2 || ontology !== undefined) {
     throw new UsageError("impact needs two files, or a range <base>..<head> with --ontology <file>.");

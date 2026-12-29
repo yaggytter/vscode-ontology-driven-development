@@ -19,6 +19,8 @@ export interface SliceRequest {
   requirements: readonly string[];
   /** Whether to include example objects, and the examples that use them. */
   includeObjects: boolean;
+  /** Lines for the comment at the top, after the first. */
+  remarks?: readonly string[];
 }
 
 export type SliceResult = { ok: true; text: string; /** What the reader must know: where it comes from, and what is not there. */ notes: string[] } | { ok: false; problem: string };
@@ -216,6 +218,7 @@ export function sliceOntology(source: ParsedObjectOntology, request: SliceReques
   const chosen = [...starts.filter((s) => request.names.includes(s.apiName) || request.names.includes(labelOf(s))).map(labelOf), ...ontology.requirements.map((r) => r.id).filter((id) => request.requirements.includes(id))];
   const notes = [
     `Slice of ${request.sourceName}: ${chosen.join(", ")}. Do not edit; edit the source.`,
+    ...(request.remarks ?? []),
     ...(scope.partial.size > 0 ? [`Only in part: ${[...scope.partial.keys()].join(", ")}.`] : []),
     ...(leftOut.length > 0 ? [`Left out: ${leftOut.join("; ")}.`] : []),
   ];

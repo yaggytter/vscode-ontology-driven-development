@@ -18,7 +18,7 @@ const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", `--abbrev=${
 // Ontology: actionTypes.exportReviewContext (REQ-055, REQ-057, REQ-058)
 function impactOf(range: string, ontology: string, io: CliIo): ReviewImpact {
   try {
-    const versions = readRange(range, ontology, io);
+    const versions = readRange("review-context", range, ontology, io);
     return { text: impactSections(analyzeImpact(versions.old?.ontology, versions.new.ontology)) };
   } catch (error) {
     if (error instanceof UsageError) {

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { copyFileSync, existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main, type CliIo } from "./cli";
@@ -83,5 +84,85 @@ describe("REQ-059 sliceOntology: oont slice", () => {
     const { code, out } = await run("slice", "booking.oont.yaml", "Room", "--help");
     expect(code).toBe(0);
     expect(out).toMatch(/^Usage:/m);
+  });
+});
+
+describe("REQ-059 sliceOntology: oont slice --changed", () => {
+  const FILE = "ontology/booking.oont.yaml";
+  let repo: string;
+
+  function git(...args: string[]): void {
+    execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: repo });
+  }
+
+  function commit(text: string): void {
+    writeFileSync(join(repo, FILE), text);
+    git("add", "-A");
+    git("commit", "-q", "--allow-empty", "-m", "change");
+  }
+
+  async function changed(range: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
+    let out = "";
+    let err = "";
+    const code = await main(["slice", FILE, "--changed", range, ...args], { cwd: repo, stdout: (text) => (out += text), stderr: (text) => (err += text) });
+    return { code, out, err };
+  }
+
+  beforeAll(() => {
+    repo = join(cwd, "repo");
+    mkdirSync(join(repo, "ontology"), { recursive: true });
+    const text = readFileSync(SAMPLE, "utf8");
+    git("init", "-q", "-b", "main");
+    commit(text);
+    git("tag", "start");
+    git("checkout", "-q", "-b", "work");
+    const work = text.replace("now < booking.startsAt", "now <= booking.startsAt").replace("now: \"2026-11-19T15:00:00+09:00\", expect: { rejectedBy: [notStarted] }", "now: \"2026-11-19T15:00:01+09:00\", expect: { rejectedBy: [notStarted] }");
+    commit(work);
+    git("checkout", "-q", "-b", "removal");
+    commit(work.replace(/ {2}suspendRoom:[\s\S]*?\n(?=objects:)/, "").replace("REQ-007: 総務は", "REQ-007: 管理者は").replace(/ {2}REQ-008.*\n/, ""));
+    git("checkout", "-q", "main");
+    commit(text.replace("Start using a booked room", "Use a booked room"));
+  });
+
+  it("REQ-059 sliceOntology: starts from what the branch changed, not from later work in the base", async () => {
+    const { code, out, err } = await changed("main..work");
+    expect({ code, err }).toEqual({ code: 0, err: "" });
+    expect(out).toMatch(/^# Slice of booking\.oont\.yaml@work: actionTypes\.cancelBooking\. /);
+    expect(out).toContain("now <= booking.startsAt");
+    expect(out).not.toContain("checkIn");
+  });
+
+  it("REQ-059 sliceOntology: names the file, also when the branch name has a slash", async () => {
+    git("branch", "feat/work", "work");
+    expect((await changed("main..feat/work")).out).toMatch(/^# Slice of booking\.oont\.yaml@feat\/work: /);
+  });
+
+  it("REQ-059 sliceOntology: takes an absolute path too", async () => {
+    let out = "";
+    const code = await main(["slice", join(repo, FILE), "--changed", "main..work"], { cwd: join(repo, "ontology"), stdout: (text) => (out += text), stderr: () => undefined });
+    expect(code).toBe(0);
+    expect(out).toContain("actionTypes.cancelBooking");
+  });
+
+  it("REQ-059 sliceOntology: names what is gone, and what cannot be a start", async () => {
+    expect((await changed("start..removal")).out).toContain("# Changed in start..removal, but not a start: requirements.REQ-008 (removed), actionTypes.suspendRoom (removed), requirements.REQ-007.\n");
+  });
+
+  it("REQ-059 sliceOntology: adds the named elements", async () => {
+    expect((await changed("main..work", "suspendRoom")).out).toContain("actionTypes.cancelBooking, actionTypes.suspendRoom.");
+  });
+
+  it("REQ-059 sliceOntology: writes nothing when no element changed", async () => {
+    expect(await changed("start..start", "-o", "none.oont.yaml")).toEqual({ code: 0, out: "", err: "oont: No element changed in start..start, so there is no slice.\n" });
+    expect(existsSync(join(repo, "none.oont.yaml"))).toBe(false);
+  });
+
+  it.each([
+    ["REQ-059 sliceOntology: rejects something else than a range", "main", "slice needs a range of the form <base>..<head>"],
+    ["REQ-059 sliceOntology: rejects an unknown commit", "main..nowhere", "git rev-parse failed"],
+  ])("%s with exit code 2 (REQ-051 sliceOntology)", async (_, range, message) => {
+    const { code, out, err } = await changed(range);
+    expect({ code, out }).toEqual({ code: 2, out: "" });
+    expect(err).toContain(message);
   });
 });
