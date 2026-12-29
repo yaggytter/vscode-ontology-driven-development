@@ -5,13 +5,15 @@ import { followLink, getObject, linkField, linkSidesOf, type Store } from "./sto
 /**
  * Runs one action type the way the ontology declares it:
  *
- * 1. check the arguments against the parameters (required, type, enum, and
+ * 1. fill the parameters with `from: actor` with the person who acts, and
+ *    refuse a call that passes one;
+ * 2. check the arguments against the parameters (required, type, enum, and
  *    that every object reference exists);
- * 2. check every precondition (see ./guards.ts) and report *all* that fail,
+ * 3. check every precondition (see ./guards.ts) and report *all* that fail,
  *    so the agent can pick a better option in one step;
- * 3. apply the action's rules to a copy of the store, so a call is applied
+ * 4. apply the action's rules to a copy of the store, so a call is applied
  *    completely or not at all;
- * 4. record the call in the audit log and its side effects in the outbox.
+ * 5. record the call in the audit log and its side effects in the outbox.
  *
  * Rejections are part of the normal flow, not errors: they come back to the
  * agent as text it can read and act on.
@@ -45,6 +47,16 @@ function typeMatches(parameter: Parameter, value: unknown): boolean {
     default:
       return typeof value === "string";
   }
+}
+
+/** Why the server cannot fill the parameters with `from: actor`. A claim is refused, not overwritten, so that the log shows it. */
+function actorProblems(action: ActionType, args: Record<string, unknown>, actor: string | undefined): string[] {
+  const filled = action.parameters.filter((p) => p.from === "actor");
+  const claimed = filled.filter((p) => p.id in args);
+  if (claimed.length > 0) {
+    return claimed.map((p) => `"${p.id}" is filled by the server from the signed-in user. Do not pass it.`);
+  }
+  return filled.length > 0 && !actor ? ["Nobody is signed in."] : [];
 }
 
 function argumentProblems(ontology: Ontology, store: Store, action: ActionType, args: Record<string, unknown>): string[] {
@@ -218,11 +230,13 @@ export function executeAction(
   name: string,
   args: Record<string, unknown>,
   now: Date,
+  /** Primary key of the person who acts. It must come from the connection, never from the arguments. */
+  actor?: string,
 ): ActionOutcome {
-  const at = now.toISOString();
+  const call = { at: now.toISOString(), action: name, ...(actor ? { actor } : {}), arguments: args };
   const reject = (reasons: string[]): ActionOutcome => {
     const next = structuredClone(store);
-    next.log.push({ at, action: name, arguments: args, outcome: "rejected", details: reasons });
+    next.log.push({ ...call, outcome: "rejected", details: reasons });
     return {
       applied: false,
       text: [`Rejected: ${callText(name, args)} was not applied.`, ...reasons.map((r) => `- ${r}`)].join("\n"),
@@ -234,11 +248,17 @@ export function executeAction(
   if (!action) {
     return reject([`The ontology has no action type "${name}". Re-export the tools after renaming an action.`]);
   }
-  const problems = argumentProblems(ontology, store, action, args);
+  const unfilled = actorProblems(action, args, actor);
+  if (unfilled.length > 0) {
+    return reject(unfilled);
+  }
+  // From here on, the person who acts is a parameter like any other.
+  const complete = { ...args, ...Object.fromEntries(action.parameters.filter((p) => p.from === "actor").map((p) => [p.id, actor])) };
+  const problems = argumentProblems(ontology, store, action, complete);
   if (problems.length > 0) {
     return reject(problems);
   }
-  const failures = failedPreconditions(checks, guardsFile, action, checkContext(ontology, store, action, args, now));
+  const failures = failedPreconditions(checks, guardsFile, action, checkContext(ontology, store, action, complete, now));
   if (failures.length > 0) {
     return reject(failures);
   }
@@ -247,7 +267,7 @@ export function executeAction(
   const changes: string[] = [];
   try {
     for (const rule of action.rules) {
-      applyRule(ontology, next, rule, args, changes);
+      applyRule(ontology, next, rule, complete, changes);
     }
   } catch (error) {
     if (error instanceof RuleError) {
@@ -255,9 +275,9 @@ export function executeAction(
     }
     throw error;
   }
-  next.log.push({ at, action: name, arguments: args, outcome: "applied", details: changes });
+  next.log.push({ ...call, outcome: "applied", details: changes });
   for (const sideEffect of action.sideEffects) {
-    next.outbox.push({ at, action: name, arguments: args, sideEffect });
+    next.outbox.push({ ...call, sideEffect });
   }
   const lines = [`Applied: ${callText(name, args)}`, "Changes:", ...changes.map((c) => `- ${c}`)];
   if (action.sideEffects.length > 0) {

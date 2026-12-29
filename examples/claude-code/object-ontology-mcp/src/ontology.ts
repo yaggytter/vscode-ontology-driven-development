@@ -37,6 +37,8 @@ export interface Parameter {
   id: string;
   type: string;
   objectType?: string;
+  /** The server fills it with the person who acts. It is never an input. */
+  from?: "actor";
   required: boolean;
   enumValues?: string[];
 }
@@ -101,12 +103,15 @@ function readLinkSide(value: unknown): LinkSide {
 }
 
 function readParameter(id: string, value: unknown): Parameter {
-  const raw = typeof value === "string" ? { type: value } : asMap(value);
+  const raw: Raw = typeof value === "string" ? { type: value } : asMap(value);
+  // Any `from` counts, even a misspelled one: the safe mistake is to accept too little.
+  const isFilledByServer = "from" in raw;
   return {
     id,
     type: String(raw.type ?? "string"),
     objectType: raw.objectType === undefined ? undefined : String(raw.objectType),
-    required: raw.required === true,
+    ...(isFilledByServer ? { from: "actor" as const } : {}),
+    required: isFilledByServer || raw.required === true,
     enumValues: Array.isArray(raw.enum) ? raw.enum.map(String) : undefined,
   };
 }
