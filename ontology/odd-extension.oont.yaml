@@ -74,7 +74,7 @@ objectTypes:
     properties:
       diagnosticId: { type: string }
       severity: { type: string, enum: [error, warning, info] }
-      code: { type: string, description: 要件の診断（requirement-undefined など）と、お知らせ（namespace-ambiguous、namespace-shared）が持つ。お知らせには必ず付ける。 }
+      code: { type: string, description: 診断の種類を表す番号（field-unknown など）。Object Ontology の診断は必ず持つ。Semantic Web のパースエラーにはない。1つの番号に1つの直し方が対応し、意味を変えない。番号ごとの意味、悪い例、直し方は、診断の一覧（英語・日本語）にある。 }
       message: { type: string, description: 拡張機能でも CLI でも英語。 }
       line: { type: integer, description: 1 から数える。 }
       column: { type: integer, description: 1 から数える。 }
@@ -212,14 +212,15 @@ actionTypes:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       diagnosticId: { type: string, required: true }
       severity: { type: string, required: true, enum: [error, warning, info] }
+      code: { type: string }
       message: { type: string, required: true }
     rules:
       - op: createObject
         objectType: Diagnostic
-        set: { diagnosticId: $diagnosticId, severity: $severity, message: $message }
+        set: { diagnosticId: $diagnosticId, severity: $severity, code: $code, message: $message }
       - { op: createLink, linkType: diagnosticDocument, from: diagnosticId, to: document }
     sideEffects:
-      - 「問題」パネルの表示が、その文書の最新の診断に置き換わる。
+      - 「問題」パネルの表示が、その文書の最新の診断に置き換わる。診断の番号を押すと、一覧の該当箇所をブラウザーで開く。押すまでは何も送らない。
 
   openPreview:
     displayName: 図でプレビューを開く

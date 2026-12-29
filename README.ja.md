@@ -253,6 +253,7 @@ SPARQL による問い合わせは、この表のすべての形式で利用で�
 - [Claude Code で動かす — Semantic Web と根拠のある回答](docs/ja/ai/tutorial-9-claude-code-semantic-web.md)
 - [オントロジー方式の選び方](docs/ja/learn/choosing-ontology-style.md)・[ユースケース集](docs/ja/learn/use-cases.md)
 - [対応形式](docs/ja/reference/format-support.md)
+- [診断の一覧](docs/ja/reference/diagnostics.md)
 - [トラブルシューティング](docs/ja/reference/troubleshooting.md)
 - [サポート](SUPPORT.ja.md)・[プライバシー](PRIVACY.ja.md)・[セキュリティ](SECURITY.ja.md)
 - [コントリビューション](CONTRIBUTING.ja.md)・[変更履歴](CHANGELOG.ja.md)

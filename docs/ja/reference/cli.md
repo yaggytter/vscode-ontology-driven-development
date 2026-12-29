@@ -65,7 +65,7 @@ oont --version
 
 ### text 形式の出力
 
-診断は1件1行で、`パス:行:列: 重大度: メッセージ [コード]` の形です。行と列は 1 から数えるので、VS Code のターミナルではクリックして該当箇所に移動できます。コードのない診断には `[...]` が付きません。最後の行は、検証したファイル数とエラー・警告の件数です。お知らせがあれば、その件数も付きます（`, 1 info`）。このページの例では、[ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md)のファイルの参照を1か所打ち間違えた（`REQ-04`）ものを使っています。
+診断は1件1行で、`パス:行:列: 重大度: メッセージ [コード]` の形です。行と列は 1 から数えるので、VS Code のターミナルではクリックして該当箇所に移動できます。コードの意味は[診断の一覧](diagnostics.md)にあります。最後の行は、検証したファイル数とエラー・警告の件数です。お知らせがあれば、その件数も付きます（`, 1 info`）。このページの例では、[ODD チュートリアル](../odd/tutorial-requirements-to-ontology.md)のファイルの参照を1か所打ち間違えた（`REQ-04`）ものを使っています。
 
 ```text
 $ oont validate room-booking.oont.yaml
@@ -86,7 +86,7 @@ $ oont validate packages/vscode/samples
 
 ### json 形式の出力
 
-`--format json` を付けると、レポートを1つ出力します。`code` は診断にコードがあるときだけ入ります。`range` は開始と終了の位置で、行と列は 1 から数えます。`summary.info` は、お知らせがあるときだけ入ります。
+`--format json` を付けると、レポートを1つ出力します。`range` は開始と終了の位置で、行と列は 1 から数えます。`summary.info` は、お知らせがあるときだけ入ります。
 
 ```text
 $ oont validate room-booking.oont.yaml --format json
@@ -154,7 +154,7 @@ $ oont validate room-booking.oont.yaml --format json
 }
 ```
 
-診断のコードの一覧は[形式リファレンス](object-ontology-format.md#要件の診断)にあります。
+コードの一覧と、それぞれの例と直し方は、[診断の一覧](diagnostics.md)にあります。
 
 ## `oont trace`
 

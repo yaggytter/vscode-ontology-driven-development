@@ -6,6 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
+- **Object Ontology のすべての診断にコードが付き、一覧で説明を読めるようになりました。** `oont validate` は、どの行の末尾にも `[field-unknown]` のような `[コード]` を付け、`--format json` には必ず `code` が入ります。メッセージ、重さ、終了コードは変わりません。CI でテキスト出力を一字一句比べている場合は、比べる相手を更新してください。「問題」パネルでコードを押すと、[診断の一覧](docs/ja/reference/diagnostics.md)の説明（例と直し方）が開きます。
 - **書き出し直しが必要です：`oont export` の3つの出力が変わりました。** 書き出したファイルをリポジトリに置き、CI で `git diff --exit-code` で比べている場合は、版を上げると CI が落ちます。`oont export` をもう一度実行し、結果をコミットしてください。オントロジーを直す必要はありません。
   - **ツール定義と要約**：何に変えるかを値まで書きます（`setting status` → `setting status = cancelled`）。リンクのルールには、つなぐパラメーターも書きます（`(Booking $bookingId → Member $organizer)`）。`$名前` は、そのパラメーターの値です。アクションパネルにも値を表示します。
   - **要約**：validation の式を `expr:` の行に書きます。ツール定義は、説明文のままです。

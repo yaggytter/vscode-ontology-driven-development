@@ -65,7 +65,7 @@ oont --version
 
 ### Text output
 
-Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines and columns start at 1, so VS Code's terminal turns them into clickable links. Diagnostics without a code have no `[...]` part. The last line counts files, errors and warnings, and info when there is some (`, 1 info`). The examples on this page use the file from the [ODD tutorial](../odd/tutorial-requirements-to-ontology.md) with a typo (`REQ-04`) in one reference.
+Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines and columns start at 1, so VS Code's terminal turns them into clickable links. [Diagnostics](diagnostics.md) explains each code. The last line counts files, errors and warnings, and info when there is some (`, 1 info`). The examples on this page use the file from the [ODD tutorial](../odd/tutorial-requirements-to-ontology.md) with a typo (`REQ-04`) in one reference.
 
 ```text
 $ oont validate room-booking.oont.yaml
@@ -84,7 +84,7 @@ $ oont validate packages/vscode/samples
 
 ### JSON output
 
-`--format json` prints one report. `code` is present only when the diagnostic has one. `range` gives 1-based start and end positions. `summary.info` is present only when there is info.
+`--format json` prints one report. `range` gives 1-based start and end positions. `summary.info` is present only when there is info.
 
 ```text
 $ oont validate room-booking.oont.yaml --format json
@@ -152,7 +152,7 @@ $ oont validate room-booking.oont.yaml --format json
 }
 ```
 
-The diagnostic codes are listed in the [format reference](object-ontology-format.md#requirement-diagnostics).
+[Diagnostics](diagnostics.md) lists all the codes, with an example and how to fix each.
 
 ## `oont trace`
 

@@ -1,0 +1,545 @@
+# 診断の一覧
+
+Object Ontology のファイル（`*.oont.yaml` など）について「問題」パネルと `oont validate` が出す診断を、番号（コード）ごとに説明します。Turtle などの RDF ファイルのパースエラーには番号がありません。CLI では、番号はメッセージの末尾の角かっこに出ます。「問題」パネルでは、番号を押すとこのページが開きます。
+
+番号の意味は変えません。CI やエディターの設定から、番号で診断を見分けられます。メッセージは拡張機能でも CLI でも英語で、文は変わることがあります。
+
+例は、番号の診断が出る悪い書き方です。`objectOntology: 1` と `name` の行は省いています。
+
+| 番号 | 重さ |
+| --- | --- |
+| [`yaml-syntax`](#yaml-syntax) | エラーか警告 |
+| [`document-too-large`](#document-too-large) | エラー |
+| [`document-invalid`](#document-invalid) | エラー |
+| [`version-unsupported`](#version-unsupported) | エラー |
+| [`namespace-invalid`](#namespace-invalid) | エラー |
+| [`shape-invalid`](#shape-invalid) | エラー（`objects:` の値は警告） |
+| [`field-unknown`](#field-unknown) | 警告 |
+| [`field-missing`](#field-missing) | エラー |
+| [`field-value-invalid`](#field-value-invalid) | エラー（`color` は警告） |
+| [`value-duplicate`](#value-duplicate) | 警告 |
+| [`extension-unreadable`](#extension-unreadable) | 警告 |
+| [`name-invalid`](#name-invalid) | エラー |
+| [`name-duplicate`](#name-duplicate) | エラー |
+| [`type-unknown`](#type-unknown) | エラー |
+| [`enum-not-string`](#enum-not-string) | 警告 |
+| [`reference-unknown`](#reference-unknown) | エラー |
+| [`property-unknown`](#property-unknown) | エラー |
+| [`foreign-key-holder`](#foreign-key-holder) | エラー |
+| [`interface-property-missing`](#interface-property-missing) | 警告 |
+| [`reversed-by-invalid`](#reversed-by-invalid) | エラー |
+| [`approval-with-trigger`](#approval-with-trigger) | 警告 |
+| [`object-key-missing`](#object-key-missing) | エラー |
+| [`object-key-duplicate`](#object-key-duplicate) | エラー |
+| [`object-field-unknown`](#object-field-unknown) | 警告 |
+| [`objects-truncated`](#objects-truncated) | 警告 |
+| [`requirement-undefined`](#requirement-undefined) | エラー |
+| [`requirement-registry-missing`](#requirement-registry-missing) | 警告 |
+| [`requirement-unreferenced`](#requirement-unreferenced) | 警告 |
+| [`requirement-duplicate-reference`](#requirement-duplicate-reference) | 警告 |
+| [`requirement-id-invalid`](#requirement-id-invalid) | エラー |
+| [`requirement-title-missing`](#requirement-title-missing) | エラー |
+| [`namespace-ambiguous`](#namespace-ambiguous) | お知らせ |
+| [`namespace-shared`](#namespace-shared) | お知らせ |
+
+## ファイルを読む
+
+### `yaml-syntax`
+
+YAML（JSON）として正しくありません。文は YAML を読む部品が出したものです。
+
+```yaml
+name: Room booking
+name: Booking
+```
+
+直し方：示された場所の書き方を直します。`: ` を含む文や、`[`・`{`・`*`・`@` などの記号で始まる文は、引用符で囲みます。
+
+### `document-too-large`
+
+5,000,000 文字を超えているか、YAML のエイリアスで要素が増えすぎています。中身は読みません。
+
+直し方：オントロジーを分け、`objects:` の例を数件にします。互いを指すエイリアスがないかも確かめます。
+
+### `document-invalid`
+
+全体がマッピングでないか、`objectOntology: 1` がありません。
+
+```yaml
+- Room
+- Booking
+```
+
+直し方：ファイルを `objectOntology: 1` で始めます。
+
+### `version-unsupported`
+
+ツールが読めない形式の版です。
+
+```yaml
+objectOntology: 2
+name: Room booking
+```
+
+直し方：`objectOntology: 1` と書きます。新しい版のために書かれたファイルなら、ツールを更新します。
+
+### `namespace-invalid`
+
+`namespace` が、`#`・`/`・`:` のどれかで終わる絶対 IRI ではありません。
+
+```yaml
+namespace: room-booking
+```
+
+直し方：`urn:object-ontology:room-booking#` のような IRI を書きます。
+
+## 項目と値
+
+### `shape-invalid`
+
+値の形が違います。たとえば、リストやマッピングを書くところに文字列がある、`true`・`false` 以外の値がある、などです。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    rules: suspend the room
+```
+
+直し方：メッセージが求める形で書きます。
+
+### `field-unknown`
+
+その場所に書ける項目ではありません。無視されます。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    titel: Room
+    properties:
+      roomId: string
+```
+
+直し方：つづりを直します。書ける項目はメッセージに並びます。独自のメモを残すなら、名前を `x-` で始めます。
+
+### `field-missing`
+
+必須の項目がないか、空です。
+
+```yaml
+objectTypes:
+  Room:
+    properties:
+      roomId: string
+```
+
+直し方：メッセージにある項目を書きます。
+
+### `field-value-invalid`
+
+決まった値しか書けない項目に、別の値があります。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: updateObject, objectType: Room, object: room }
+```
+
+直し方：メッセージに並んでいる値のどれかを書きます。
+
+### `value-duplicate`
+
+同じ値が2回あります。1つで足ります。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    callers: [user, user]
+```
+
+直し方：重複した値を消します。
+
+### `extension-unreadable`
+
+`x-` の項目の値を読めませんでした。YAML のエイリアスが多すぎます。
+
+直し方：エイリアスを使わずに書きます。
+
+### `name-invalid`
+
+API 名に、ASCII の英数字と `_` 以外の文字があるか、英字で始まっていません。
+
+```yaml
+objectTypes:
+  meeting-room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：`MeetingRoom` のような名前にします。人が読む名前は `displayName` に書きます。
+
+### `name-duplicate`
+
+同じ名前空間の2つの要素が同じ名前です。オブジェクト型とインターフェース、またはプロパティとリンクの端の名前が重なっています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+interfaces:
+  Room: {}
+```
+
+直し方：どちらかの名前を変えます。
+
+### `type-unknown`
+
+プロパティかパラメーターの型が、この形式にない型です。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: number
+```
+
+直し方：`integer` など、メッセージに並んでいる型を書きます。
+
+### `enum-not-string`
+
+文字列でないプロパティに `enum` があります。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      capacity: { type: integer, enum: [4, 8] }
+```
+
+直し方：型を `string` にするか、`enum` を消します。
+
+## 要素どうしの参照
+
+### `reference-unknown`
+
+ファイルにないオブジェクト型・インターフェース・リンク型・アクション型・パラメーターを指しています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Rooms, object: room }
+```
+
+直し方：つづりを直すか、その要素を足します。
+
+### `property-unknown`
+
+`primaryKey`・`titleProperty`・`foreignKey`・`set` が、その型にないプロパティを指しています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { state: suspended } }
+```
+
+直し方：つづりを直すか、型にプロパティを足します。
+
+### `foreign-key-holder`
+
+`foreignKey` の型が、リンクのどちらの端でもありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+  Building:
+    primaryKey: buildingId
+    properties:
+      buildingId: string
+linkTypes:
+  roomBuilding:
+    from: { objectType: Room, name: building, cardinality: one }
+    to: { objectType: Building, name: rooms, cardinality: many }
+    foreignKey: Floor.buildingId
+```
+
+直し方：`Room.buildingId` のように、つながる2つの型のどちらかのプロパティを書きます。
+
+### `interface-property-missing`
+
+インターフェースを実装する型に、そのインターフェースのプロパティがありません。
+
+```yaml
+objectTypes:
+  Room:
+    implements: [Located]
+    primaryKey: roomId
+    properties:
+      roomId: string
+interfaces:
+  Located:
+    properties:
+      address: string
+```
+
+直し方：型にプロパティを足すか、`implements` からインターフェースを外します。
+
+### `reversed-by-invalid`
+
+`reversible: true` のないアクションに `reversedBy` があるか、自分自身を指しています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    reversedBy: [resumeRoom]
+  resumeRoom: {}
+```
+
+直し方：`reversible: true` を足し、この操作を元に戻す別のアクションを書きます。
+
+### `approval-with-trigger`
+
+`approval` と `trigger` の両方があります。システムが実行する操作が、人の承認を待つことになります。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      room: { type: objectRef, objectType: Room, required: true }
+    approval: { by: reviewer, description: The office manager approves. }
+    trigger: { kind: schedule, description: Every night. }
+```
+
+直し方：どちらかを消すか、申請する操作と、人が承認する操作の2つに分けます。
+
+## 例のデータ
+
+### `object-key-missing`
+
+例に主キーの値がありません。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+objects:
+  Room:
+    - {}
+```
+
+直し方：例に主キーを書きます。
+
+### `object-key-duplicate`
+
+同じ型の2つの例が、同じ主キーを持っています。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+objects:
+  Room:
+    - { roomId: R-1 }
+    - { roomId: R-1 }
+```
+
+直し方：どちらかの主キーを変えるか、例を1つ消します。
+
+### `object-field-unknown`
+
+例に、その型のプロパティでもリンクでもない項目があります。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+objects:
+  Room:
+    - { roomId: R-1, flour: 3 }
+```
+
+直し方：つづりを直すか、型にプロパティを足します。
+
+### `objects-truncated`
+
+例が 5,000 件を超えています。残りは読みません。
+
+直し方：例を型ごとに数件に減らします。`objects:` は例を書く場所で、データの置き場所ではありません。
+
+## 要件
+
+### `requirement-undefined`
+
+参照した ID が、台帳（`requirements:`）にありません。
+
+```yaml
+requirements:
+  REQ-001: Members can book a room
+objectTypes:
+  Room:
+    requirements: [REQ-001, REQ-010]
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：ID を直すか、台帳に要件を足します。
+
+### `requirement-registry-missing`
+
+要件の参照があるのに、台帳がありません。1回だけ出ます。
+
+```yaml
+objectTypes:
+  Room:
+    requirements: [REQ-001]
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：トップレベルに `requirements:` を足し、要件ごとに ID と見出しを書きます。
+
+### `requirement-unreferenced`
+
+どの要素も、この要件を参照していません。
+
+```yaml
+requirements:
+  REQ-001: Members can book a room
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：要件を実現する要素に ID を書きます。まだなければ、オントロジーに足りないものがあります。
+
+### `requirement-duplicate-reference`
+
+1つのリストに、同じ ID が2回あります。
+
+```yaml
+requirements:
+  REQ-001: Members can book a room
+objectTypes:
+  Room:
+    requirements: [REQ-001, REQ-001]
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：重複した ID を消します。
+
+### `requirement-id-invalid`
+
+ID に使えない文字があるか、64 文字を超えています。
+
+```yaml
+requirements:
+  REQ 1: Members can book a room
+```
+
+直し方：`REQ-001` のように、英字で始め、英数字と `_`・`-`・`.` だけで書きます。
+
+### `requirement-title-missing`
+
+台帳の要件に `title` がありません。
+
+```yaml
+requirements:
+  REQ-001: { source: requirements.md }
+objectTypes:
+  Room:
+    requirements: [REQ-001]
+    primaryKey: roomId
+    properties:
+      roomId: string
+```
+
+直し方：短い `title` を書きます。
+
+## お知らせ
+
+### `namespace-ambiguous`
+
+`namespace` がなく、`name` に ASCII 以外の文字があります。省略時の namespace は `name` の ASCII の英数字だけから作るので、ほかのオントロジーと同じになることがあります。
+
+```yaml
+name: 会議室予約
+```
+
+直し方：`namespace` を書きます。
+
+### `namespace-shared`
+
+`oont validate` で調べたファイルのうち、2つ以上の namespace が同じです。同じ名前の要素が同じ IRI になります。CLI だけが出します。
+
+直し方：オントロジーごとに別の `namespace` を書きます。

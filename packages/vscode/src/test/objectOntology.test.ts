@@ -31,6 +31,11 @@ async function applySplice(doc: vscode.TextDocument, plan: ReturnType<typeof pla
   assert.ok(await vscode.workspace.applyEdit(edit), "VS Code should accept the edit");
 }
 
+/** A diagnostic links its code to the page that explains it. */
+function codeOf(diagnostic: vscode.Diagnostic): unknown {
+  return typeof diagnostic.code === "object" ? diagnostic.code.value : diagnostic.code;
+}
+
 suite("Ontology-Driven Development — Object Ontology", () => {
   suiteSetup(async () => {
     await vscode.extensions.getExtension(EXTENSION_ID)?.activate();
@@ -80,6 +85,10 @@ suite("Ontology-Driven Development — Object Ontology", () => {
     });
     assert.ok(diagnostics, "expected Object Ontology diagnostics for an untitled document");
     assert.match(diagnostics![0].message, /primaryKey "missing"/);
+    const { code } = diagnostics![0];
+    assert.ok(typeof code === "object", "expected the code to link to its explanation");
+    assert.strictEqual(code.value, "property-unknown");
+    assert.match(code.target.toString(true), /\/reference\/diagnostics\.md#property-unknown$/);
   });
 
   test("reports requirement diagnostics with their code (P1)", async () => {
@@ -89,7 +98,7 @@ suite("Ontology-Driven Development — Object Ontology", () => {
         "objectOntology: 1\nrequirements:\n  REQ-001: Book a room\nobjectTypes:\n  A:\n    requirements: [REQ-001, REQ-010]\n    primaryKey: id\n    properties: { id: string }\n",
     });
     const diagnostics = await waitFor(() => {
-      const found = vscode.languages.getDiagnostics(doc.uri).filter((d) => d.code === "requirement-undefined");
+      const found = vscode.languages.getDiagnostics(doc.uri).filter((d) => codeOf(d) === "requirement-undefined");
       return found.length > 0 ? found : undefined;
     });
     assert.ok(diagnostics, "expected a requirement-undefined diagnostic");
@@ -100,7 +109,7 @@ suite("Ontology-Driven Development — Object Ontology", () => {
   test("REQ-002 diagnoseDocument: shows info as Information, with its code", async () => {
     const doc = await vscode.workspace.openTextDocument({ language: "yaml", content: "objectOntology: 1\nname: 会議室予約\n" });
     const diagnostics = await waitFor(() => {
-      const found = vscode.languages.getDiagnostics(doc.uri).filter((d) => d.code === "namespace-ambiguous");
+      const found = vscode.languages.getDiagnostics(doc.uri).filter((d) => codeOf(d) === "namespace-ambiguous");
       return found.length > 0 ? found : undefined;
     });
     assert.ok(diagnostics, "expected a namespace-ambiguous diagnostic");

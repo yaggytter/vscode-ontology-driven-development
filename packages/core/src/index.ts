@@ -2,6 +2,7 @@
 // RDF projection and exports. Depends only on yaml and n3 (P1 spec 6.1).
 export * from "./model";
 export * from "./detect";
+export * from "./diagnosticCodes";
 export * from "./iris";
 export * from "./parse";
 export * from "./validate";

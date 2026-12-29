@@ -374,7 +374,7 @@ requirements:
 
 ## 要件の診断
 
-次の診断にはコードが付きます。CLI ではメッセージの末尾に角かっこで、JSON 出力では `code` に入ります。メッセージは拡張機能でも CLI でも英語です。
+すべての診断にコードが付きます。CLI ではメッセージの末尾に角かっこで、JSON 出力では `code` に入ります。[診断の一覧](diagnostics.md)に、コードごとの例と直し方があります。要件の診断は次の6つです。
 
 | コード | 重大度 | 出る条件 | メッセージの例 |
 | --- | --- | --- | --- |
@@ -385,11 +385,9 @@ requirements:
 | `requirement-id-invalid` | エラー | ID が規則に合わない。同じ ID に `requirement-undefined` は重ねて出しません | `Invalid requirement ID "REQ 2". Use letters, digits, "_", "-" or ".", starting with a letter.` |
 | `requirement-title-missing` | エラー | マッピング形式の台帳項目に `title` がない | `Requirement "REQ-001" needs a title.` |
 
-参照切れ、未知のフィールド、サンプルオブジェクトのキー重複など、ほかの診断にはコードがありません。
-
 ## お知らせ
 
-お知らせ（info）は、直さなくても使えるものの、知っておいたほうがよいことです。`oont validate` の終了コードは、`--strict` を付けても変わりません。「問題」パネルでは「情報」として出ます。必ずコードが付きます。
+お知らせ（info）は、直さなくても使えるものの、知っておいたほうがよいことです。`oont validate` の終了コードは、`--strict` を付けても変わりません。「問題」パネルでは「情報」として出ます。
 
 | コード | 出るとき | メッセージの例 |
 | --- | --- | --- |

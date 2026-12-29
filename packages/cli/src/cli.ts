@@ -184,8 +184,7 @@ function position(text: string, offset: number): { line: number; column: number 
 
 function diagnosticLine(file: CheckedFile, diagnostic: OoDiagnostic): string {
   const { line, column } = position(file.text, diagnostic.range.start);
-  const code = diagnostic.code ? ` [${diagnostic.code}]` : "";
-  return `${file.path}:${line}:${column}: ${diagnostic.severity}: ${diagnostic.message}${code}`;
+  return `${file.path}:${line}:${column}: ${diagnostic.severity}: ${diagnostic.message} [${diagnostic.code}]`;
 }
 
 interface Counts {
@@ -207,7 +206,7 @@ function jsonReport(files: readonly CheckedFile[], { errors, warnings, info }: C
       path: file.path,
       diagnostics: file.diagnostics.map((d) => ({
         severity: d.severity,
-        ...(d.code ? { code: d.code } : {}),
+        code: d.code,
         message: d.message,
         range: { start: position(file.text, d.range.start), end: position(file.text, d.range.end) },
       })),
