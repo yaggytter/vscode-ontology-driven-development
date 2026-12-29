@@ -214,6 +214,15 @@ export interface OoExample extends OoExampleSetup {
   expect?: OoExpectation;
 }
 
+/** States of one object in which an action can run (REQ-080). */
+export interface OoAllowedFrom {
+  /** The id of a parameter with one object. */
+  parameter: string;
+  /** A property of its type that has an enum. */
+  property: string;
+  values: string[];
+}
+
 export interface OoActionType {
   apiName: string;
   /** The name before the last renaming (REQ-079). */
@@ -233,6 +242,8 @@ export interface OoActionType {
   /** API names of the action types that undo it. */
   reversedBy?: string[];
   approval?: OoApproval;
+  /** Each of them must hold. It declares what the validations enforce; absent when the file does not say. */
+  allowedFrom?: OoAllowedFrom[];
   /** What every example starts from. */
   exampleDefaults?: OoExampleSetup;
   examples?: OoExample[];
@@ -294,6 +305,20 @@ export interface OoDiagnostic {
 /** Object types and interfaces share one name space — both become schema entities. */
 export function findSchemaType(ontology: ObjectOntology, apiName: string): OoObjectType | OoInterface | undefined {
   return ontology.objectTypes.find((t) => t.apiName === apiName) ?? ontology.interfaces.find((i) => i.apiName === apiName);
+}
+
+/** The property of a type, and the interface it comes from when an interface inherits it. */
+export function findProperty(ontology: ObjectOntology, typeName: string, name: string): { owner: string; property: OoProperty } | undefined {
+  const search = (current: string, seen: ReadonlySet<string>): { owner: string; property: OoProperty } | undefined => {
+    const type = seen.has(current) ? undefined : findSchemaType(ontology, current);
+    const property = type?.properties.find((p) => p.apiName === name);
+    if (!type || property) {
+      return property && { owner: current, property };
+    }
+    const parents = "extends" in type ? type.extends : [];
+    return parents.reduce<ReturnType<typeof search>>((found, parent) => found ?? search(parent, new Set([...seen, current])), undefined);
+  };
+  return search(typeName, new Set());
 }
 
 /** Who may call the action: what the file says, or users and agents when it says nothing. */

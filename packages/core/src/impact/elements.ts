@@ -1,4 +1,4 @@
-import type { ObjectOntology, OoObjectRecord, OoObjectType } from "../model";
+import type { ObjectOntology, OoAllowedFrom, OoObjectRecord, OoObjectType } from "../model";
 import type { Scalar, Tree } from "./tree";
 
 /**
@@ -50,6 +50,12 @@ function recordsTree(records: readonly OoObjectRecord[], types: Types): Map<stri
   return byType;
 }
 
+/** The values by parameter and property. */
+function allowedFromTree(allowedFrom: readonly OoAllowedFrom[]): Tree {
+  const inParameter = (id: string): Tree => new Map(allowedFrom.filter((a) => a.parameter === id).map((a) => [a.property, new Set(a.values)]));
+  return new Map(allowedFrom.map(({ parameter }) => [parameter, inParameter(parameter)]));
+}
+
 function listTree(key: string, items: readonly unknown[], types: Types): Tree {
   const name = NAMED_LISTS[key];
   if (name) {
@@ -57,6 +63,9 @@ function listTree(key: string, items: readonly unknown[], types: Types): Tree {
   }
   if (key === "rules" || key === "validations") {
     return { isOrdered: key === "rules", items: items.filter(isFields).map((item) => ({ ...(item.id === undefined ? {} : { id: String(item.id) }), tree: fieldsTree(item, types, "id") })) };
+  }
+  if (key === "allowedFrom") {
+    return allowedFromTree(items as readonly OoAllowedFrom[]);
   }
   return key === "given" ? recordsTree(items as readonly OoObjectRecord[], types) : new Set(items.map(String));
 }

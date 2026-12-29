@@ -187,6 +187,7 @@ actionTypes:
 | `reversible` | boolean | No | Whether an action type can undo it. See [Undoing and approval](#undoing-and-approval). |
 | `reversedBy` | list of API names | No | The action types that undo it. Only with `reversible: true`. |
 | `approval` | mapping | No | Whose approval it needs before it runs. |
+| `allowedFrom` | mapping | No | The states in which it can run. See [Allowed states](#allowed-states). |
 | `exampleDefaults` | mapping | No | What all examples share. See [Examples](#examples). |
 | `examples` | list | No | Cases that are accepted or rejected. See [Examples](#examples). |
 | `requirements` | list of IDs | No | Requirements this action realizes. |
@@ -410,6 +411,31 @@ These are errors: `reversedBy` without `reversible: true`, an empty `reversedBy`
 - **The summary, the Actions panel and Turtle** (`oont:reversible`, `oont:reversedBy`, `oont:approvalBy`, `oont:approvalDescription`) show them too.
 
 This tells agents and developers what to respect. It does not stop a call: your server must ask for the approval.
+
+### Allowed states
+
+Say in which states of an object an action can run:
+
+```yaml
+cancelBooking:
+  allowedFrom:
+    booking: { status: [reserved] }
+  parameters:
+    booking: { type: objectRef, objectType: Booking, required: true }
+  validations:
+    - id: onlyReserved
+      description: Only a reserved booking can be cancelled.
+      expr: "booking.status == 'reserved'"
+```
+
+Read it as "only when the `status` of `booking` is `reserved`". The first level names a parameter with one object (`objectRef`), the second a property of it that has an `enum`, and the list the values. Any value of a list is enough. With several parameters or properties, all of them must fit.
+
+**`allowedFrom` does not reject anything.** It declares what the [validations](#validations) enforce, so write both. In return, everyone can answer "which actions can still change the amount after approval?" without reading expressions.
+
+An unknown parameter or property, a parameter that is not one object, a property without an `enum`, a value outside the `enum` and an empty list are errors (`allowed-from-invalid`). Leaving `allowedFrom` out says nothing: it does not mean "in any state". An action that only creates objects needs none.
+
+- **The summary and the description of the agent tool** say `Allowed from: booking.status = reserved`.
+- **The Actions panel and Turtle** show it too. In Turtle, `oont:allowedFrom` leads to the `oont:parameter`, the `oont:property` and each `oont:value`.
 
 ### Examples
 

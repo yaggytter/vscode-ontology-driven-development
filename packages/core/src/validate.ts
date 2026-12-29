@@ -2,6 +2,7 @@ import type { Document, Node } from "yaml";
 import type { OoDiagnosticCode } from "./diagnosticCodes";
 import type { ObjectOntology, OoActionType, OoDiagnostic, OoExample, OoObjectType, OoProperty, OoSeverity, OoValidation, SourceRange } from "./model";
 import { checkActors } from "./checks/actors";
+import { checkAllowedFrom } from "./checks/allowedFrom";
 import { checkExamples } from "./checks/examples";
 import { checkExpressions } from "./checks/expressions";
 import { checkObjects } from "./checks/objects";
@@ -152,6 +153,7 @@ export function validateOntology(ontology: ObjectOntology, document: Document, {
     diagnostics.push({ message, code, severity, range: valueRange(document, path) });
   };
   checkActors(ontology, atValue);
+  checkAllowedFrom(ontology, atValue, at);
   checkRenames(ontology, atValue);
   checkRuleTargets(ontology, atValue);
   checkSetValues(ontology, atValue);

@@ -114,3 +114,17 @@ actionTypes:
   expect(action).toContain("renamedFromLabelstart");
   expect(action).toContain("(actionRequiredLabel, renamedFromLabel: item)");
 });
+
+it("REQ-080 selectElement: shows the states in which an action can run", () => {
+  const states = parseObjectOntology(`objectOntology: 1
+name: X
+objectTypes:
+  Ticket: { primaryKey: id, properties: { id: string, status: { type: string, enum: [open, waiting, done] } } }
+actionTypes:
+  close: { allowedFrom: { ticket: { status: [open, waiting] } }, parameters: { ticket: { type: objectRef, objectType: Ticket } } }
+  look: { parameters: { ticket: { type: objectRef, objectType: Ticket } } }
+`).ontology!;
+  const [close, look] = buildActionViews(states).map((view) => renderActionDetails(view, strings).textContent);
+  expect(close).toContain("actionAllowedFromLabelticket.status = open or waiting");
+  expect(look).not.toContain("actionAllowedFromLabel");
+});

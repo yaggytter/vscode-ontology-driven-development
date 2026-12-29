@@ -763,6 +763,29 @@
             ],
             "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
             "description": "The API name before it was renamed, so that oont impact follows the element (REQ-079)."
+          },
+          "allowedFrom": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "minProperties": 1,
+            "description": "The states in which the action can run, by parameter and property, such as { booking: { status: [reserved] } } (REQ-080). The validations reject the others.",
+            "additionalProperties": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            }
           }
         },
         "patternProperties": {

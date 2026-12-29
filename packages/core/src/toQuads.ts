@@ -16,8 +16,8 @@ import {
   XSD_DATATYPE,
 } from "./vocabulary";
 import type { ObjectOntology, OoActionType, OoLinkSide, OoLinkType, OoObjectType, OoProperty, OoRule } from "./model";
-import { actionAffectedTypes, findSchemaType, foreignKeyEnd } from "./model";
-import { actionTypeIri, assignmentIri, exampleIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
+import { actionAffectedTypes, findProperty, findSchemaType, foreignKeyEnd } from "./model";
+import { actionTypeIri, allowedFromIri, assignmentIri, exampleIri, linkTypeIri, memberIri, objectIri, OONT, parameterIri, requirementIri, ruleIri, triggerIri, typeIri, validationIri } from "./iris";
 
 const { namedNode, literal, quad } = DataFactory;
 
@@ -270,6 +270,26 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
     }
     sink.text(iri, `${OONT}approvalBy`, action.approval?.by);
     sink.text(iri, `${OONT}approvalDescription`, action.approval?.description);
+    emitAllowedFrom(sink, ontology, action);
+  }
+}
+
+// Ontology: actionTypes.exportOntology (REQ-080)
+function emitAllowedFrom(sink: QuadSink, ontology: ObjectOntology, action: OoActionType): void {
+  const ns = ontology.namespace;
+  for (const allowed of action.allowedFrom ?? []) {
+    const { parameter, property, values } = allowed;
+    const a = allowedFromIri(ns, action, allowed);
+    sink.iri(actionTypeIri(ns, action.apiName), `${OONT}allowedFrom`, a);
+    sink.iri(a, RDF_TYPE, `${OONT}AllowedFrom`);
+    sink.iri(a, `${OONT}parameter`, parameterIri(ns, action.apiName, parameter));
+    const type = action.parameters.find((p) => p.id === parameter)?.objectType;
+    if (type) {
+      sink.iri(a, `${OONT}property`, memberIri(ns, findProperty(ontology, type, property)?.owner ?? type, property));
+    }
+    for (const value of values) {
+      sink.text(a, `${OONT}value`, value);
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 import { requirementCoverage, type ObjectOntology, type OoParameter, type OoProperty, type OoRequirementElement, type OoRule } from "../model";
 import { describeExample } from "./exampleText";
-import { describeAlias, describeLinkEnds, describeSetValues } from "./ruleText";
+import { describeAlias, describeAllowedFrom, describeLinkEnds, describeSetValues } from "./ruleText";
 
 export interface ContextSummaryOptions {
   /** Include up to this many example objects per type (0 = none). */
@@ -157,6 +157,9 @@ export function buildContextSummary(ontology: ObjectOntology, options: ContextSu
           "Effects:",
           ...action.rules.map((rule) => effectLine(ontology, rule)),
         );
+      }
+      if (action.allowedFrom?.length) {
+        out.push(`Allowed from: ${describeAllowedFrom(action).join("; ")}`);
       }
       if (action.validations.length > 0) {
         out.push(

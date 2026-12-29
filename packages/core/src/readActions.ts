@@ -17,6 +17,7 @@ import {
   type OoTriggerKind,
   type OoValidation,
 } from "./model";
+import { readAllowedFrom } from "./readAllowedFrom";
 import { readExampleDefaults, readExamples } from "./readExamples";
 import { isEmpty, missingOr, parseTypeName, readRenamedFrom, withExtensions, type Entry, type Reader } from "./reader";
 
@@ -180,6 +181,7 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       "reversible",
       "reversedBy",
       "approval",
+      "allowedFrom",
       "exampleDefaults",
       "examples",
       "requirements",
@@ -191,6 +193,7 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
     const reversible = isEmpty(fields.get("reversible")) ? undefined : reader.boolean(fields.get("reversible"), "reversible");
     const reversedBy = readReversedBy(reader, fields.get("reversedBy"), entry.key);
     const approval = readApproval(reader, fields.get("approval"), entry.key);
+    const allowedFrom = readAllowedFrom(reader, fields.get("allowedFrom"), entry.key);
     const validationIds = new Set<string>();
     const validations = reader.sequence(fields.get("validations"), "validations").flatMap((item): OoValidation[] => {
       if (isScalar(item) && item.value !== null) {
@@ -231,6 +234,7 @@ export function readActionTypes(reader: Reader, node: Node | null): OoActionType
       ...(reversible !== undefined ? { reversible } : {}),
       ...(reversedBy ? { reversedBy } : {}),
       ...(approval ? { approval } : {}),
+      ...(allowedFrom ? { allowedFrom } : {}),
       ...(exampleDefaults ? { exampleDefaults } : {}),
       ...(examples ? { examples } : {}),
       requirements,

@@ -64,6 +64,17 @@ describe("JSON Schema accepts existing and P1 files (A5)", () => {
     expect(validate(file("old-name"))).toBe(false);
   });
 
+  it("REQ-080 diagnoseDocument: accepts allowedFrom, and rejects what names no property or no value", () => {
+    const file = (allowedFrom: unknown) => ({
+      objectOntology: 1,
+      name: "Tickets",
+      objectTypes: { Ticket: { primaryKey: "id", properties: { id: { type: "string" }, status: { type: "string", enum: ["open", "done"] } } } },
+      actionTypes: { close: { allowedFrom, parameters: { ticket: { type: "objectRef", objectType: "Ticket" } } } },
+    });
+    expect([{ ticket: { status: ["open"] } }, null].map((v) => validate(file(v)))).toEqual([true, true]);
+    expect([{}, { ticket: {} }, { ticket: { status: [] } }, { ticket: { status: "open" } }, ["ticket"]].map((v) => validate(file(v)))).toEqual([false, false, false, false, false]);
+  });
+
   it("rejects an invalid requirement ID and an unknown non-x field", () => {
     const bad = {
       objectOntology: 1,

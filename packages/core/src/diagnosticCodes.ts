@@ -26,6 +26,7 @@ export const DIAGNOSTIC_CODES = [
   "interface-property-missing",
   "reversed-by-invalid",
   "approval-with-trigger",
+  "allowed-from-invalid",
   "parameter-from-invalid",
   "actor-type",
   "actor-optional",

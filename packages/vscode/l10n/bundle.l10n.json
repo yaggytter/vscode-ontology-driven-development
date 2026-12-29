@@ -261,5 +261,6 @@
   "+{0} more: {1}": "+{0} more: {1}",
   "{0} of {1} elements": "{0} of {1} elements",
   "Show {0} more": "Show {0} more",
-  "Earlier name": "Earlier name"
+  "Earlier name": "Earlier name",
+  "Allowed from": "Allowed from"
 }

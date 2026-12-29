@@ -66,7 +66,7 @@ function exampleLines({ examples = [] }: ActionView, strings: UiStrings): string
  * Renders one action's details. Everything shown comes from the document and
  * goes through `h()`/textContent — never markup (see webview/dom.ts).
  */
-// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009, REQ-044, REQ-045, REQ-077, REQ-079)
+// Ontology: actionTypes.selectElement (REQ-012, REQ-007, REQ-009, REQ-044, REQ-045, REQ-077, REQ-079, REQ-080)
 export function renderActionDetails(action: ActionView, strings: UiStrings): HTMLDivElement {
   const parameters = action.parameters.map(
     (p) => `${p.name}: ${p.objectTypeName ?? p.type}${parameterNote(p, strings)}${p.description ? ` — ${p.description}` : ""}`,
@@ -82,6 +82,7 @@ export function renderActionDetails(action: ActionView, strings: UiStrings): HTM
         section(strings.renamedFromLabel, action.renamedFrom === undefined ? [] : [action.renamedFrom]),
         section(strings.actionParametersLabel, parameters),
         section(strings.actionRulesLabel, action.rules),
+        section(strings.actionAllowedFromLabel, action.allowedFrom ?? []),
         section(strings.actionValidationsLabel, action.validations),
         section(strings.actionExamplesLabel, exampleLines(action, strings)),
         section(strings.actionSideEffectsLabel, action.sideEffects),

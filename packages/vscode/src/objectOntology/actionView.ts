@@ -2,6 +2,7 @@ import {
   actionAffectedTypes,
   actionTypeIri,
   describeAlias,
+  describeAllowedFrom,
   describeExampleSetup,
   describeSetValues,
   type ObjectOntology,
@@ -52,6 +53,8 @@ export interface ActionView {
   reversible?: { value: boolean; by: string[] };
   /** Whose approval it needs, and what they check (REQ-044). */
   approval?: { by: OoApprover; description: string };
+  /** The states in which it can run, such as `booking.status = reserved` (REQ-080). */
+  allowedFrom?: string[];
   affectedTypeIds: string[];
   /** "REQ-001 Title" per requirement the action realizes (P1 F1); absent when there are none. */
   requirements?: string[];
@@ -109,6 +112,7 @@ export function buildActionViews(ontology: ObjectOntology): ActionView[] {
     ...(action.callers ? { callers: action.callers } : {}),
     ...(action.reversible !== undefined ? { reversible: { value: action.reversible, by: action.reversedBy ?? [] } } : {}),
     ...(action.approval ? { approval: { by: action.approval.by, description: action.approval.description } } : {}),
+    ...(action.allowedFrom ? { allowedFrom: describeAllowedFrom(action) } : {}),
     affectedTypeIds: actionAffectedTypes(ontology, action).map((name) => typeIri(ns, name)),
     ...(action.requirements.length ? { requirements: action.requirements.map(requirementLine) } : {}),
   }));

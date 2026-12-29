@@ -1,5 +1,5 @@
 import { buildAgentTools, type AgentToolDefinition, type JsonSchema } from "../export/agentTools";
-import { actionCallers, type ObjectOntology } from "../model";
+import { actionCallers, type ObjectOntology, type OoAllowedFrom } from "../model";
 import type { Renames } from "./renames";
 
 export interface ToolChange {
@@ -20,6 +20,10 @@ const PARTS = ["description", "inputSchema", "annotations"] as const;
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+function sortedStates(allowedFrom: readonly OoAllowedFrom[]): OoAllowedFrom[] {
+  return allowedFrom.map((a) => ({ ...a, values: [...a.values].sort(byText) })).sort((a, b) => byText(`${a.parameter}.${a.property}`, `${b.parameter}.${b.property}`));
+}
+
 /** The ontology with everything in a fixed order whose order says nothing. */
 function sorted(ontology: ObjectOntology): ObjectOntology {
   return {
@@ -30,6 +34,7 @@ function sorted(ontology: ObjectOntology): ObjectOntology {
       validations: [...action.validations].sort((a, b) => byText(a.description, b.description)),
       rules: action.rules.map((rule) => ({ ...rule, set: Object.fromEntries(Object.entries(rule.set).sort(([a], [b]) => byText(a, b))) })),
       sideEffects: [...action.sideEffects].sort(byText),
+      ...(action.allowedFrom ? { allowedFrom: sortedStates(action.allowedFrom) } : {}),
       ...(action.reversedBy ? { reversedBy: [...action.reversedBy].sort(byText) } : {}),
     })),
   };

@@ -29,6 +29,7 @@ Object Ontology のファイル（`*.oont.yaml` など）について「問題�
 | [`interface-property-missing`](#interface-property-missing) | 警告 |
 | [`reversed-by-invalid`](#reversed-by-invalid) | エラー |
 | [`approval-with-trigger`](#approval-with-trigger) | 警告 |
+| [`allowed-from-invalid`](#allowed-from-invalid) | エラー |
 | [`parameter-from-invalid`](#parameter-from-invalid) | エラー |
 | [`actor-type`](#actor-type) | エラー |
 | [`actor-optional`](#actor-optional) | エラー |
@@ -429,6 +430,29 @@ actionTypes:
 ```
 
 直し方：どちらかを消すか、申請する操作と、人が承認する操作の2つに分けます。
+
+### `allowed-from-invalid`
+
+`allowedFrom` に、ありえない状態が書いてあります。そのパラメーターやプロパティがない、1つのモノを指すパラメーターでない、プロパティに `enum` がない、値が `enum` にない、のどれかです。空のときと、`{ パラメーター: { プロパティ: [値] } }` の形でないときにも出ます。
+
+```yaml
+objectTypes:
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+      status: { type: string, enum: [active, suspended] }
+actionTypes:
+  suspendRoom:
+    allowedFrom:
+      room: { status: [open] }
+    parameters:
+      room: { type: objectRef, objectType: Room }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room, set: { status: suspended } }
+```
+
+直し方：`type: objectRef` のパラメーターと、その型の `enum` があるプロパティを書き、値は `enum` にあるものをリストで書きます。
 
 ### `parameter-from-invalid`
 
