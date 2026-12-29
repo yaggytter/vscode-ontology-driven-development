@@ -42,6 +42,7 @@
         ]
       }
     },
+    "questions": { "$ref": "#/definitions/texts", "description": "Files with questions about an ontology and the confirmed answers, for oont questions." },
     "commits": {
       "type": "object",
       "additionalProperties": false,

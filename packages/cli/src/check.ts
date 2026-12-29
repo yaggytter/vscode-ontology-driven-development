@@ -5,6 +5,7 @@ import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, parse, plural, reportFormat, UsageErr
 import { checkCommits } from "./commits";
 import { makeExport, noStates } from "./export";
 import { readOrThrow } from "./files";
+import { askFiles } from "./questions";
 import type { CheckResult } from "./report";
 import { coverageFiles, traceFiles, type RootOptions } from "./rootChecks";
 import { diagnosticLine, validateFiles } from "./validate";
@@ -97,7 +98,7 @@ async function compareExports(items: readonly ConfigExport[], folders: Folders, 
 }
 
 function stepsOf(config: ProjectConfig, range: string | undefined, folders: Folders, io: CliIo): Step[] {
-  const { ontology, code, tests, results, strict, exports, commits } = config;
+  const { ontology, code, tests, results, strict, exports, questions, commits } = config;
   const roots: RootOptions = { paths: ontology, code, test: tests, results: [], strict };
   const without = (has: boolean, what: string): string | undefined => (has ? undefined : `no ${what} in the configuration`);
   return [
@@ -105,6 +106,7 @@ function stepsOf(config: ProjectConfig, range: string | undefined, folders: Fold
     { name: "trace", notRun: without(code.length > 0, "code"), run: () => traceFiles(roots, io) },
     { name: "coverage", notRun: without(code.length > 0 || results.length > 0, "code or results"), run: () => coverageFiles({ ...roots, results }, io) },
     { name: "exports", notRun: without(exports.length > 0, "exports"), run: () => compareExports(exports, folders, io) },
+    { name: "questions", notRun: without(questions.length > 0, "questions"), run: () => askFiles(questions, io, folders.current) },
     {
       name: "commits",
       notRun: range === undefined ? "no --commits <range>" : undefined,
@@ -162,8 +164,12 @@ function totalsOf(outcomes: Outcomes): Totals {
   };
 }
 
+function indented(lines: readonly string[]): string[] {
+  return (lines[lines.length - 1] === "" ? lines.slice(0, -1) : lines).map((text) => (text === "" ? "" : `  ${text}`));
+}
+
 function textReport(outcomes: Outcomes, { passed, failed, couldNotRun, notRun }: Totals): string {
-  const problems = outcomes.flatMap(({ name, outcome }) => (outcome.kind === "done" && outcome.result.problems.length > 0 ? [`${name}:`, ...outcome.result.problems.map((p) => `  ${p}`), ""] : []));
+  const problems = outcomes.flatMap(({ name, outcome }) => (outcome.kind === "done" && outcome.result.problems.length > 0 ? [`${name}:`, ...indented(outcome.result.problems), ""] : []));
   const last = [
     `${passed.length} of ${plural(outcomes.length - notRun.length, "check")} passed`,
     ...(failed.length > 0 ? [`failed: ${failed.join(", ")}`] : []),

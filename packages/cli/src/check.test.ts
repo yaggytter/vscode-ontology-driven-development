@@ -64,8 +64,9 @@ describe("oont check", () => {
         "trace     not run (no code in the configuration)",
         "coverage  not run (no code or results in the configuration)",
         "exports   not run (no exports in the configuration)",
+        "questions not run (no questions in the configuration)",
         "commits   not run (no --commits <range>)",
-        "1 of 1 check passed; not run: trace, coverage, exports, commits",
+        "1 of 1 check passed; not run: trace, coverage, exports, questions, commits",
         "",
       ].join("\n"),
     });
@@ -75,7 +76,7 @@ describe("oont check", () => {
     write("oont.config.yaml", ALL);
     await run(["export", "tools", "ontology/app.oont.yaml", "-o", "agent/tools.json"]);
     const good = await run(["check"]);
-    expect(good.out).toContain("4 of 4 checks passed; not run: commits");
+    expect(good.out).toContain("4 of 4 checks passed; not run: questions, commits");
     expect(good.code).toBe(0);
     write("agent/tools.json", readFileSync(join(dir, "agent/tools.json"), "utf8").replace(/\n/g, "\r\n"));
     expect((await run(["check"])).code).toBe(0);
@@ -88,7 +89,7 @@ describe("oont check", () => {
     expect(bad.out).toContain("trace:\n  ontology/app.oont.yaml: warning: actionTypes.borrowItem has no implementation");
     expect(bad.out).toContain("coverage:\n  ontology/app.oont.yaml: warning: validations[0]");
     expect(bad.out).toContain("exports:\n  error: agent/tools.json is out of date. Run: oont export tools ontology/app.oont.yaml --actions borrowItem -o agent/tools.json\n");
-    expect(bad.out).toContain("1 of 4 checks passed; failed: trace, coverage, exports; not run: commits\n");
+    expect(bad.out).toContain("1 of 4 checks passed; failed: trace, coverage, exports; not run: questions, commits\n");
     expect(readFileSync(join(dir, "agent/tools.json"), "utf8")).toBe("{}\n");
   });
 
@@ -113,7 +114,7 @@ describe("oont check", () => {
     const result = await run(["check"]);
     expect(result.code).toBe(2);
     expect(result.out).toContain("coverage  could not run: Cannot read missing.xml: no such file or directory.");
-    expect(result.out).toContain("2 of 4 checks passed; failed: exports; could not run: coverage; not run: commits");
+    expect(result.out).toContain("2 of 4 checks passed; failed: exports; could not run: coverage; not run: questions, commits");
   });
 
   it("REQ-056, REQ-051 checkProject: exits 2 without a usable configuration, and runs nothing", async () => {
@@ -171,11 +172,26 @@ describe("oont check", () => {
   it("REQ-056 checkProject: writes the reports of the commands as JSON", async () => {
     write("oont.config.yaml", ALL.replace("junit.xml", "missing.xml"));
     const report = JSON.parse((await run(["check", "--format", "json"])).out) as { checks: Record<string, object>; summary: object };
-    expect(Object.keys(report.checks)).toEqual(["validate", "trace", "coverage", "exports", "commits"]);
+    expect(Object.keys(report.checks)).toEqual(["validate", "trace", "coverage", "exports", "questions", "commits"]);
     expect(report.checks.validate).toEqual(JSON.parse((await run(["validate", "ontology", "--format", "json"])).out));
     expect(report.checks.coverage).toEqual({ error: "Cannot read missing.xml: no such file or directory." });
     expect(report.checks.commits).toEqual({ notRun: "no --commits <range>" });
-    expect(report.summary).toEqual({ passed: ["validate", "trace"], failed: ["exports"], couldNotRun: ["coverage"], notRun: ["commits"] });
+    expect(report.summary).toEqual({ passed: ["validate", "trace"], failed: ["exports"], couldNotRun: ["coverage"], notRun: ["questions", "commits"] });
+  });
+
+  it("REQ-056, REQ-090 checkProject: asks the questions, also without strict, and names files from where the user is", async () => {
+    const question = "ontologyQuestions: 1\nontology: app.oont.yaml\nquestions:\n  callable: { ask: What can an agent do?, find: actionTypes, where: { callers: agent }, ANSWER }\n";
+    write("ontology/app.questions.yaml", question.replace("ANSWER", "expect: [borrowItem]"));
+    write("ontology/ci.yaml", "oontConfig: 1\nontology: [app.oont.yaml]\nquestions: [app.questions.yaml]\n");
+    const args = ["check", "--config", "ontology/ci.yaml"];
+    expect(await run(args)).toMatchObject({ code: 0, out: expect.stringContaining("questions 1 question: 1 unchanged\n") as string });
+    write("ontology/app.questions.yaml", question.replace("ANSWER", 'reviewed: { borrowItem: { fingerprint: "1:643546cae0da" } }'));
+    const changed = await run(args);
+    expect(changed.code).toBe(1);
+    expect(changed.out).toContain("questions:\n  callable: What can an agent do?\n    changed   borrowItem  differs from what was reviewed\n");
+    expect(changed.out).toContain("oont impact <base>..<head> --ontology ontology/app.oont.yaml\n\nvalidate  ");
+    write("ontology/app.questions.yaml", question.replace("ANSWER", "expct: []"));
+    expect(await run(args)).toMatchObject({ code: 2, out: expect.stringContaining("questions could not run: app.questions.yaml cannot be used:") as string });
   });
 
   it("REQ-056, REQ-051 checkProject: checks the commits of --commits", async () => {

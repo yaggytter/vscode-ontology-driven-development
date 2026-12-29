@@ -357,6 +357,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `code`、`tests`、`results` | いいえ | [`oont trace`](#oont-trace) と [`oont coverage`](#oont-coverage) の `--code`、`--test`、`--results` と同じ。`tests` には `code` が必要。 |
 | `strict` | いいえ | 警告も失敗にする。省略すると `false`。 |
 | `exports` | いいえ | [`oont export`](#oont-export) で書き出し、最新に保つファイル。`kind`（`tools`、`summary`、`turtle`、`states`、`cases`）、`ontology`（元のファイル）、`file`（書き出したファイル）、`actions`（`--actions` と同じ）、`type`（`export states` の `--type` と同じ）を書く。 |
+| `questions` | いいえ | [`oont questions`](#oont-questions) のファイル：`[ontology/room.questions.yaml]`。 |
 | `commits` | いいえ | `--commits` で使う。`ontology`（ファイル）と `since` は [`oont commits`](#oont-commits) と同じ。トレーラーを求めるパスが上の `code` より広いときは、`commits` の中にも `code` を書く（`[package.json, src]` など）。`failOn: [none]` は `--fail-on none` と同じ。 |
 
 - パスは、設定ファイルのあるディレクトリから数えます。別のファイルを使うには `--config <file>` を付けます。上のディレクトリは探しません。
@@ -373,6 +374,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `trace` | 設定に `code` がある |
 | `coverage` | 設定に `code` か `results` がある |
 | `exports`：メモリの中で書き出し直して比べる。ファイルは書き換えず、改行の違いは見ない。 | 設定に `exports` がある |
+| `questions` | `questions` がある |
 | `commits` | `--commits <range>` を付けた |
 
 1つが落ちても、残りも回します。回さなかった検査は、合格と見間違えないように、理由と一緒に出します。
@@ -386,11 +388,12 @@ validate  1 file checked: 0 errors, 0 warnings
 trace     1 file checked against 14 code files: 0 errors, 0 warnings
 coverage  1 file checked against 22 test results (22 passed, 0 failed, 0 skipped): 0 errors, 0 warnings
 exports   1 exported file compared: 1 problem
+questions not run (no questions in the configuration)
 commits   not run (no --commits <range>)
-3 of 4 checks passed; failed: exports; not run: commits
+3 of 4 checks passed; failed: exports; not run: questions, commits
 ```
 
-終了コードは、回せない検査があれば 2（`results` のファイルがないときなど）、なければ問題のある検査があれば 1、どちらもなければ 0 です。`strict` なら警告も問題に数えます。古い書き出しは、`strict` でなくても問題です。`--format json` では、各コマンドのレポートが `checks` に、検査の名前が `summary` の `passed`・`failed`・`couldNotRun`・`notRun` に入ります。
+終了コードは、回せない検査があれば 2（`results` のファイルがないときなど）、なければ問題のある検査があれば 1、どちらもなければ 0 です。`strict` なら警告も問題に数えます。古い書き出しと、問いの答えの違いは、`strict` でなくても問題です。`--format json` では、各コマンドのレポートが `checks` に、検査の名前が `summary` の `passed`・`failed`・`couldNotRun`・`notRun` に入ります。
 
 ## `oont impact`
 
@@ -608,7 +611,7 @@ agentCannotUndo: 取り消せないのに、エージェントが承認なしで
 | `new`、`gone`、`changed` | 違い。 |
 | `problems` | 聞けない理由。 |
 
-`oont impact` は、2つの版を比べて、変更が響くものをすべて出します。`oont questions` は1つの版だけを見るので Git の履歴が要らず、確かめた答えとの違いだけを出します。
+`oont impact` は、2つの版を比べて、変更が響くものをすべて出します。`oont questions` は1つの版だけを見るので Git の履歴が要らず、確かめた答えとの違いだけを出します。`oont.config.yaml` に `questions` を書けば、[`oont check`](#oont-check) でも回ります。
 
 ## `oont review-context`
 

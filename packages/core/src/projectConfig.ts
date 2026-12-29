@@ -29,6 +29,8 @@ export interface ProjectConfig {
   results: string[];
   strict: boolean;
   exports: ConfigExport[];
+  /** Files with questions about an ontology (REQ-090). */
+  questions: string[];
   commits?: { ontology: string; since?: string; /** Paths whose changes need a trailer. */ code: string[]; /** What fails although it is only info. */ failOn?: CommitFailure[] };
 }
 
@@ -36,7 +38,7 @@ export type ParsedConfig = { ok: true; config: ProjectConfig } | { ok: false; pr
 
 const KINDS_WITH_ACTIONS: readonly string[] = ["tools", "cases"];
 
-const EXAMPLES: Readonly<Record<string, string>> = { actions: "reserveRoom", failOn: "none" };
+const EXAMPLES: Readonly<Record<string, string>> = { actions: "reserveRoom", failOn: "none", questions: "ontology/app.questions.yaml" };
 
 function readExports(reader: MappingReader, value: unknown): ConfigExport[] {
   if (!Array.isArray(value) || value.length === 0) {
@@ -75,7 +77,7 @@ export function parseProjectConfig(text: string): ParsedConfig {
     return parsed;
   }
   const reader = new MappingReader(EXAMPLES);
-  const known = ["oontConfig", "ontology", "code", "tests", "results", "strict", "exports", "commits"];
+  const known = ["oontConfig", "ontology", "code", "tests", "results", "strict", "exports", "questions", "commits"];
   const fields = reader.fields(parsed.value, "The file", known);
   if (fields.size === 0) {
     return { ok: false, problems: reader.problems.length > 0 ? reader.problems : ["The file is empty."] };
@@ -102,6 +104,7 @@ export function parseProjectConfig(text: string): ParsedConfig {
     results: reader.texts(fields, "results"),
     strict: strict === true,
     exports: fields.has("exports") ? readExports(reader, fields.get("exports")) : [],
+    questions: reader.texts(fields, "questions"),
     ...(commits
       ? { commits: { ontology: reader.requiredText(commits, "ontology", "commits."), ...(since === undefined ? {} : { since }), code: commits.has("code") ? reader.texts(commits, "code", "commits.") : code, ...(failOn.length > 0 ? { failOn: failOn.filter(isCommitFailure) } : {}) } }
       : {}),
