@@ -27,6 +27,8 @@ export const DIAGNOSTIC_CODES = [
   "reversed-by-invalid",
   "approval-with-trigger",
   "allowed-from-invalid",
+  "allowed-from-mismatch",
+  "allowed-from-unreachable",
   "parameter-from-invalid",
   "actor-type",
   "actor-optional",

@@ -133,9 +133,13 @@ function differenceOf({ expect }: OoExample, { condition: { validation, expr }, 
   if (outcome.kind !== "value" || outcome.value === isExpected) {
     return [];
   }
+  return [`${labelOf(validation)} is ${outcome.value}: ${expressionInMessage(expr)}${outcome.details ? ` (${outcome.details})` : ""}`];
+}
+
+/** The expression on one line, cut when it is long. */
+export function expressionInMessage(expr: string): string {
   const text = expr.replace(/\s+/g, " ");
-  const shown = text.length > MAX_EXPRESSION_IN_MESSAGE ? `${text.slice(0, MAX_EXPRESSION_IN_MESSAGE)}...` : text;
-  return [`${labelOf(validation)} is ${outcome.value}: ${shown}${outcome.details ? ` (${outcome.details})` : ""}`];
+  return text.length > MAX_EXPRESSION_IN_MESSAGE ? `${text.slice(0, MAX_EXPRESSION_IN_MESSAGE)}...` : text;
 }
 
 function expectationText({ expect }: OoExample): string {
