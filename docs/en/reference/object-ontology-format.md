@@ -451,7 +451,7 @@ room.oont.yaml:80:47: error: Example "Exactly as many people as seats" expects a
 - Times are compared to the millisecond.
 - A `decimal` is a binary floating-point number: `0.1 + 0.2 <= 0.3` is false. Keep amounts of money as an `integer` in the smallest unit.
 - A mismatch does not stop edits from the diagram. It stops exports, like every error.
-- `accepted` means that the conditions are met. The examples say nothing about `callers`, `approval` or your implementation.
+- `accepted` means that the conditions are met. The examples say nothing about `callers`, `approval` or your implementation. To run them against your implementation, use [`oont export cases`](cli.md#oont-export-cases).
 
 - **The summary** has every example on one line, with the defaults filled in.
 - **The Actions panel** shows the name, what the example says itself, and what is expected.

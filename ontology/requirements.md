@@ -179,6 +179,20 @@ VS Code の SPARQL（REQ-030）も、同じ変換の結果に対して実行す�
 - 会議室予約のサンプルでは、取り消しと利用停止の `requestedBy` に書く。予約の `organizer` は、ほかの人の名前でも予約できるので書かない。
 出典：`docs/ja/reference/object-ontology-format.md`
 
+### REQ-046 例を、実装のテスト用に書き出す
+`oont export cases <file>` は、例（REQ-077）を、実装のテストに流せる JSON で書き出す。利用者は、オントロジーの言葉を実装の言葉に直す「つなぎ」だけを書く。CLI だけに足し、拡張機能にはコマンドを足さない。
+- 形は `{ caseFormat: 1, ontology, links, cases }`。`links` は、データの中で一覧になるリンク（`Order.tags`）で、順番を見ずに比べる。1件に `title`・`action`・`callers`（省略時の値も入れる）・`now`・`actor`・`input`・`given`・`expect` を持つ。`now` と `actor` は、例にあるときだけ。
+- `title` はテストの名前になる。通る例は `<アクション>: <名前>`、断る例は `<アクション>/<id>: <名前>`、`id` が2つ以上なら `<アクション>/(a, b): <名前>`。
+- `given` は、`objects:` に例の `given` を重ねたデータの全部。リンクは、`one` の端を持つ側の項目にだけ書く（両端が同じ `cardinality` なら `from` の側）。`foreignKey` があれば、そのプロパティにも同じ値を書く。
+- 通る例の `expect` は `{ outcome: accepted, after }` で、`after` は `rules` を当てたあとのデータの全部。断る例は `{ outcome: rejected, rejectedBy }`（データは `given` から変わらない）。
+- システムが決める `generated` のプロパティで、ルールが値を書かないものは、`expect.ignore` に `Booking.bookingId` の形で書く。比べる側が、両方から外す。
+- ルールだけではあとのデータが決まらないときは、`after` を出さず、`afterOmitted` に理由を書く。ルールに `description` がある、どのモノを変えるかが分からない（同じキーのモノが、インターフェースの下に2つあるときも）、つなぐ相手がいない、変える値を例が渡していない、消すモノにほかのモノがつながっている、同じ主キーのモノがすでにある、など。比べないことを黙って省かない。
+- `sideEffects` は出さない。通知などは、利用者のテストで見る。
+- エラー（例の食い違いを含む）のあるファイルでは、何も出さずに終了コード 1。例が1件もなければ `cases` が空の JSON を出し、標準エラーに知らせる。
+- `--actions` で、アクションを絞れる。オントロジーにない名前は終了コード 2。
+- 見本（つなぎと突き合わせ）は、Node.js のものを `examples/cases-nodejs` に1つ置く。ライブラリにはしない。
+出典：`docs/ja/reference/cli.md`（`oont export cases`）
+
 ## CLI
 
 ### REQ-050 `oont validate` でファイルとディレクトリをまとめて検証する
