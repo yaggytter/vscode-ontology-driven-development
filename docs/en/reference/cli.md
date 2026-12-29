@@ -21,8 +21,8 @@ The library behind it, with the parser, the checks and the exports, is [`@yaggyt
 
 ```text
 oont validate <path>... [--format text|json] [--strict]
-oont trace    <path>... --code <path>... [--format text|json] [--strict]
-oont coverage <path>... --code <path>... [--format text|json] [--strict]
+oont trace    <path>... --code <path>... [--test <path>...] [--format text|json] [--strict]
+oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -175,6 +175,7 @@ oont trace --format json ontology --code src --code test   # with the files of e
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--code <path>` | required | A file or directory to read comments from. Repeat it for several. Directories are searched recursively, skipping `node_modules` and dot directories. `*.oont.*` files and files that are not text are never read, even when named directly. |
+| `--test <path>` | none | A file or directory of tests. Its files count as test files whatever their names are, also when they are under `--code`. Repeat it for several. |
 | `--format text` | yes | One line per problem, then a summary line. |
 | `--format json` | | A JSON report on standard output. |
 | `--strict` | off | Treat warnings as failures (exit code 1). |
@@ -217,7 +218,7 @@ A validation with an [`id`](object-ontology-format.md#validations) is counted by
 oont coverage --strict ontology --code src
 ```
 
-The options (`--code`, `--format`, `--strict`), the way files are found and the test file names are the same as for `oont trace`.
+The options (`--code`, `--test`, `--format`, `--strict`), the way files are found and the test file names are the same as for `oont trace`.
 
 ### What is checked
 
@@ -236,7 +237,33 @@ ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("
 0 action types with validations not checked (no test file names them)
 ```
 
-The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `id` or `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace` plus `uncheckedActionTypes`.
+### Count by the results of the tests
+
+A name in a test file does not say that the test passes, or that it runs at all. Give the results of your tests to `--results`, and only tests that passed count:
+
+```sh
+node --test --test-reporter=junit --test-reporter-destination=reports/junit.xml
+oont coverage --strict ontology --results reports/junit.xml
+```
+
+- `oont` does not run the tests. It reads JUnit XML, which most test tools can write. Repeat `--results` for several files.
+- The names have to be in that file. Node.js and Vitest write them as they are. In pytest, give the name as the `id` of a parameter (`pytest.param(..., id="reserveRoom: ...")`). In Go, use the names of `t.Run`. With JUnit 5, write them in `@DisplayName`; Maven Surefire writes method names until you turn on its reporter for display names (`usePhrasedTestCaseMethodName`).
+- The names are the same as above, in the name of the test or of its groups. `Ontology:` comments are not needed, and every action type is checked. `--code` is not needed either; if you give it, it does not change what counts.
+- Each [example](object-ontology-format.md#examples) needs a passing test too, with the `title` of [`oont export cases`](#oont-export-cases) in its name. Missing ones are one warning per action type.
+- If the only tests with the name failed or were skipped, the message says so. One test that passed is enough.
+- A file that is not JUnit XML, has a `DOCTYPE` or has no tests ends with exit code 2.
+
+```text
+$ oont coverage ontology --results reports/junit.xml
+ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has only a failed test that names borrowItem/onLoan.
+1 file checked against 24 test results (23 passed, 1 failed, 0 skipped): 0 errors, 1 warning
+```
+
+A test without any assertion passes too, and the file does not say which version of the code it was made with. Make it in the same CI job.
+
+### JSON report
+
+The JSON report has `files[].problems[]` with `severity`, `element`, `validation` (the index), `id` or `requirement` (when there is one) and `message`, followed by `summary` as for `oont trace` plus `uncheckedActionTypes`. With `--results`, `summary.tests` has the numbers of `passed`, `failed` and `skipped` tests, and a problem about examples has their names in `examples` instead of a `validation`.
 
 ## `oont commits`
 

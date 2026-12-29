@@ -1,4 +1,5 @@
 import type { ObjectOntology, OoActionType, OoValidation } from "./model";
+import { validationName, wholeWord } from "./testNames";
 import { traceElements, type CodeFile } from "./trace";
 
 /**
@@ -12,34 +13,22 @@ import { traceElements, type CodeFile } from "./trace";
  *
  * Only names are matched, so any test framework works; whether the test is
  * right is not checked. This module does no I/O: the caller passes the files.
+ * coverageResults.ts looks in the results of the tests instead.
  */
 
 export interface CoverageProblem {
   severity: "warning";
   /** The action type, e.g. `actionTypes.borrowItem`. */
   element: string;
-  /** Index of the validation in the action type's list. */
-  validation: number;
+  /** Index of the validation in the action type's list; absent when the problem is about the examples. */
+  validation?: number;
   /** The id of the validation, when it has one: then the id is counted, not the requirements. */
   id?: string;
   /** The requirement ID without a test; absent when the validation has an id or no requirements. */
   requirement?: string;
+  /** The names of the examples without a passing test. */
+  examples?: string[];
   message: string;
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Matches `word` not preceded or followed by a letter, digit, `_`, `$` or `-`. */
-function wholeWord(word: string): RegExp {
-  return new RegExp(`(?<![\\w$-])${escapeRegExp(word)}(?![\\w$-])`);
-}
-
-/** Matches `borrowItem/onLoan`, but not as part of a path such as `../src/borrowItem/onLoan.json`. */
-function validationName(action: OoActionType, id: string): { name: string; pattern: RegExp } {
-  const name = `${action.apiName}/${id}`;
-  return { name, pattern: new RegExp(`(?<![\\w$./-])${escapeRegExp(name)}(?![\\w$/-]|\\.\\w)`) };
 }
 
 function validationProblems(action: OoActionType, validation: OoValidation, index: number, lines: readonly string[]): CoverageProblem[] {

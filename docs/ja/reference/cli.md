@@ -21,8 +21,8 @@ oont --help
 
 ```text
 oont validate <path>... [--format text|json] [--strict]
-oont trace    <path>... --code <path>... [--format text|json] [--strict]
-oont coverage <path>... --code <path>... [--format text|json] [--strict]
+oont trace    <path>... --code <path>... [--test <path>...] [--format text|json] [--strict]
+oont coverage <path>... [--code <path>...] [--test <path>...] [--results <file>...] [--format text|json] [--strict]
 oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
@@ -177,6 +177,7 @@ oont trace --format json ontology --code src --code test   # 要素ごとのフ�
 | オプション | 既定 | 意味 |
 | --- | --- | --- |
 | `--code <path>` | 必須 | コメントを読むファイルかディレクトリ。複数あれば繰り返す。ディレクトリは再帰的に探し、`node_modules` とドットで始まるディレクトリは探さない。`*.oont.*` のファイルとテキストでないファイルは、直接指定しても読まない。 |
+| `--test <path>` | なし | テストのファイルかディレクトリ。中のファイルは、名前にかかわらず、`--code` と重なっていても、テストのファイルとみなす。複数あれば繰り返す。 |
 | `--format text` | ○ | 問題を1件1行で出し、最後に集計の行を出す。 |
 | `--format json` | | JSON のレポートを標準出力に出す。 |
 | `--strict` | オフ | 警告も失敗にする（終了コード 1）。 |
@@ -219,7 +220,7 @@ JSON のレポートには、オントロジーごとの `files[].problems[]`（
 oont coverage --strict ontology --code src
 ```
 
-オプション（`--code`、`--format`、`--strict`）、ファイルの探し方、テストのファイルの判定は `oont trace` と同じです。
+オプション（`--code`、`--test`、`--format`、`--strict`）、ファイルの探し方、テストのファイルの判定は `oont trace` と同じです。
 
 ### 検査すること
 
@@ -238,7 +239,33 @@ ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("
 0 action types with validations not checked (no test file names them)
 ```
 
-JSON のレポートには、`severity`、`element`、`validation`（番号）、`id` か `requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ項目に `uncheckedActionTypes` を足した `summary` が入ります。
+### テストの結果で数える
+
+テストのファイルに名前があっても、そのテストが合格するか、そもそも動くかは分かりません。テストの結果を `--results` で渡すと、合格したテストだけを数えます。
+
+```sh
+node --test --test-reporter=junit --test-reporter-destination=reports/junit.xml
+oont coverage --strict ontology --results reports/junit.xml
+```
+
+- `oont` はテストを動かしません。読むのは JUnit XML で、多くのテストツールが書き出せます。ファイルが複数あれば `--results` を繰り返します。
+- テストの名前が、そのファイルに書かれている必要があります。Node.js と Vitest は、付けた名前をそのまま書きます。pytest では、パラメーターの `id` に書きます（`pytest.param(..., id="reserveRoom: ...")`）。Go では `t.Run` の名前に書きます。JUnit 5 では `@DisplayName` に書きます。Maven Surefire は、表示名を書く設定（`usePhrasedTestCaseMethodName`）を入れるまで、メソッド名を書きます。
+- 名前の付け方は上と同じで、テストの名前か、そのグループの名前にあれば数えます。`Ontology:` コメントは要らず、すべてのアクション型を調べます。`--code` も要りません。付けても、数え方は変わりません。
+- [例](object-ontology-format.md#例)にも1件ずつ、[`oont export cases`](#oont-export-cases) の `title` を名前に含む合格したテストが必要です。足りなければ、アクション型ごとに1件の警告にまとめます。
+- 名前の合うテストが失敗か省略だけなら、そう書きます。1つでも合格していれば十分です。
+- JUnit XML でないファイル、`DOCTYPE` のあるファイル、テストが1件もないファイルは、終了コード 2 です。
+
+```text
+$ oont coverage ontology --results reports/junit.xml
+ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("The item is available.") has only a failed test that names borrowItem/onLoan.
+1 file checked against 24 test results (23 passed, 1 failed, 0 skipped): 0 errors, 1 warning
+```
+
+何も確かめていないテストも、合格として数えます。結果のファイルからは、どの版のコードで動かしたかも分かりません。CI では、同じジョブの中で作ってください。
+
+### JSON のレポート
+
+JSON のレポートには、`severity`、`element`、`validation`（番号）、`id` か `requirement`（あれば）、`message` を持つ `files[].problems[]` と、`oont trace` と同じ項目に `uncheckedActionTypes` を足した `summary` が入ります。`--results` を付けると、`summary.tests` に `passed`・`failed`・`skipped` の件数が入ります。例についての問題は、`validation` の代わりに、例の名前の一覧 `examples` を持ちます。
 
 ## `oont commits`
 
