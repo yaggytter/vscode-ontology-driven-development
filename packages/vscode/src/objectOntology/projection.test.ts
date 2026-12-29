@@ -136,6 +136,18 @@ describe("objectOntologyToQuads + SPARQL", () => {
     }
   });
 
+  it("REQ-032, REQ-045 sample query oo-action-parameters tells which parameter the server fills", async () => {
+    const text = readFileSync(join(SAMPLES_DIR, "room-booking.oont.yaml"), "utf8");
+    const query = OBJECT_ONTOLOGY_SAMPLE_QUERIES.find((q) => q.id === "oo-action-parameters")!.query;
+    const result = await runSparqlQuery(objectOntologyToQuads(load(text)), query);
+    expect(result.kind).toBe("bindings");
+    if (result.kind === "bindings") {
+      const filled = result.rows.filter((row) => row.from?.value === "actor").map((row) => row.parameter?.value);
+      expect(filled).toEqual(["requestedBy", "requestedBy"]);
+      expect(result.rows.length).toBeGreaterThan(filled.length);
+    }
+  });
+
   it("REQ-032 sample query oo-actions-by-value answers which action cancels a booking", async () => {
     const text = readFileSync(join(SAMPLES_DIR, "room-booking.oont.yaml"), "utf8");
     const last = OBJECT_ONTOLOGY_SAMPLE_QUERIES[OBJECT_ONTOLOGY_SAMPLE_QUERIES.length - 1];

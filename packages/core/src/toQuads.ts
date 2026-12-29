@@ -194,6 +194,7 @@ function emitActions(sink: QuadSink, ontology: ObjectOntology): void {
       sink.text(p, `${OONT}apiName`, parameter.id);
       sink.text(p, `${OONT}dataType`, parameter.isArray ? `${parameter.type}[]` : parameter.type);
       sink.typed(p, `${OONT}required`, String(parameter.required), `${XSD}boolean`);
+      sink.text(p, `${OONT}from`, parameter.from);
       if (parameter.objectType) {
         sink.iri(p, `${OONT}objectType`, typeIri(ns, parameter.objectType));
       }

@@ -181,6 +181,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionTriggerLabel: vscode.l10n.t("Trigger"),
     actionCallersLabel: vscode.l10n.t("Callers"),
     actionNotAgentTool: vscode.l10n.t("Not exported as an agent tool"),
+    actionActorLabel: vscode.l10n.t("the person who acts; filled by the server"),
     actionReversibleLabel: vscode.l10n.t("Undo"),
     actionReversibleYes: vscode.l10n.t("Can be undone"),
     actionReversibleNo: vscode.l10n.t("Cannot be undone by any action"),

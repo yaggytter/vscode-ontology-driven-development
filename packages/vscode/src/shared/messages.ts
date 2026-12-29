@@ -171,6 +171,7 @@ export interface UiStrings {
   actionCallersLabel: string;
   /** Shown when the callers of an action do not include agents. */
   actionNotAgentTool: string;
+  actionActorLabel: string;
   actionReversibleLabel: string;
   actionReversibleYes: string;
   actionReversibleNo: string;

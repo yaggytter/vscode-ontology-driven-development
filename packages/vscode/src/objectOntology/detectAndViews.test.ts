@@ -112,6 +112,11 @@ describe("buildActionViews", () => {
     expect(plain.approval).toBeUndefined();
   });
 
+  it("REQ-045 selectElement: marks the parameter that the server fills with the person who acts", () => {
+    const text = "objectOntology: 1\nname: A\nobjectTypes:\n  M: { primaryKey: id, properties: { id: string } }\nactionTypes:\n  leave:\n    parameters: { me: { type: objectRef, objectType: M, from: actor }, other: { type: objectRef, objectType: M } }\n";
+    expect(buildActionViews(parseObjectOntology(text).ontology!)[0].parameters.map((p) => p.isActor)).toEqual([true, undefined]);
+  });
+
   it("REQ-008 selectElement: shows a rule's description after the rule", () => {
     const ontology = parseObjectOntology(DOC.replace("set: { shipmentId: $note }", "set: { shipmentId: $note }, description: Only when the vehicle is free")).ontology!;
     expect(buildActionViews(ontology)[0].rules[1]).toBe("modifyObject Shipment · set: shipmentId = $note — Only when the vehicle is free");

@@ -29,6 +29,11 @@ Each example is wrong on purpose and gives the diagnostic. The `objectOntology: 
 | [`interface-property-missing`](#interface-property-missing) | warning |
 | [`reversed-by-invalid`](#reversed-by-invalid) | error |
 | [`approval-with-trigger`](#approval-with-trigger) | warning |
+| [`parameter-from-invalid`](#parameter-from-invalid) | error |
+| [`actor-type`](#actor-type) | error |
+| [`actor-optional`](#actor-optional) | error |
+| [`actor-duplicate`](#actor-duplicate) | error |
+| [`actor-without-person`](#actor-without-person) | warning |
 | [`rule-alias-invalid`](#rule-alias-invalid) | error |
 | [`generated-property-set`](#generated-property-set) | warning |
 | [`rule-reference-type`](#rule-reference-type) | info |
@@ -411,6 +416,118 @@ actionTypes:
 ```
 
 Fix: Remove one of them, or split the action in two: one that asks, and one that a person approves.
+
+### `parameter-from-invalid`
+
+The `from` of a parameter is not `actor`, or has no value.
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, from: user }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Write `from: actor` when the server fills the parameter with the person who acts. Remove `from` when the caller gives the value.
+
+### `actor-type`
+
+A parameter with `from: actor` is not an `objectRef`, or is a list.
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: string, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Point to the object type of the person: `{ type: objectRef, objectType: Member, from: actor }`.
+
+### `actor-optional`
+
+A parameter has both `from: actor` and `required: false`. The parameter is always required: when nobody is signed in, the server refuses the call.
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, required: false, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Remove `required`.
+
+### `actor-duplicate`
+
+Two parameters of one action have `from: actor`. Only one person acts.
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, from: actor }
+      approver: { type: objectRef, objectType: Member, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Keep one. If another person approves, make the approval an action of its own.
+
+### `actor-without-person`
+
+An action with `from: actor` has a `trigger`, or `system` in its `callers`. When the system runs it, nobody acts.
+
+```yaml
+objectTypes:
+  Member: { primaryKey: memberId, properties: { memberId: string } }
+  Room:
+    primaryKey: roomId
+    properties:
+      roomId: string
+actionTypes:
+  suspendRoom:
+    parameters:
+      requestedBy: { type: objectRef, objectType: Member, from: actor }
+      room: { type: objectRef, objectType: Room, required: true }
+    callers: [user, system]
+    rules:
+      - { op: modifyObject, objectType: Room, object: room }
+```
+
+Fix: Split the action in two, one for people and one for the system, or remove `from`.
 
 ## Rules
 

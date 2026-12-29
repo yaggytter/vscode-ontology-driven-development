@@ -369,6 +369,7 @@
                   "type": "string",
                   "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
                 },
+                "from": { "const": "actor", "description": "The server fills it with the person who acts; callers cannot give it (REQ-045)." },
                 "required": {
                   "type": "boolean"
                 },

@@ -174,7 +174,7 @@ actionTypes:
 | --- | --- | --- | --- |
 | `displayName` | 文字列 | いいえ | 表示名。 |
 | `description` | 文字列 | いいえ | 何をするアクションか、どんなときに使ってはいけないか。AI エージェントが読みます。 |
-| `parameters` | マッピング | いいえ | 入力。キーは API 名。 |
+| `parameters` | マッピング | いいえ | パラメーター。キーは API 名。`from` を書いたもの以外は、呼ぶ側の入力です。 |
 | `rules` | リスト | いいえ | アクションが行う変更。 |
 | `validations` | リスト | いいえ | 満たさなければアクションを拒否する条件。 |
 | `sideEffects` | 文字列のリスト | いいえ | 通知など、オントロジーの外で起きること。 |
@@ -192,11 +192,42 @@ actionTypes:
 | --- | --- | --- | --- |
 | `type` | 文字列 | はい | プロパティの型（`string`、`integer` など）か `objectRef`。リストにするときは `[]` を付けます。 |
 | `objectType` | API 名 | `objectRef` のとき | `objectRef` が指すオブジェクト型。エクスポートしたツールでは、エージェントはその型の主キーを渡します。 |
+| `from` | `actor` | いいえ | 入力ではなく、操作する人をサーバーが埋める。[操作する人](#操作する人)を参照してください。 |
 | `required` | 真偽値 | いいえ | 必須の入力か。 |
 | `displayName` | 文字列 | いいえ | 表示名。 |
 | `description` | 文字列 | いいえ | パラメーターの意味。 |
 | `enum` | リスト | いいえ | 取りうる値。 |
 | `x-*` | 任意 | いいえ | 拡張フィールド。 |
+
+### 操作する人
+
+入力には、呼ぶ側が何でも書けます。そのため、ほかの人の名前を入れれば、その人の予約を取り消せてしまいます。操作する人を表すパラメーターには、`from: actor` と書きます。
+
+```yaml
+cancelBooking:
+  parameters:
+    booking: { type: objectRef, objectType: Booking, required: true }
+    requestedBy: { type: objectRef, objectType: Member, from: actor }
+  validations:
+    - description: Only the organizer can cancel.
+      expr: "booking.organizer == requestedBy"
+```
+
+- 値は、ログイン中の人など、サーバーが自分の知っている情報から埋めます。引数からは取りません。エージェントが呼ぶときは、エージェントではなく、エージェントに頼んでいる人です。
+- 型は `objectRef` の1つの値で、一覧にはできません。1つのアクション型に1つまでです。いつも必須なので、`required` は書きません。値のない `from` はエラーです。
+- 式、`set`、ルールでは、ほかのパラメーターと同じように使えます。
+- システムも実行できるアクション（`trigger` があるか、`callers` に `system` がある）では、操作する人がいないので、`actor-without-person` の警告が出ます。
+- **エージェント用のツール定義**では入力から外れ、説明に `Filled by the server: requestedBy (Member) is the signed-in user, not an input.` と出ます。要約、Turtle（`oont:from "actor"`）、アクションパネルにも出ます。
+
+`from: actor` が表すのは「だれが操作するか」だけです。その人がやってよいかは、`requestedBy.role == 'admin'` のように validation に書きます。操作する人と、記録に残す人は、同じとは限りません。どれに当たるかを業務の人に聞いてください。
+
+| 決めごと | 書き方 |
+| --- | --- |
+| 自分の名前でしか予約できない | `organizer` に `from: actor` |
+| だれの名前でも予約できる | `organizer` は入力のまま |
+| 総務だけは、ほかの人の名前で予約できる | `organizer` は入力。`requestedBy` を `from: actor` で足し、`organizer == requestedBy \|\| requestedBy.role == 'admin'` を validation に書く |
+
+**ツールは、実行時に何も止めません。** ログイン中の人を確かめること、このパラメーターが引数で渡されたら断ること、だれか分からなければ断ることは、サーバーに実装してください。
 
 ### ルール
 

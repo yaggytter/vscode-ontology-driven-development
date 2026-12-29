@@ -176,6 +176,7 @@
   "Not exported as an agent tool": "エージェント用のツールとしては出力されません",
   "Undo": "元に戻せるか",
   "Can be undone": "元に戻せる",
+  "the person who acts; filled by the server": "操作する人。サーバーが埋める",
   "Cannot be undone by any action": "どのアクションでも元に戻せない",
   "Approval": "承認",
   "The person who asks confirms first": "頼んだ本人が、実行の前に確かめる",

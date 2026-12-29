@@ -112,7 +112,7 @@ actionTypes:
     requirements: [REQ-004]
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
-      requestedBy: { type: objectRef, objectType: Member, required: true }
+      requestedBy: { type: objectRef, objectType: Member, from: actor }
     rules:
       - { op: modifyObject, objectType: Booking, object: booking, set: { status: cancelled } }
     validations:
@@ -176,7 +176,7 @@ actionTypes:
       description: Another admin agrees, because future bookings of the room stay but cannot be used.
     parameters:
       room: { type: objectRef, objectType: Room, required: true }
-      requestedBy: { type: objectRef, objectType: Member, required: true }
+      requestedBy: { type: objectRef, objectType: Member, from: actor }
     rules:
       - { op: modifyObject, objectType: Room, object: room, set: { status: suspended } }
     validations:

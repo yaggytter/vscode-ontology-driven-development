@@ -101,6 +101,7 @@ Show the ontology diff to the user and agree on the concepts and operations befo
 - **Lifecycle:** is it deleted, or does its state change? What are the states?
 - **Cardinality:** one-to-one, one-to-many, or many-to-many?
 - **Conditions:** who may run the operation, and in which state? What happens when it is rejected?
+- **The person who acts:** which parameter is the person doing it, and can they do it in somebody else's name? Write `from: actor` on that parameter, so that callers cannot name another person.
 
 **Keep the answer, not only its result.** When a question is answered, move it out of "Open questions" and record the decision with its reason, so that nobody has to ask again. Where it goes depends on what it decided:
 

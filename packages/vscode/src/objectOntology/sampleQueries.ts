@@ -60,7 +60,8 @@ ORDER BY ?type ?actionLabel`,
   withPrefixes(
     "oo-action-parameters",
     `# Every action parameter, its type, and whether it is required.
-SELECT ?action ?parameter ?dataType ?objectType ?required
+# ?from is "actor" when the server fills it with the person who acts.
+SELECT ?action ?parameter ?dataType ?objectType ?required ?from
 WHERE {
   ?action a oont:ActionType ;
           oont:parameter ?p .
@@ -68,6 +69,7 @@ WHERE {
      oont:dataType ?dataType ;
      oont:required ?required .
   OPTIONAL { ?p oont:objectType ?objectType }
+  OPTIONAL { ?p oont:from ?from }
 }
 ORDER BY ?action ?parameter`,
   ),
