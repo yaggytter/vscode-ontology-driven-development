@@ -27,6 +27,10 @@ export interface ExprObjectType {
 
 /** The time when the action runs. */
 export const NOW = "now";
+/** The inputs that were passed: has(params.reason). A parameter with this name hides it. */
+export const PARAMS = "params";
+/** Not a name that a type of an ontology can have. */
+export const PARAMS_TYPE = "action.params";
 export const TIMESTAMP = "google.protobuf.Timestamp";
 export const DURATION = "google.protobuf.Duration";
 /** No name of an ontology can hide these: those all start with OBJECT_PREFIX. */
@@ -128,6 +132,38 @@ export class CalendarDate {
   }
 }
 
+const ParamsClass = objectClass();
+
+/** The variables of one action: its parameters, and `params` with all of them. */
+export function declareVariables(environment: Environment, variables: ReadonlyMap<string, ExprType>, types: Types, isReserved: (name: string) => boolean): void {
+  for (const [name, type] of variables) {
+    if (isValidApiName(name) && !isReserved(name)) {
+      environment.registerVariable(name, celType(type, types));
+    }
+  }
+  const inputs = types.get(PARAMS_TYPE)?.fields;
+  if (inputs) {
+    const fields = Object.assign(Object.create(null), Object.fromEntries([...inputs].map(([name, type]) => [name, celType(type, types)])));
+    environment.registerType(OBJECT_PREFIX + PARAMS_TYPE, { ctor: ParamsClass, fields });
+    environment.registerVariable(PARAMS, OBJECT_PREFIX + PARAMS_TYPE);
+  }
+}
+
+/** The library reads the constructor of a value to find its type, so an input with this name would hide it. */
+function canBeInParams(name: string): boolean {
+  return isValidApiName(name) && name !== "constructor";
+}
+
+/** The types with that of `params`. A parameter with this name keeps its meaning. */
+export function withParams(types: Types, variables: ReadonlyMap<string, ExprType>): Types {
+  return variables.has(PARAMS) ? types : new Map([...types, [PARAMS_TYPE, { fields: new Map([...variables].filter(([name]) => canBeInParams(name))) }]]);
+}
+
+/** The value of `params`: an input that was not passed is not there. */
+export function paramsObject(values: Iterable<readonly [string, unknown]>): object {
+  return Object.assign(new ParamsClass(), Object.fromEntries([...values].filter(([name, value]) => value !== undefined && canBeInParams(name))));
+}
+
 /** The environment for the types, and what makes the objects that it can evaluate. */
 export function createEnvironment(types: Types): CelWorld {
   const environment = new Environment();
@@ -209,7 +245,7 @@ export function memberOf(node: ASTNode): Member | undefined {
 
 /** The name of a type as the ontology writes it. */
 export function ownNames(text: string): string {
-  return text.replaceAll(OBJECT_PREFIX, "").replaceAll(TIMESTAMP, "timestamp").replaceAll(DURATION, "duration").replaceAll(DATE, "date");
+  return text.replaceAll(OBJECT_PREFIX + PARAMS_TYPE, PARAMS).replaceAll(OBJECT_PREFIX, "").replaceAll(TIMESTAMP, "timestamp").replaceAll(DURATION, "duration").replaceAll(DATE, "date");
 }
 
 export function childrenOf(node: ASTNode): ASTNode[] {

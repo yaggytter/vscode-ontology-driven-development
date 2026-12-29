@@ -86,6 +86,9 @@ it.each([
   "daysBetween(placedOn, dateIn(now, 'Asia/Tokyo')) <= 30",
   "abs(attendees - room.capacity) <= 5 && abs(room.price) > 1.0",
   "has(booking.checkedInAt) && has(booking.room.capacity)",
+  "!has(params.name) || name.size() > 0",
+  "params.room.capacity > 1 && params.rooms.exists(r, r == room)",
+  "rooms.exists(params, params.capacity > 1)",
   "room.place.lat > 1",
   "room.place",
   "sendsMail",
@@ -102,6 +105,9 @@ describe("names", () => {
     ["attendee <= room.capacity", 'attendee | Unknown name "attendee". Did you mean "attendees"?'],
     ["attendees <= room.capasity", 'capasity | Room has no property or link "capasity". Did you mean "capacity"?'],
     ["booking.room.bookings.exists(b, b.organizer.rol == 'admin')", 'rol | Member has no property or link "rol". Did you mean "role"?'],
+    ["has(params.nam)", 'nam | The action has no parameter "nam". Did you mean "name"?'],
+    ["params.nam == 'x'", 'nam | The action has no parameter "nam". Did you mean "name"?'],
+    ["has(params.room.capacty)", 'capacty | Room has no property or link "capacty". Did you mean "capacity"?'],
     ["has(booking.checkedIn)", 'checkedIn | Booking has no property or link "checkedIn". Did you mean "checkedInAt"?'],
     ["room.bookings.exists(b, has(b.rooom.capacity))", 'rooom | Booking has no property or link "rooom". Did you mean "room"?'],
     ["room['capasity'] > 1", '\'capasity\' | Room has no property or link "capasity". Did you mean "capacity"?'],
@@ -155,6 +161,7 @@ describe("functions and types", () => {
     ["room['status'] == 'banana'", "expr-enum-value"],
     ["'banana' != room.status", "expr-enum-value"],
     ["room.bookings.exists(b, b.status in ['reserved', 'x'])", "expr-enum-value"],
+    ["params.reason == 'x'", "expr-enum-value"],
     ["room.tags.exists(tag, tag == 'loud')", "expr-enum-value"],
     ["'loud' in room.tags", "expr-enum-value"],
     ["reason == 'other'", "expr-enum-value"],
@@ -198,6 +205,20 @@ describe("names that expressions cannot use", () => {
   it.each(["type", "int", "string", "bytes", "list", "map", "null_type", "google", "optional", "cel"])("REQ-075 diagnoseDocument: warns about a parameter named %s", (name) => {
     const text = ONTOLOGY.replace("      name: { type: string }\n", `      name: { type: string }\n      ${name}: { type: string }\n`);
     expect(codes("sendsMail", text)).toEqual([`warning expr-reserved-name ${name}`]);
+  });
+
+  it("REQ-075 diagnoseDocument: a parameter with the name params keeps its meaning", () => {
+    const text = ONTOLOGY.replace("      name: { type: string }", "      params: { type: string }");
+    expect(found("params == 'x'", text)).toEqual([
+      "warning expr-reserved-name params | In the expressions of this action, params is this parameter. They cannot ask which inputs were passed.",
+    ]);
+    expect(codes("has(params.reason)", text)).toEqual(["warning expr-reserved-name params", "error expr-type reason"]);
+  });
+
+  it("REQ-075 diagnoseDocument: params accepts any name when a parameter could not be read", () => {
+    const text = ONTOLOGY.replace("name: { type: string }", "name: { type: strin }");
+    expect(found("has(params.name) || has(params.other)", text)).toEqual([]);
+    expect(found("params == 'x' && params > 1", ONTOLOGY.replace("name: { type: string }", "params: { type: strin }"))).toEqual([]);
   });
 
   it("REQ-075 diagnoseDocument: says nothing without exprLanguage", () => {

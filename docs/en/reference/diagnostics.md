@@ -1690,7 +1690,7 @@ Fix: Write the condition, or remove `expr`.
 
 ### `expr-reserved-name`
 
-A parameter, a property or a link end has a name that expressions cannot use, such as `package`, `in` or `now`. Reported only in files with `exprLanguage: cel`.
+A parameter, a property or a link end has a name that expressions cannot use, such as `package`, `in` or `now`. A parameter named `params` can be used, but it hides the `params` that tells which inputs were passed. Reported only in files with `exprLanguage: cel`.
 
 ```yaml
 exprLanguage: cel

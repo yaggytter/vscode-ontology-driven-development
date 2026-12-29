@@ -308,6 +308,7 @@ name: Meeting Room Booking
 | --- | --- |
 | `attendees` | A parameter of the action, without `$`. |
 | `now` | The time when the action runs. |
+| `has(params.reason)` | Whether the optional input `reason` was passed. An empty text counts as passed. `params` has all inputs of the call. |
 | `room.capacity` | A property. |
 | `booking.organizer.role` | A link end with `cardinality: one`: the linked object. |
 | `room.bookings.exists(b, b.status == 'reserved')` | A link end with `cardinality: many`: a list. CEL has `all`, `exists`, `exists_one`, `filter`, `map` and `size`. |

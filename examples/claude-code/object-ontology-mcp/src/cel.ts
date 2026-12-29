@@ -13,7 +13,8 @@ import { followLink, linkSidesOf, type Store } from "./store.ts";
  * - a value that does not fit its type stays as it is, so that every
  *   condition that uses it fails instead of getting a value nobody wrote;
  * - a link leads to the object on the other side, or to a list of them;
- * - `==` between two objects compares their primary keys.
+ * - `==` between two objects compares their primary keys;
+ * - `params` has the inputs that were passed: `has(params.reason)`.
  */
 
 const TIMESTAMP = "google.protobuf.Timestamp";
@@ -130,15 +131,30 @@ export function celEvaluator(ontology: Ontology, store: Store, action: ActionTyp
     environment.registerOperator(`oont.${type} == oont.${type}`, (a: CelObject, b: CelObject) => a[primaryKey] === b[primaryKey]);
   }
   const objectOf = connectedObjects(ontology, store, classes);
-  const values: Record<string, unknown> = { now };
+  const Params = class {} as new () => CelObject;
+  const passed = new Params();
+  const types: Record<string, string> = {};
+  const values: Record<string, unknown> = {};
   environment.registerVariable("now", TIMESTAMP);
   for (const { id, type, objectType } of action.parameters) {
-    environment.registerVariable(id, type === "objectRef" ? `oont.${objectType}` : celType(type));
-    const value = args[id];
+    types[id] = type === "objectRef" ? `oont.${objectType}` : celType(type);
+    environment.registerVariable(id, types[id]);
+    const value = Object.hasOwn(args, id) ? args[id] : undefined;
     if (value !== undefined && value !== null) {
       values[id] = type === "objectRef" ? objectOf(objectType ?? "", String(value)) : celValue(type, value);
+      // The CEL library finds the type of an object by its constructor.
+      if (id !== "constructor") {
+        passed[id] = values[id];
+      }
     }
   }
+  // A parameter with this name keeps its meaning.
+  if (!Object.hasOwn(types, "params")) {
+    values.params = passed;
+    environment.registerType("oont.action.params", { ctor: Params, fields: types });
+    environment.registerVariable("params", "oont.action.params");
+  }
+  values.now = now;
   return (expression) => {
     const result: unknown = environment.evaluate(expression, values);
     if (typeof result !== "boolean") {

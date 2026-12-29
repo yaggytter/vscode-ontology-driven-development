@@ -1690,7 +1690,7 @@ actionTypes:
 
 ### `expr-reserved-name`
 
-パラメーター、プロパティ、リンクの端の名前が、`package`・`in`・`now` のように、式の中で使えないものです。`exprLanguage: cel` と書いたファイルでだけ出ます。
+パラメーター、プロパティ、リンクの端の名前が、`package`・`in`・`now` のように、式の中で使えないものです。`params` という名前のパラメーターは使えますが、渡された入力を調べる `params` が使えなくなります。`exprLanguage: cel` と書いたファイルでだけ出ます。
 
 ```yaml
 exprLanguage: cel

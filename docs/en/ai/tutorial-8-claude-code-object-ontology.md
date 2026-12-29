@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-`npm test` should report 23 passing tests. They run the scenarios below without Claude Code, including some that talk to the real server over MCP.
+`npm test` should report 24 passing tests. They run the scenarios below without Claude Code, including some that talk to the real server over MCP.
 
 | Path | What it is |
 | --- | --- |

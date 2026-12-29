@@ -110,6 +110,15 @@ describe("delivery-ops: the S-5001 scenario", () => {
     assert.equal(assignWith({ description: "toString" }).applied, false);
   });
 
+  it("tells whether an optional input was passed", () => {
+    const expr = "!has(params.reason) || reason.size() > 0";
+    const action = delivery.actionTypes.get("assignVehicle")!;
+    const optional = { id: "reason", type: "string", required: false } as (typeof action.parameters)[number];
+    const ontology = { ...delivery, actionTypes: new Map([["assignVehicle", { ...action, parameters: [...action.parameters, optional], validations: [{ description: "A reason has text.", expr }] }]]) };
+    const run = (reason?: string) => executeAction(ontology, {}, "", seedStore(delivery), "assignVehicle", { shipment: "S-5001", vehicle: "V-102", ...(reason === undefined ? {} : { reason }) }, MAY_12).applied;
+    assert.deepEqual([run(), run(""), run("late")], [true, false, true]);
+  });
+
   it("refuses when an expression cannot be evaluated", () => {
     for (const expr of ["vehicle.driver.onShfit", "vehicle.status ==", "vehicle.capacityKg", "shipment.vehicle.driver.onShift && vehicle.note == ''"]) {
       const outcome = assignWith({ description: "A broken rule.", expr });

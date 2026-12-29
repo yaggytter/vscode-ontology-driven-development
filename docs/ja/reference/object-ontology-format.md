@@ -308,6 +308,7 @@ name: Meeting Room Booking
 | --- | --- |
 | `attendees` | アクションのパラメーター。`$` は付けません。 |
 | `now` | アクションを実行するときの日時。 |
+| `has(params.reason)` | 省略できる入力 `reason` が渡されたか。空の文字でも、渡されていれば真です。`params` には、渡された入力がすべて入ります。 |
 | `room.capacity` | プロパティ。 |
 | `booking.organizer.role` | `cardinality: one` のリンクの端。つながっているモノになります。 |
 | `room.bookings.exists(b, b.status == 'reserved')` | `cardinality: many` のリンクの端。一覧になります。CEL の `all`・`exists`・`exists_one`・`filter`・`map`・`size` を使えます。 |
