@@ -611,7 +611,7 @@ agentCannotUndo: 取り消せないのに、エージェントが承認なしで
 | `new`、`gone`、`changed` | 違い。 |
 | `problems` | 聞けない理由。 |
 
-`oont impact` は、2つの版を比べて、変更が響くものをすべて出します。`oont questions` は1つの版だけを見るので Git の履歴が要らず、確かめた答えとの違いだけを出します。`oont.config.yaml` に `questions` を書けば、[`oont check`](#oont-check) でも回ります。
+`oont impact` は、2つの版を比べて、変更が響くものをすべて出します。`oont questions` は1つの版だけを見るので Git の履歴が要らず、確かめた答えとの違いだけを出します。`oont.config.yaml` に `questions` を書けば、[`oont check`](#oont-check) でも回ります。問いの対象のオントロジーは、`ontology` にも書いてください。`strict` が知らない項目を見つけるのは、そこに書いたファイルだけです。
 
 ## `oont review-context`
 

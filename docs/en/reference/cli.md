@@ -609,7 +609,7 @@ With `--format json`, `files` has one entry per file: `path`, `ontology`, `warni
 | `new`, `gone`, `changed` | The differences. |
 | `problems` | Why it cannot be asked. |
 
-`oont impact` compares two versions and shows everything that a change reaches. `oont questions` looks at one version, needs no Git history, and shows only what differs from the confirmed answers. [`oont check`](#oont-check) runs it when `oont.config.yaml` has `questions`.
+`oont impact` compares two versions and shows everything that a change reaches. `oont questions` looks at one version, needs no Git history, and shows only what differs from the confirmed answers. [`oont check`](#oont-check) runs it when `oont.config.yaml` has `questions`. List the same ontology under `ontology` there: `strict` finds unknown fields only in those files.
 
 ## `oont review-context`
 

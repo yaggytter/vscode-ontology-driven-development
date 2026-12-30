@@ -478,9 +478,65 @@ stateDiagram-v2
 
 この文字を `mermaid` のコードブロックに入れると、GitHub では図になります。最後の行は、出ていく操作のない状態です。本当にそこで終わりなのかを、業務の人と確かめてください。利用中になった予約がどう終わるかは、まだどこにも書いてありません。それが必要なら、次の要件になります。
 
-## 10. サンプルと見比べる
+## 10. 変更のたびに同じ問いを聞く
 
-**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、会議室を予約する `reserveRoom` にも `allowedFrom` がある（会議室が利用できること）、`x-retention` のメモがある、サンプルオブジェクトがある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
+チェックインのあとの予約は、どの操作でも変わらないと分かりました。ただし、それは今日の話です。変わったときに気づけるように、問いを `room-booking.questions.yaml` に書いておきます。
+
+```yaml
+ontologyQuestions: 1
+ontology: room-booking.oont.yaml
+questions:
+  changesInUse:
+    ask: チェックインのあとで、まだ予約を変えられる操作はどれか
+    find: actionTypes
+    where: { modifies: Booking, allowedFrom: { Booking.status: [inUse] } }
+```
+
+```text
+$ oont questions room-booking.questions.yaml
+changesInUse: チェックインのあとで、まだ予約を変えられる操作はどれか
+  no answer yet
+  After a person has checked the answer, write:
+    expect: []
+
+1 question: 0 unchanged, 1 without an answer
+```
+
+状態の図と同じで、答えは「なし」です。いま確かめたので、`where:` の下に `expect: []` を足します。もう一度実行すると `1 question: 1 unchanged` になります。
+
+しばらくして、早く終わった会議の部屋を空けたい、という要件が増えました。台帳に `REQ-008: 利用中の予約を早めに終えられる` を足し、`actionTypes:` に操作を足します。
+
+```yaml
+  endBooking:
+    displayName: 予約を終える
+    requirements: [REQ-008]
+    allowedFrom: { booking: { status: [inUse] } }
+    parameters:
+      booking: { type: objectRef, objectType: Booking, required: true }
+    rules:
+      - { op: modifyObject, objectType: Booking, object: booking, set: { status: released } }
+    validations:
+      - description: 利用中の予約だけを終えられる
+        expr: "booking.status == 'inUse'"
+```
+
+書き方は正しいので、`oont validate` は何も言いません。それでも、問いのほうで止まります。
+
+```text
+$ oont questions room-booking.questions.yaml
+changesInUse: チェックインのあとで、まだ予約を変えられる操作はどれか
+  new       endBooking
+  After a person has checked them, write:
+    expect: [endBooking]
+
+1 question: 0 unchanged, 1 different
+```
+
+終了コードは 1 です。業務の人に聞いてください。ほかの人の予約を、だれが終えてもよいのでしょうか。この操作には、だれができるかが書いてありません。新しい答えは、確かめてから書きます。AI エージェントと作業しているなら、この違いを見せて待つのがエージェントの役目です。詳しくは [`oont questions`](../reference/cli.md#oont-questions) をご覧ください。
+
+## 11. サンプルと見比べる
+
+**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、会議室を予約する `reserveRoom` にも `allowedFrom` がある（会議室が利用できること）、`x-retention` のメモがある、サンプルオブジェクトがある、3つの問いが [`room-booking.questions.yaml`](../../../packages/vscode/samples/room-booking.questions.yaml) にある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
 
 ## このチュートリアルでしたこと
 
@@ -490,6 +546,7 @@ stateDiagram-v2
 - 図、Inspector、アクションパネル、SPARQL でレビューした
 - 例を書き、間違った条件を見つけた
 - 実行できる状態を書き、状態を確かめていない2つのアクションを見つけた
+- 問いを書いておき、正しい変更で答えが変わったことに気づいた
 - `oont validate` で検証し、`oont export summary` でエージェント向けのコンテキストを作った
 
 ## 次のステップ

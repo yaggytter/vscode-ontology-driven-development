@@ -36,6 +36,8 @@ Copy [assets/oont.config.yaml](../assets/oont.config.yaml) to the root of the pr
 Record `oont check --commits origin/main..HEAD` as the full check command in the project settings. Its trace passes only once every action type is named by `// Ontology:` comments in its code and in its tests (see Evidence in SKILL.md). An ontology commit that comes before its code fails it, so run it at the end of the work (workflow step 4) and in CI on the latest commit of the pull request, not after each ontology edit.
 
 With `--commits`, it also checks the `Ontology:` and `Requirements:` trailers of each commit in the pull request (see Evidence in SKILL.md). In an existing project, set `since` under `commits` to the first commit that carries trailers, so that older history is not checked.
+
+When the first ontology is agreed, ask the user for two or three questions whose answers must not change unnoticed, for example "what can an agent do that cannot be undone?". Write them with [assets/questions.yaml](../assets/questions.yaml), without `expect` or `reviewed`. Run `oont questions`, show the user the answers, and write them down once the user has confirmed them. Then add the file under `questions` in `oont.config.yaml`.
 ## 3. Write the first requirements
 
 **New project:** number the requirements the user gives you (`REQ-001`, …). Ask about anything that is vague, instead of filling the gaps yourself.

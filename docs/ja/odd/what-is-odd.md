@@ -94,6 +94,7 @@ DDD を置き換えるものではありません。オントロジーで概念�
 | 書きながら誤りに気づく | 「問題」パネル（参照切れ、未知のフィールド、[要件の診断](../reference/object-ontology-format.md#要件の診断)） |
 | 業務担当者とレビューする | 図（`Cmd+Alt+O` / `Ctrl+Alt+O`）、Inspector の**要件**欄、**アクション**パネル |
 | 要件をたどる | SPARQL のサンプル **9. 要件と、それを実現する要素**、LLM 向け要約の `## Requirements` 節 |
+| 大事な問いの答えが、変更で変わったことに気づく | [`oont questions`](../reference/cli.md#oont-questions) |
 | CI やエージェントから検証する | [`oont validate`](../reference/cli.md)。検査をまとめて回すなら [`oont check`](../reference/cli.md#oont-check) |
 | AI エージェントにオントロジーを渡す | `oont export summary`・`oont export tools`、または対応する **ODD: ...エクスポート** コマンド（[チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md)） |
 | 用語集や外部の知識とつなぐ | 拡張機能の Semantic Web 側の機能（OWL・RDF・SKOS のファイル、Object Ontology の Turtle エクスポート）（[オントロジー方式の選び方](../learn/choosing-ontology-style.md)） |

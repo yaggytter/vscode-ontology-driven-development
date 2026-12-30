@@ -94,6 +94,7 @@ The [hands-on tutorial](tutorial-requirements-to-ontology.md) goes through these
 | See mistakes while you write | The Problems panel: broken references, unknown fields, and the [requirement diagnostics](../reference/object-ontology-format.md#requirement-diagnostics) |
 | Review with the business | The diagram (`Cmd+Alt+O` / `Ctrl+Alt+O`), the Inspector's **Requirements** section, the **Actions** panel |
 | Trace requirements | SPARQL example **9. Requirements and the elements that realize them**, or the `## Requirements` section of the LLM summary |
+| Notice when a change gives an important question another answer | [`oont questions`](../reference/cli.md#oont-questions) |
 | Check in CI or from an agent | [`oont validate`](../reference/cli.md), or [`oont check`](../reference/cli.md#oont-check) for all checks together |
 | Hand the ontology to an AI agent | `oont export summary` / `oont export tools`, or the matching **ODD: Export ...** commands ([Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md)) |
 | Connect to glossaries and external knowledge | The Semantic Web side of the extension: OWL, RDF and SKOS files, and the Turtle export of an Object Ontology ([Choosing an Ontology Style](../learn/choosing-ontology-style.md)) |

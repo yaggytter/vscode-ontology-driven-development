@@ -11,5 +11,7 @@ strict: true
 # Files that `oont export` wrote and that must be up to date:
 # exports:
 #   - { kind: tools, ontology: ontology/<project>.oont.yaml, file: agent/tools.json }
+# Questions with confirmed answers (template: questions.yaml in the assets of the skill):
+# questions: [ontology/<project>.questions.yaml]
 # For --commits. `since` is the first commit with Ontology: trailers:
 commits: { ontology: ontology/<project>.oont.yaml }
