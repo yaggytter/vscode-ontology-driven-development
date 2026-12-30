@@ -1,6 +1,6 @@
 import { celEvaluator } from "./cel.ts";
 import type { Check, CheckContext, Checks } from "./guards.ts";
-import type { ActionType, ObjectRecord, Ontology, Parameter, Rule, Validation } from "./ontology.ts";
+import type { ActionType, ObjectRecord, ObjectType, Ontology, Parameter, Rule, Validation } from "./ontology.ts";
 import { followLink, getObject, linkField, linkSidesOf, type Store } from "./store.ts";
 
 /**
@@ -168,7 +168,18 @@ function resolveValue(value: unknown, args: Record<string, unknown>): unknown {
   return typeof value === "string" && value.startsWith("$") ? args[value.slice(1)] : value;
 }
 
-function applyRule(ontology: Ontology, store: Store, rule: Rule, args: Record<string, unknown>, changes: string[]): void {
+/** The key of a new object when the rule does not set one, because the system makes it (`generated: true`). */
+function newKey(objectType: ObjectType, table: Record<string, ObjectRecord>): string | number {
+  const key = (n: number) => (objectType.properties[objectType.primaryKey] === "integer" ? n : `${objectType.apiName}-${n}`);
+  let n = Object.keys(table).length + 1;
+  while (table[key(n)]) {
+    n += 1;
+  }
+  return key(n);
+}
+
+/** Applies one rule. Returns the key of the object that it created, if any. */
+function applyRule(ontology: Ontology, store: Store, rule: Rule, args: Record<string, unknown>, changes: string[]): string | undefined {
   if (rule.op === "createLink" || rule.op === "deleteLink") {
     const link = ontology.linkTypes.find((l) => l.apiName === rule.linkType);
     if (!link || !rule.from || !rule.to) {
@@ -213,13 +224,15 @@ function applyRule(ontology: Ontology, store: Store, rule: Rule, args: Record<st
   const values = Object.fromEntries(Object.entries(rule.set).map(([key, value]) => [key, resolveValue(value, args)]));
 
   if (rule.op === "createObject") {
-    const id = String(values[objectType.primaryKey]);
+    const key = values[objectType.primaryKey] ?? newKey(objectType, table);
+    const id = String(key);
     if (table[id]) {
       throw new RuleError(`${type} ${id} already exists.`);
     }
-    table[id] = values;
-    changes.push(`${type} ${id}: created ${show(values)}`);
-    return;
+    const created = { ...values, [objectType.primaryKey]: key };
+    table[id] = created;
+    changes.push(`${type} ${id}: created ${show(created)}`);
+    return id;
   }
 
   const id = String(args[rule.object ?? ""]);
@@ -282,8 +295,13 @@ export function executeAction(
   const next = structuredClone(store);
   const changes: string[] = [];
   try {
+    // Later rules use the name in `as` like a parameter that holds the new object's key.
+    let known: Record<string, unknown> = complete;
     for (const rule of action.rules) {
-      applyRule(ontology, next, rule, complete, changes);
+      const createdKey = applyRule(ontology, next, rule, known, changes);
+      if (rule.as && createdKey !== undefined) {
+        known = { ...known, [rule.as]: createdKey };
+      }
     }
   } catch (error) {
     if (error instanceof RuleError) {
