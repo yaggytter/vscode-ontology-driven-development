@@ -6,7 +6,7 @@ Ontology-Driven Development（旧 Ontology Viewer）の主な変更を記録し�
 
 ## [Unreleased]
 
-- **`oont questions` で、変更のたびに同じ問いを聞けるようになりました。** 「お金の額を変えられる操作はどれか」のような問いと、人が確かめた答えをファイルに書きます。操作が増えた、なくなった、（指紋を書けば）中身が変わったときは、だれかが見るまで不合格になります。名前の書き間違いも不合格にし、「0件」とは扱いません。[`oont questions`](docs/ja/reference/cli.md#oont-questions) をご覧ください。
+- **`oont questions` で、変更のたびに同じ問いを聞けるようになりました。** 「お金の額を変えられる操作はどれか」のような問いと、人が確かめた答えをファイルに書きます。操作が増えた、なくなった、（指紋を書けば）中身が変わったときは、だれかが見るまで不合格になります。名前の書き間違いも不合格にし、「0件」とは扱いません。`oont.config.yaml` に `questions: [<ファイル>]` と書けば、`oont check` でも回ります。[`oont questions`](docs/ja/reference/cli.md#oont-questions) をご覧ください。
 - **大きな Object Ontology は、領域の地図から始まります。** オブジェクト型が30個（`preview.areaMapThreshold`）を超えると、スキーマビューは、同じアクションが一緒に触る型をまとめた箱から始まります。箱、アクションや型の順に開き、**戻る**で戻ります。まとめ方は自動で、ファイルには何も書きません。
 - **スキーマビューで、要素に関係するものだけを描けます。** Object Ontology のアクション・型・リンクで、**関係するものだけを表示**を押します。範囲は `oont slice` と同じです。相手がだれかを示すだけの型は、点線の枠で一部の項目だけを出し、編集できません。アクションでは、平易な言葉の1枚の説明が Inspector に出ます。**戻る**、Backspace、Alt+← で1つ戻り、**全体を表示**で全体に戻ります。
 - **`oont slice` が、指定した要素や要件に関係する部分だけを書き出します。** `oont slice app.oont.yaml reserveRoom --format summary` のように使います。`--changed main..HEAD` では、ブランチで変えた要素から切り抜きます。大きなオントロジーを人やエージェントが読むためのものです。[`oont slice`](docs/ja/reference/cli.md#oont-slice) をご覧ください。

@@ -11,6 +11,8 @@ import { checkFile, diagnosticLine, type CheckedFile } from "./validate";
 /** The questions of one file, with the ontology that they are about. */
 interface Asked {
   path: string;
+  /** The ontology file as a command of the user names it. */
+  ontologyPath: string;
   checked: CheckedFile;
   /** Undefined when the ontology has errors. */
   results?: QuestionResult[];
@@ -27,7 +29,7 @@ function readQuestions(absolute: string, shown: string): QuestionFile {
   return parsed.file;
 }
 
-function askFile(path: string, io: CliIo): Asked {
+function askFile(path: string, io: CliIo, current: string): Asked {
   const absolute = resolve(io.cwd, path);
   const { ontology: file, questions } = readQuestions(absolute, path);
   const target = resolve(dirname(absolute), file);
@@ -37,15 +39,16 @@ function askFile(path: string, io: CliIo): Asked {
   }
   requireObjectOntologyFile(target, shown);
   const checked = checkFile(target, io);
+  const ontologyPath = displayPath(target, { ...io, cwd: current });
   const { ontology, document } = checked.parsed;
   if (!ontology || document.errors.length > 0) {
     throw new UsageError(`${shown} could not be read as an Object Ontology. Run oont validate on it for details.`);
   }
   if (checked.diagnostics.some((d) => d.severity === "error")) {
-    return { path, checked };
+    return { path, ontologyPath, checked };
   }
   const fingerprints = actionFingerprints(ontology);
-  return { path, checked, results: questions.map((question) => askQuestion(ontology, question, fingerprints)) };
+  return { path, ontologyPath, checked, results: questions.map((question) => askQuestion(ontology, question, fingerprints)) };
 }
 
 const line = (word: string, text: string): string => `  ${word.padEnd(8)}  ${text}`;
@@ -108,18 +111,19 @@ function unknownFieldLines(checked: CheckedFile, prefix: string): string[] {
   return lines.length === 0 ? [] : [`${prefix}the answers may miss something, because ${checked.path} has fields that oont does not know:`, ...lines.map((text) => `  ${text}`), ""];
 }
 
-function textOf({ path, checked, results }: Asked, isOnly: boolean): string[] {
+function textOf({ path, ontologyPath, checked, results }: Asked, isOnly: boolean): string[] {
   const prefix = isOnly ? "" : `${path}: `;
   if (!results) {
     const errors = checked.diagnostics.filter((d) => d.severity === "error").map((d) => `  ${diagnosticLine(checked, d)}`);
     return [`${prefix}the questions were not asked, because ${checked.path} has errors:`, ...errors, ""];
   }
-  return [...unknownFieldLines(checked, prefix), ...results.filter((r) => r.status !== "same").flatMap((r) => [`${prefix}${r.name}: ${r.ask}`, ...questionLines(r, checked.path), ""])];
+  return [...unknownFieldLines(checked, prefix), ...results.filter((r) => r.status !== "same").flatMap((r) => [`${prefix}${r.name}: ${r.ask}`, ...questionLines(r, ontologyPath), ""])];
 }
 
+/** Paths start at `io.cwd`. `current` is where the user is, for the command that it shows. */
 // Ontology: actionTypes.askQuestions (REQ-090, REQ-051)
-export function askFiles(paths: readonly string[], io: CliIo): CheckResult {
-  const asked = paths.map((path) => askFile(path, io));
+export function askFiles(paths: readonly string[], io: CliIo, current = io.cwd): CheckResult {
+  const asked = paths.map((path) => askFile(path, io, current));
   const results = asked.flatMap((a) => a.results ?? []);
   const counts = new Map(TOTALS.map(([status]) => [status, results.filter((r) => r.status === status).length]));
   const notAsked = asked.filter((a) => !a.results).length;

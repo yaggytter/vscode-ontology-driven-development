@@ -73,9 +73,9 @@ commits   Checks Git commits in <range> (e.g. origin/main..HEAD; merges are
           trailer: "none", or elements (actionTypes.x, ...) that were in
           --ontology before the commit, plus Requirements: with IDs from its
           registry. Exit code 1 for any problem, 2 for Git or usage problems.
-check     Runs validate, trace, coverage, a comparison of exported files and
-          commits, as oont.config.yaml in the current directory says. commits
-          runs only with --commits <range>. All of them run even when one
+check     Runs validate, trace, coverage, a comparison of exported files,
+          questions and commits, as oont.config.yaml in the current directory
+          says. commits runs only with --commits <range>. All of them run even when one
           fails, and what did not run is listed. Exit code 2: a check could
           not run or the configuration is wrong, else 1: a check found
           problems. It runs no tests and writes no files.

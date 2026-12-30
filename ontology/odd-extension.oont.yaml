@@ -755,8 +755,8 @@ actionTypes:
 
   checkProject:
     displayName: CLI で検査をまとめて回す
-    description: oont check。設定ファイル oont.config.yaml に書いたとおりに、validate、trace、coverage、書き出しの差分、commits を順に回す。1つが落ちても残りも回し、回さなかった検査は理由と一緒に必ず出す。trace は code、coverage は code か results、書き出しの差分は exports が設定にあるときに、commits は範囲を渡したときに回す。書き出しの差分は、メモリの中で書き出し直して比べ、ファイルは書き換えない（改行の違いは見ない）。描く図のない状態遷移図は、ファイルがあれば問題にする。設定はカレントディレクトリからだけ探し、中のパスは設定ファイルの場所から数える。設定からコマンドを実行せず、テストも動かさない。ネットワークに接続しない。
-    requirements: [REQ-056, REQ-051, REQ-082, NFR-001]
+    description: oont check。設定ファイル oont.config.yaml に書いたとおりに、validate、trace、coverage、書き出しの差分、questions、commits を順に回す。1つが落ちても残りも回し、回さなかった検査は理由と一緒に必ず出す。trace は code、coverage は code か results、書き出しの差分は exports、questions は questions が設定にあるときに、commits は範囲を渡したときに回す。書き出しの差分は、メモリの中で書き出し直して比べ、ファイルは書き換えない（改行の違いは見ない）。描く図のない状態遷移図は、ファイルがあれば問題にする。設定はカレントディレクトリからだけ探し、中のパスは設定ファイルの場所から数える。設定からコマンドを実行せず、テストも動かさない。ネットワークに接続しない。
+    requirements: [REQ-056, REQ-051, REQ-082, REQ-090, NFR-001]
     parameters:
       runId: { type: string, required: true }
       config: { type: string, description: 設定ファイル（--config）。省略時はカレントディレクトリの oont.config.yaml。 }

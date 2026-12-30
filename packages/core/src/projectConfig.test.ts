@@ -17,6 +17,7 @@ tests: [test]
 results: [reports/junit.xml]
 strict: true
 exports: [{ kind: tools, ontology: ontology/a.oont.yaml, file: tools.json, actions: [reserve] }, { kind: cases, ontology: o, file: f }, { kind: states, ontology: o, file: s, type: Booking.status }]
+questions: [ontology/a.questions.yaml]
 commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
 `;
     expect(fitsSchema(parse(text))).toBe(true);
@@ -33,10 +34,11 @@ commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
           { kind: "cases", ontology: "o", file: "f" },
           { kind: "states", ontology: "o", file: "s", type: "Booking.status" },
         ],
+        questions: ["ontology/a.questions.yaml"],
         commits: { ontology: "ontology/a.oont.yaml", since: "3a91ff4", code: ["src"] },
       },
     });
-    expect(parseProjectConfig(START)).toEqual({ ok: true, config: { ontology: ["ontology"], code: [], tests: [], results: [], strict: false, exports: [] } });
+    expect(parseProjectConfig(START)).toEqual({ ok: true, config: { ontology: ["ontology"], code: [], tests: [], results: [], strict: false, exports: [], questions: [] } });
   });
 
   it("REQ-056 checkProject: commits can fail on a claim of no change", () => {
@@ -74,6 +76,7 @@ commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
     ["a type for tools", `${START}exports: [{ kind: tools, ontology: o, file: f, type: A.b }]\n`, "exports[0].type works only with kind states."],
     ["an export without a file", `${START}exports: [{ kind: tools, ontology: o }]\n`, "exports[0].file is missing."],
     ["exports as a mapping", `${START}exports: { kind: tools }\n`, "exports must be a list of mappings with kind, ontology and file."],
+    ["one text for questions", `${START}questions: a.yaml\n`, "questions must be a list of texts, such as [ontology/app.questions.yaml]."],
     ["a list", "- a\n", "The file must be a mapping."],
     ["nothing", "# empty\n", "The file must be a mapping."],
   ])("REQ-056, REQ-051 checkProject: refuses %s", (_, text, problems) => {

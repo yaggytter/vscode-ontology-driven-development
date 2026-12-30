@@ -355,6 +355,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `code`, `tests`, `results` | No | As `--code`, `--test` and `--results` of [`oont trace`](#oont-trace) and [`oont coverage`](#oont-coverage). `tests` needs `code`. |
 | `strict` | No | Warnings fail the checks too. Default: `false`. |
 | `exports` | No | Files that [`oont export`](#oont-export) wrote and that must be up to date: `kind` (`tools`, `summary`, `turtle`, `states` or `cases`), the `ontology` file, the `file`, `actions` as for `--actions`, and `type` as for `--type` of `export states`. |
+| `questions` | No | Files for [`oont questions`](#oont-questions): `[ontology/room.questions.yaml]`. |
 | `commits` | No | For `--commits`: the `ontology` file and `since`, as for [`oont commits`](#oont-commits). Its own `code` names the paths whose changes need a trailer, when they are more than the `code` above: `[package.json, src]`. `failOn: [none]` is `--fail-on none`. |
 
 - Paths start at the folder of the configuration file. `--config <file>` names another file. Folders above are not searched.
@@ -371,6 +372,7 @@ commits: { ontology: ontology/room.oont.yaml, since: 3a91ff4 }
 | `trace` | the configuration has `code` |
 | `coverage` | it has `code` or `results` |
 | `exports`: exports again in memory and compares. It writes no files and ignores the kind of line ending. | it has `exports` |
+| `questions` | it has `questions` |
 | `commits` | you give `--commits <range>` |
 
 All of them run, also when one fails. What did not run is listed with the reason, so that it does not look like a success.
@@ -384,11 +386,12 @@ validate  1 file checked: 0 errors, 0 warnings
 trace     1 file checked against 14 code files: 0 errors, 0 warnings
 coverage  1 file checked against 22 test results (22 passed, 0 failed, 0 skipped): 0 errors, 0 warnings
 exports   1 exported file compared: 1 problem
+questions not run (no questions in the configuration)
 commits   not run (no --commits <range>)
-3 of 4 checks passed; failed: exports; not run: commits
+3 of 4 checks passed; failed: exports; not run: questions, commits
 ```
 
-The exit code is 2 when a check could not run, such as when a file in `results` is missing, else 1 when a check found problems (with `strict`, warnings count; an outdated export always does), else 0. `--format json` writes the report of each command under `checks`, and a `summary` with the names of the checks in `passed`, `failed`, `couldNotRun` and `notRun`.
+The exit code is 2 when a check could not run, such as when a file in `results` is missing, else 1 when a check found problems (with `strict`, warnings count; an outdated export and a different answer always do), else 0. `--format json` writes the report of each command under `checks`, and a `summary` with the names of the checks in `passed`, `failed`, `couldNotRun` and `notRun`.
 
 ## `oont impact`
 
@@ -606,7 +609,7 @@ With `--format json`, `files` has one entry per file: `path`, `ontology`, `warni
 | `new`, `gone`, `changed` | The differences. |
 | `problems` | Why it cannot be asked. |
 
-`oont impact` compares two versions and shows everything that a change reaches. `oont questions` looks at one version, needs no Git history, and shows only what differs from the confirmed answers.
+`oont impact` compares two versions and shows everything that a change reaches. `oont questions` looks at one version, needs no Git history, and shows only what differs from the confirmed answers. [`oont check`](#oont-check) runs it when `oont.config.yaml` has `questions`.
 
 ## `oont review-context`
 
