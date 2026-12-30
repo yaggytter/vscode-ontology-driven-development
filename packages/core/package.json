@@ -33,6 +33,7 @@
     },
     "./schemas/object-ontology.schema.json": "./schemas/object-ontology.schema.json",
     "./schemas/oont-config.schema.json": "./schemas/oont-config.schema.json",
+    "./schemas/ontology-questions.schema.json": "./schemas/ontology-questions.schema.json",
     "./package.json": "./package.json"
   },
   "scripts": {

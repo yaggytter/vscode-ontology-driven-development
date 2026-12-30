@@ -515,6 +515,25 @@ validation の式（`expr`）は、今まで人が読むだけのものだった
 - **指紋で分かるのは、変わったことだけ。** 中身が正しいかも、コードがそのとおりに動くかも分からない。
 出典：`docs/ja/reference/cli.md`（`oont impact` の JSON のレポート）
 
+## 変更のたびに確かめる問い
+
+### REQ-090 決めた問いを変更のたびに聞き、確かめた答えと比べる
+「円の金額を変えられる操作はどれか」のような問いと、人が確かめた答えを1つのファイルに書いておき、`oont questions <questions-file>...` が、いまのオントロジーに同じ問いを聞いて比べる。違えば、人が見るまで不合格にする。
+
+- **ファイル**は YAML。`ontologyQuestions: 1`、`ontology`（対象のファイル1つ。問いのファイルの場所から数える）、`questions`（API 名と同じ形の名前と、問いの中身）を必ず書く。ファイルの名前は決めないが、`*.questions.yaml` を勧める。
+- **問い**は、`ask`（人が読む文章。機械は読まない）、`find`、`where` と `without`（少なくともどちらか）、確かめた答えの `expect` か `reviewed`（両方は書けない）。SPARQL も CEL も使わない。書き間違いが「0件で合格」にならないようにするため。
+- `find: actionTypes` の `where` に書けるのは、`sets`（`property` か `unit`。両方書いたら、1つの項目が両方に当てはまること）、`creates`・`modifies`・`deletes`（型）、`allowedFrom`（`Booking.status: [reserved]` の形）、`callers`、`reversible`、`approval`（`by` の値）、`trigger`（`kind` の値）、`requirements`（validation の要件も含む）。`without` は `approval`・`allowedFrom`・`reversible`・`trigger`。
+- `find: properties` の `where` に書けるのは、`objectType`、`type`、`unit`。`without` は `unit`・`enum`・`description`。答えは `Booking.amount` の形で、インターフェースのプロパティも含む。`type: integer` は `integer[]` にも当てはまる。
+- 条件を並べると「すべて」、リストは「どれか」。否定、入れ子、計算は書けない。アクション型を探すときの型の条件（`sets`・`creates`・`modifies`・`deletes`・`allowedFrom`）は、1つのモノが両方の型に当てはまりうるなら、当てはまる。つまり、同じ型、その型のインターフェース、それを実装する型、同じ型が実装する別のインターフェース。`sets` の `unit` も、そうした型の同じ名前の項目の単位を見る。`find: properties` の `objectType` は、その名前の型に書いた項目だけ。`callers` を書いていないアクション型は `user` と `agent` とみなす。`reversible` を書いていないアクション型は、`true` にも `false` にも当てはまらない。
+- **`allowedFrom` を書いていないアクション型**は、その型の今あるモノを変える・消すなら、できるものとして答えに入れ、`(no allowedFrom)` と添える。書き忘れを「できない」と数えないため。作るだけのアクション型は入れない。同じアクション型の中で作ったばかりのモノを変えるときも、今あるモノには数えない。入力の `objectRef` が指すモノは、その主キーで別のモノを作っていても、今あるモノとみなす。
+- **答え**は、`expect: [名前]`（名前だけ）か `reviewed: { 名前: { fingerprint, on } }`（名前と、REQ-083 の指紋）。`on` は確かめた日で、省略でき、比べない。`find: properties` では `expect` だけ。1つもないはずなら `expect: []`。
+- **結果**は、`new`（増えた）、`gone`（なくなった）、`changed`（指紋が違う）、`cannot ask`（問いに書いた型・項目・状態・単位・要件がオントロジーにない。似た名前があれば添える）、`no answer yet`（`expect` も `reviewed` もない）を分けて出す。**どれも不合格。** 減ったときも、0件になったときも通さない。指紋の作り方の版が違うときは、`changed` の中で別の文にする。名前の変更は `gone` と `new` で出し、`renamedFrom` があれば添える。
+- 貼れば直る行を出すが、**`oont` は問いのファイルを書き換えず、まとめて合格にするオプションも作らない。** 読まずに通しやすくなるため。
+- 条件の名前や、決まった言葉（`callers` の値など）の書き間違い、足りない項目は、ファイルの間違いとして終了コード 2。問いの1つが聞けなくても残りは聞き、終了コード 1。答えの違いは警告にせず、いつもエラー（ファイルを書いたプロジェクトだけが対象）。オントロジーにエラーの診断があれば、診断を出して 1。知らない項目の警告（`field-unknown`）があれば、読めなかった分だけ答えが足りないかもしれないので、その警告を出す（終了コードは変えない。警告も止めるのは `oont validate --strict` の役目）。
+- 出力は text と json を選べる。json は、ファイルごとに `path`・`ontology`・`warnings` と `questions`（聞けなかったら `errors`）、問いごとに `name`・`status`・`answer`・`new`・`gone`・`changed`・`problems` を持つ。答えは名前の順に並べ、アクション型を並べ替えても同じ結果にする。
+- **分からないこと**：答えが正しいか（前に確かめたときと同じ、というだけ）。書いていない問い。`set` に書いていない変更。リンクだけを変える操作（`createLink`・`deleteLink`）。コードがそのとおりに動くか。
+出典：`docs/ja/reference/cli.md`（`oont questions`）
+
 ## 横断的な要件
 
 ### NFR-001 ローカルで処理し、外部に送らない

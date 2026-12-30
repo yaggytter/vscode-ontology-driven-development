@@ -27,6 +27,7 @@ oont commits  <range> --ontology <file> --code <path>... [--since <commit>] [--f
 oont check    [--config <file>] [--commits <range>] [--format text|json]
 oont impact   <old-file> <new-file> [--code <path>...] [--fail-on breaking|tools|untraced|requirements]... [--format text|json]
 oont impact   <base>..<head> --ontology <file> [--code <path>...] [--fail-on ...]... [--format text|json]
+oont questions <questions-file>... [--format text|json]
 oont review-context <base>..<head> --ontology <file> [--code <path>...] [--since <commit>] [-o <out>]
 oont export tools   <file> [--actions <name>,...] [-o <out>]
 oont export summary <file> [-o <out>]
@@ -46,6 +47,7 @@ oont --version
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
 | `check` | Runs the checks above as `oont.config.yaml` says. |
 | `impact` | Lists the action types, requirements, code and agent tools that a change of the ontology reaches. |
+| `questions` | Asks the questions of a file about the ontology, and compares with the answers that a person confirmed. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
 | `export tools` | Writes the action types that agents may call as AI-agent tool definitions (JSON Schema), like **ODD: Export Actions as AI Agent Tools (JSON Schema)...**. |
 | `export summary` | Writes the Markdown summary for an LLM's context, like **ODD: Export Ontology Summary for LLM Context...**. |
@@ -495,6 +497,117 @@ In CI, check out with `fetch-depth: 0`:
 oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src >> "$GITHUB_STEP_SUMMARY"
 ```
 
+## `oont questions`
+
+```text
+oont questions <questions-file>... [--format text|json]
+```
+
+Asks the same questions after every change of the ontology, and compares with the answers that a person confirmed. Questions such as "which actions can change an amount of money?" or "what can an agent do that cannot be undone?" are easy to answer once. Later, a new action can change the answer without anybody noticing.
+
+```yaml
+# ontology/room.questions.yaml
+ontologyQuestions: 1
+ontology: room.oont.yaml
+questions:
+  agentCannotUndo:
+    ask: Which actions can an agent run without approval, although they cannot be undone?
+    find: actionTypes
+    where: { reversible: false, callers: agent }
+    without: [approval]
+    expect: [cancelBooking]
+  changesInUse:
+    ask: Which actions can still change a booking that is in use?
+    find: actionTypes
+    where: { modifies: Booking, allowedFrom: { Booking.status: [inUse] } }
+    expect: []
+```
+
+```text
+$ oont questions ontology/room.questions.yaml
+agentCannotUndo: Which actions can an agent run without approval, although they cannot be undone?
+  new       checkIn
+  After a person has checked them, write:
+    expect: [cancelBooking, checkIn]
+
+2 questions: 1 unchanged, 1 different
+```
+
+It does not say whether an answer is right, only whether it is the one that somebody confirmed.
+
+### The file
+
+One file asks about one ontology. A name such as `<project>.questions.yaml` is a good one. A JSON Schema is in [`packages/core/schemas/ontology-questions.schema.json`](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/packages/core/schemas/ontology-questions.schema.json).
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `ontologyQuestions` | Yes | The version of this file: `1`. |
+| `ontology` | Yes | The ontology file, from the folder of this file. |
+| `questions` | Yes | A name for each question, and under it the fields below. |
+| `ask` | Yes | The question for people. The tool does not read it. |
+| `find` | Yes | `actionTypes` or `properties`. |
+| `where`, `without` | One of them | The conditions, and what the element does not say. |
+| `expect` or `reviewed` | No | The confirmed answer. A question without one fails, and shows the answer to check. |
+
+What you can write:
+
+| `find` | In `where` | In `without` |
+| --- | --- | --- |
+| `actionTypes` | `sets` (`property: Booking.price`, `unit: JPY`, or both for the same property), `creates`, `modifies`, `deletes` (types), `allowedFrom` (`Booking.status: [reserved]`), `callers`, `reversible`, `approval` (who: `requester`, `reviewer`), `trigger` (`event`, `schedule`), `requirements` (of the action or its validations) | `approval`, `allowedFrom`, `reversible`, `trigger` |
+| `properties` | `objectType`, `type`, `unit` | `unit`, `enum`, `description` |
+
+- All conditions must fit. In a list, one value is enough. There is no "not" and no expression: write two questions instead.
+- An action without `callers` counts as `user` and `agent`. An action without `reversible` is neither `true` nor `false`.
+- **An action without `allowedFrom` counts as possible** when it changes or deletes an object of that type, and the output says `(no allowedFrom)`. Otherwise a forgotten `allowedFrom` would look like "not possible".
+- For action types, a type also fits its interfaces, the types that implement it, and other interfaces of those types, because one object can be all of them and a rule on any of them changes it. The same holds for the `unit` of a property. For `find: properties`, `objectType` is only the type where the property is written.
+- Ask for a `unit` rather than for a `property` where you can. A question about `Claim.amount` does not see the new property `Claim.approvedAmount`.
+
+### The confirmed answer
+
+- `expect: [cancelBooking]` compares names only. Write `[]` when there should be none.
+- `reviewed` also compares a [fingerprint](#the-json-report) of the content of each action, so that it notices a changed condition or calculation. Use it for the few questions where a person read the content, such as those about money:
+
+  ```yaml
+  reviewed:
+    pay: { fingerprint: "1:643546cae0da", on: 2026-12-02 }
+  ```
+
+  `on` is the day of the check. It is optional and not compared. Properties have no fingerprint, so they use `expect`.
+
+| Output | Meaning |
+| --- | --- |
+| `new` | It fits now, and nobody confirmed it. |
+| `gone` | It was confirmed and does not fit any more. It may have another name or unit now. |
+| `changed` | The same name with another fingerprint. |
+| `cannot ask` | The ontology has no such type, property, state, unit or requirement. This never counts as "none found". |
+| `no answer yet` | There is no `expect` and no `reviewed`. |
+
+When the ontology has fields that `oont` does not know, such as `unt` instead of `unit`, the output starts with a note that the answers may miss something. The note alone does not fail; run `oont validate --strict` on the same ontology too.
+
+All of the results in the table fail with exit code 1. The output has the lines to write once a person has looked. `oont` never writes them itself, and there is no option to accept everything, because that makes it easy to pass without reading. **An agent should show the difference to you and not change `expect` or `reviewed` on its own.** The tool cannot prevent it, so decide who looks at changes of this file in pull requests.
+
+### What it does not find
+
+- Questions that you did not write, and what the ontology does not say: an amount without a `unit`, or a change that is only in a `description` and not in `set`.
+- Actions that only create or delete links. No condition asks for link types.
+- An answer that was wrong when it was confirmed.
+- Whether the code does what the ontology says. [Examples](object-ontology-format.md#examples) and tests are for that.
+
+### JSON output of the questions
+
+With `--format json`, `files` has one entry per file: `path`, `ontology`, `warnings` (lines about unknown fields) and `questions`, or `errors` when the ontology has errors. `summary` counts the questions. Each question has:
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `ask`, `find` | From the file. |
+| `status` | `same`, `different`, `noAnswer` or `cannotAsk`. |
+| `confirmedAs` | `expect`, `reviewed`, or not there. |
+| `answer` | All names that fit now, sorted. |
+| `new`, `gone`, `changed` | The differences. |
+| `problems` | Why it cannot be asked. |
+
+`oont impact` compares two versions and shows everything that a change reaches. `oont questions` looks at one version, needs no Git history, and shows only what differs from the confirmed answers.
+
 ## `oont review-context`
 
 Writes the material for reviewing a change against the ontology (the AI review of ontology-driven development). It is deterministic Markdown from the local `git`; `oont` does not call an LLM. An agent, or a person, reviews the change against it.
@@ -673,8 +786,8 @@ The exit code is 2, and nothing is written, when a name is unknown, no element n
 | Code | Meaning |
 | --- | --- |
 | 0 | No errors. With `--strict`, no warnings either. |
-| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `export`: the file has errors, so nothing was written. |
-| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace` and `coverage`) a file that is not valid YAML or JSON, or (for `commits`, `impact`, `review-context` and `slice --changed`) no Git repository, a range or commit that Git cannot resolve, (for `impact`, `review-context` and `slice --changed`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, (for `slice`) a file with errors, an unknown name, or `-o` with the file itself, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
+| 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `questions`: an answer differs, a question cannot be asked or has no answer yet, or the ontology has errors. `export`: the file has errors, so nothing was written. |
+| 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace`, `coverage` and `questions`) a file that is not valid YAML or JSON, (for `questions`) an unknown or missing field in the file of questions, or (for `commits`, `impact`, `review-context` and `slice --changed`) no Git repository, a range or commit that Git cannot resolve, (for `impact`, `review-context` and `slice --changed`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, (for `slice`) a file with errors, an unknown name, or `-o` with the file itself, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
 For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 

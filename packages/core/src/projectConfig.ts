@@ -1,5 +1,4 @@
-import { isMap, isScalar, parseDocument } from "yaml";
-import { suggestion } from "./checks/suggestion";
+import { MappingReader, parseMappingFile } from "./mappingReader";
 
 /** `oont.config.yaml`, which says what `oont check` runs (REQ-056). It has no place for commands to run. */
 
@@ -39,58 +38,7 @@ const KINDS_WITH_ACTIONS: readonly string[] = ["tools", "cases"];
 
 const EXAMPLES: Readonly<Record<string, string>> = { actions: "reserveRoom", failOn: "none" };
 
-type Fields = ReadonlyMap<string, unknown>;
-
-/** Reads values and keeps what is wrong with them. One is made for each file. */
-class ConfigReader {
-  readonly problems: string[] = [];
-
-  fields(value: unknown, where: string, known: readonly string[]): Fields {
-    if (!(value instanceof Map)) {
-      this.problems.push(`${where} must be a mapping.`);
-      return new Map();
-    }
-    const fields = new Map([...value].map(([key, item]) => [String(key), item as unknown]));
-    for (const name of fields.keys()) {
-      if (!known.includes(name)) {
-        this.problems.push(`${where} has an unknown field "${name}".${suggestion(name, known)}`);
-      }
-    }
-    return fields;
-  }
-
-  text(fields: Fields, name: string, where: string): string | undefined {
-    const value = fields.get(name);
-    if (typeof value === "string" && value.trim() !== "") {
-      return value;
-    }
-    if (fields.has(name)) {
-      this.problems.push(`${where}${name} must be text.${typeof value === "number" ? " Put it in quotes." : ""}`);
-    }
-    return undefined;
-  }
-
-  requiredText(fields: Fields, name: string, where: string): string {
-    if (!fields.has(name)) {
-      this.problems.push(`${where}${name} is missing.`);
-    }
-    return this.text(fields, name, where) ?? "";
-  }
-
-  texts(fields: Fields, name: string, where = ""): string[] {
-    const value = fields.get(name);
-    if (!fields.has(name)) {
-      return [];
-    }
-    if (!Array.isArray(value) || value.length === 0 || !value.every((item) => typeof item === "string" && item.trim() !== "")) {
-      this.problems.push(`${where}${name} must be a list of texts, such as [${EXAMPLES[name] ?? "src"}].`);
-      return [];
-    }
-    return value as string[];
-  }
-}
-
-function readExports(reader: ConfigReader, value: unknown): ConfigExport[] {
+function readExports(reader: MappingReader, value: unknown): ConfigExport[] {
   if (!Array.isArray(value) || value.length === 0) {
     reader.problems.push("exports must be a list of mappings with kind, ontology and file.");
     return [];
@@ -122,13 +70,13 @@ function readExports(reader: ConfigReader, value: unknown): ConfigExport[] {
 /** The configuration, or everything that is wrong with it. An unknown field is an error, so that no check gets lost by a typing mistake. */
 // Ontology: actionTypes.checkProject (REQ-056)
 export function parseProjectConfig(text: string): ParsedConfig {
-  const document = parseDocument(text, { prettyErrors: true });
-  if (document.errors.length > 0) {
-    return { ok: false, problems: document.errors.map((e) => e.message.split("\n")[0].replace(/:$/, ".")) };
+  const parsed = parseMappingFile(text);
+  if (!parsed.ok) {
+    return parsed;
   }
-  const reader = new ConfigReader();
+  const reader = new MappingReader(EXAMPLES);
   const known = ["oontConfig", "ontology", "code", "tests", "results", "strict", "exports", "commits"];
-  const fields = reader.fields(isMap(document.contents) || isScalar(document.contents) ? document.toJS({ mapAsMap: true }) : undefined, "The file", known);
+  const fields = reader.fields(parsed.value, "The file", known);
   if (fields.size === 0) {
     return { ok: false, problems: reader.problems.length > 0 ? reader.problems : ["The file is empty."] };
   }
