@@ -1,6 +1,7 @@
 import { RDFS_LABEL } from "@yaggytter/object-ontology-core";
 import { quadMatches, verifyProposedText } from "./verify";
 import { computeEditablePredicateSubjects, planSetLiteralPredicate, type SetLiteralPlan } from "./setLiteralPredicate";
+import { t } from "../util/translate";
 
 export type { TextEdit } from "./textEdit";
 export { escapeTurtleShortString } from "./textEdit";
@@ -34,7 +35,7 @@ export async function planAndVerifyLabelEdit(
     const found = quads.some((q) =>
       quadMatches(q, subjectIri, RDFS_LABEL, newLabel, plan.expectedLanguage, plan.expectedDatatype),
     );
-    return found ? { ok: true } : { ok: false, reason: "resulting document does not contain the expected rdfs:label triple" };
+    return found ? { ok: true } : { ok: false, reason: t("resulting document does not contain the expected rdfs:label triple") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

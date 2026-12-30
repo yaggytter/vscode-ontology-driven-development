@@ -4,6 +4,7 @@ import { planNewTopLevelStatement, type StatementLine } from "./addStatement";
 import { mintIri } from "./mintIri";
 import { escapeTurtleShortString, splice, type TextEdit } from "./textEdit";
 import { verifyProposedText } from "./verify";
+import { t } from "../util/translate";
 
 export interface AddRelationPlan {
   ok: boolean;
@@ -30,14 +31,14 @@ export function planAddRelation(
 ): AddRelationPlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
   const trimmedName = name.trim();
   if (!trimmedName) {
-    return { ok: false, reason: "a relation needs a name" };
+    return { ok: false, reason: t("a relation needs a name") };
   }
   if (!existingIris.includes(sourceIri) || !existingIris.includes(targetIri)) {
-    return { ok: false, reason: "both endpoints must already be entities in the document" };
+    return { ok: false, reason: t("both endpoints must already be entities in the document") };
   }
 
   const newIri = mintIri(existingIris, baseIRI, trimmedName, "camelCase");
@@ -69,13 +70,13 @@ export async function planAndVerifyAddRelation(
       (q) => q.subject.value === plan.newIri && q.predicate.value === RDF_TYPE && q.object.value === OWL_OBJECT_PROPERTY,
     );
     if (!hasType) {
-      return { ok: false, reason: "resulting document does not type the new predicate as owl:ObjectProperty" };
+      return { ok: false, reason: t("resulting document does not type the new predicate as owl:ObjectProperty") };
     }
     const hasDomain = quads.some((q) => q.subject.value === plan.newIri && q.predicate.value === RDFS_DOMAIN && q.object.value === sourceIri);
     const hasRange = quads.some((q) => q.subject.value === plan.newIri && q.predicate.value === RDFS_RANGE && q.object.value === targetIri);
     return hasDomain && hasRange
       ? { ok: true }
-      : { ok: false, reason: "resulting document does not contain the expected rdfs:domain/rdfs:range triples" };
+      : { ok: false, reason: t("resulting document does not contain the expected rdfs:domain/rdfs:range triples") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

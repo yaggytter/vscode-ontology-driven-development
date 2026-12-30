@@ -14,7 +14,9 @@ import {
   type YamlPath,
 } from "@yaggytter/object-ontology-core";
 import { isScalar, type Document } from "yaml";
+import { joinWords } from "../../util/nameWords";
 import { applySplice, formatFlow, insertEntry, removeEntry, setScalar, type SpliceResult, type TextSplice, type YamlValue } from "./yamlEdit";
+import { t } from "../../util/translate";
 
 /**
  * Diagram-originated edits to an Object Ontology YAML document.
@@ -38,7 +40,7 @@ function verify(text: string, planned: SpliceResult, expectation: Expectation, n
   const proposed = parseObjectOntology(applySplice(text, planned.splice));
   const syntaxErrors = proposed.document.errors;
   if (syntaxErrors.length > 0 || !proposed.ontology) {
-    return { ok: false, reason: `The edit would produce invalid YAML: ${syntaxErrors[0]?.message.split("\n")[0] ?? "not a mapping"}` };
+    return { ok: false, reason: t("The edit would produce invalid YAML: {0}", syntaxErrors[0]?.message.split("\n")[0] ?? t("not a mapping")) };
   }
   const failure = expectation(proposed.ontology);
   return failure ? { ok: false, reason: failure } : { ok: true, splice: planned.splice, newIri };
@@ -47,19 +49,14 @@ function verify(text: string, planned: SpliceResult, expectation: Expectation, n
 function loadEditable(text: string): { parsed: ParsedObjectOntology; ontology: ObjectOntology } | { error: string } {
   const parsed = parseObjectOntology(text);
   if (!parsed.ontology || parsed.document.errors.length > 0) {
-    return { error: "Fix the YAML syntax errors in the document before editing from the diagram." };
+    return { error: t("Fix the YAML syntax errors in the document before editing from the diagram.") };
   }
   return { parsed, ontology: parsed.ontology };
 }
 
 /** `"delivery route"` -> `DeliveryRoute` / `deliveryRoute`; empty when nothing ASCII survives. */
 function toApiName(name: string, upperFirst: boolean): string {
-  const words = name
-    .normalize("NFKC")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean);
-  const joined = words.map((w, i) => (i === 0 && !upperFirst ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1))).join("");
+  const joined = joinWords(name, upperFirst ? "PascalCase" : "camelCase");
   const trimmed = joined.replace(/^[0-9]+/, "");
   return isValidApiName(trimmed) ? trimmed : "";
 }
@@ -132,11 +129,11 @@ export function planSetDisplayName(text: string, elementIri: string, newLabel: s
   }
   const label = newLabel.trim();
   if (!label) {
-    return { ok: false, reason: "A name cannot be empty." };
+    return { ok: false, reason: t("A name cannot be empty.") };
   }
   const path = pathForElement(loaded.parsed.document, loaded.ontology.namespace, elementIri);
   if (!path) {
-    return { ok: false, reason: "This element has no declaration in the document to rename." };
+    return { ok: false, reason: t("This element has no declaration in the document to rename.") };
   }
   return verify(text, setElementField(text, loaded.parsed.document, path, "displayName", label), (o) => {
     const ns = o.namespace;
@@ -145,7 +142,7 @@ export function planSetDisplayName(text: string, elementIri: string, newLabel: s
       [...o.objectTypes, ...o.interfaces]
         .flatMap((t) => t.properties.map((p) => ({ iri: memberIri(ns, t.apiName, p.apiName), p })))
         .find((x) => x.iri === elementIri)?.p.displayName;
-    return found === label ? undefined : "The new name did not take effect.";
+    return found === label ? undefined : t("The new name did not take effect.");
   });
 }
 
@@ -156,18 +153,18 @@ export function planSetDescription(text: string, elementIri: string, description
   }
   const value = description.trim();
   if (!value) {
-    return { ok: false, reason: "Clearing a description isn't supported yet — edit it directly in the text editor." };
+    return { ok: false, reason: t("Clearing a description isn't supported yet — edit it directly in the text editor.") };
   }
   const path = pathForElement(loaded.parsed.document, loaded.ontology.namespace, elementIri);
   if (!path) {
-    return { ok: false, reason: "This element has no declaration in the document." };
+    return { ok: false, reason: t("This element has no declaration in the document.") };
   }
   return verify(text, setElementField(text, loaded.parsed.document, path, "description", value), (o) => {
     const ns = o.namespace;
     const holder =
       [...o.objectTypes, ...o.interfaces].find((t) => typeIri(ns, t.apiName) === elementIri) ??
       o.linkTypes.find((l) => linkTypeIri(ns, l.apiName) === elementIri);
-    return holder?.description === value ? undefined : "The new description did not take effect.";
+    return holder?.description === value ? undefined : t("The new description did not take effect.");
   });
 }
 
@@ -178,7 +175,7 @@ export function planAddObjectType(text: string, name: string, description: strin
   }
   const label = name.trim();
   if (!label) {
-    return { ok: false, reason: "An object type needs a name." };
+    return { ok: false, reason: t("An object type needs a name.") };
   }
   const taken = new Set([...loaded.ontology.objectTypes, ...loaded.ontology.interfaces].map((t) => t.apiName));
   const apiName = uniqueName(toApiName(label, true) || "ObjectType", taken);
@@ -196,7 +193,7 @@ export function planAddObjectType(text: string, name: string, description: strin
   return verify(
     text,
     insertEntry(text, loaded.parsed.document, ["objectTypes"], apiName, definition),
-    (o) => (o.objectTypes.some((t) => t.apiName === apiName) ? undefined : "The new object type did not appear."),
+    (o) => (o.objectTypes.some((t) => t.apiName === apiName) ? undefined : t("The new object type did not appear.")),
     newIri,
   );
 }
@@ -211,11 +208,11 @@ export function planAddLinkType(text: string, sourceIri: string, targetIri: stri
   const source = ontology.objectTypes.find((t) => typeIri(ns, t.apiName) === sourceIri);
   const target = ontology.objectTypes.find((t) => typeIri(ns, t.apiName) === targetIri);
   if (!source || !target) {
-    return { ok: false, reason: "Links can only connect object types (not interfaces)." };
+    return { ok: false, reason: t("Links can only connect object types (not interfaces).") };
   }
   const label = name.trim();
   if (!label) {
-    return { ok: false, reason: "A link needs a name." };
+    return { ok: false, reason: t("A link needs a name.") };
   }
   const fromName = uniqueName(toApiName(label, false) || lowerFirst(target.apiName), memberNames(ontology, source.apiName));
   const toTaken = memberNames(ontology, target.apiName);
@@ -233,7 +230,7 @@ export function planAddLinkType(text: string, sourceIri: string, targetIri: stri
   return verify(
     text,
     insertEntry(text, loaded.parsed.document, ["linkTypes"], apiName, definition),
-    (o) => (o.linkTypes.some((l) => l.apiName === apiName) ? undefined : "The new link type did not appear."),
+    (o) => (o.linkTypes.some((l) => l.apiName === apiName) ? undefined : t("The new link type did not appear.")),
     linkTypeIri(ns, apiName),
   );
 }
@@ -248,7 +245,7 @@ export function planAddProperty(text: string, ownerIri: string, name: string, pr
   const parsedIri = parseElementIri(ns, ownerIri);
   const ownerPath = pathForElement(loaded.parsed.document, ns, ownerIri);
   if (parsedIri?.kind !== "type" || !ownerPath) {
-    return { ok: false, reason: "Properties can be added to object types and interfaces." };
+    return { ok: false, reason: t("Properties can be added to object types and interfaces.") };
   }
   const ooType = OO_TYPE_FOR[propertyType] ?? "string";
   const label = name.trim();
@@ -265,7 +262,7 @@ export function planAddProperty(text: string, ownerIri: string, name: string, pr
         .find((t) => t.apiName === parsedIri.typeName)
         ?.properties.some((p) => p.apiName === apiName && p.type === ooType)
         ? undefined
-        : "The new property did not appear.",
+        : t("The new property did not appear."),
     memberIri(ns, parsedIri.typeName, apiName),
   );
 }
@@ -277,13 +274,13 @@ export function planSetPropertyType(text: string, propertyIri: string, propertyT
   }
   const ooType = OO_TYPE_FOR[propertyType];
   if (!ooType) {
-    return { ok: false, reason: "Enum values and other types are edited directly in the text editor." };
+    return { ok: false, reason: t("Enum values and other types are edited directly in the text editor.") };
   }
   const { document } = loaded.parsed;
   const path = pathForElement(document, loaded.ontology.namespace, propertyIri);
   const parsedIri = parseElementIri(loaded.ontology.namespace, propertyIri);
   if (!path || parsedIri?.kind !== "member") {
-    return { ok: false, reason: "This property has no declaration in the document." };
+    return { ok: false, reason: t("This property has no declaration in the document.") };
   }
   // `name: string` shorthand keeps its shape; `name: { type: ... }` gets its type replaced.
   const declaration = nodeAt(document, path);
@@ -294,7 +291,7 @@ export function planSetPropertyType(text: string, propertyIri: string, propertyT
       .find((t) => t.apiName === parsedIri.typeName)
       ?.properties.find((p) => p.apiName === parsedIri.memberName)?.type === ooType
       ? undefined
-      : "The new type did not take effect.",
+      : t("The new type did not take effect."),
   );
 }
 
@@ -308,27 +305,27 @@ export function planDeleteElement(text: string, elementIri: string): EditPlan {
   const parsedIri = parseElementIri(ns, elementIri);
   const path = pathForElement(loaded.parsed.document, ns, elementIri);
   if (!parsedIri || !path) {
-    return { ok: false, reason: "This element has no declaration in the document." };
+    return { ok: false, reason: t("This element has no declaration in the document.") };
   }
   if (parsedIri.kind === "member") {
     const owner = ontology.objectTypes.find((t) => t.apiName === parsedIri.typeName);
     if (owner?.primaryKey === parsedIri.memberName || owner?.titleProperty === parsedIri.memberName) {
-      return { ok: false, reason: "This property is the type's primaryKey or titleProperty — change that first." };
+      return { ok: false, reason: t("This property is the type's primaryKey or titleProperty — change that first.") };
     }
   } else if (parsedIri.kind === "link") {
     const usedBy = ontology.actionTypes.find((a) => a.rules.some((r) => r.linkType === parsedIri.linkName));
     if (usedBy) {
-      return { ok: false, reason: `Action ${usedBy.apiName} uses this link type — remove its rule first.` };
+      return { ok: false, reason: t("Action {0} uses this link type — remove its rule first.", usedBy.apiName) };
     }
   } else {
-    return { ok: false, reason: "Only properties and link types can be deleted from the diagram." };
+    return { ok: false, reason: t("Only properties and link types can be deleted from the diagram.") };
   }
   const key = String(path[path.length - 1]);
   return verify(text, removeEntry(text, loaded.parsed.document, path.slice(0, -1), key), (o) => {
     if (parsedIri.kind === "link") {
-      return o.linkTypes.some((l) => l.apiName === parsedIri.linkName) ? "The link type is still there." : undefined;
+      return o.linkTypes.some((l) => l.apiName === parsedIri.linkName) ? t("The link type is still there.") : undefined;
     }
     const owner = [...o.objectTypes, ...o.interfaces].find((t) => t.apiName === parsedIri.typeName);
-    return owner?.properties.some((p) => p.apiName === parsedIri.memberName) ? "The property is still there." : undefined;
+    return owner?.properties.some((p) => p.apiName === parsedIri.memberName) ? t("The property is still there.") : undefined;
   });
 }

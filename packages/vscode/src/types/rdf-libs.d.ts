@@ -144,6 +144,8 @@ declare module "jsonld-streaming-parser" {
   import { Transform } from "node:stream";
 
   export interface JsonLdParserOptions {
+    /** Emits statements whose predicate is a blank node. */
+    produceGeneralizedRdf?: boolean;
     baseIRI?: string;
     /** Loads a remote `@context` or `@import` document. */
     documentLoader?: { load(url: string): Promise<unknown> };

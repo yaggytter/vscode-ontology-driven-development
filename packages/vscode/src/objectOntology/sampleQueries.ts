@@ -48,7 +48,7 @@ WHERE {
   ),
   withPrefixes(
     "oo-actions-by-type",
-    `# What can be done to each object type? (The tool list an agent would get.)
+    `# What can be done to each object type?
 SELECT ?type ?action ?actionLabel
 WHERE {
   ?action a oont:ActionType ;

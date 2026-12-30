@@ -4,6 +4,7 @@ import { planNewTopLevelStatement, type StatementLine } from "./addStatement";
 import { mintIri } from "./mintIri";
 import { escapeTurtleShortString, splice, type TextEdit } from "./textEdit";
 import { verifyProposedText } from "./verify";
+import { t } from "../util/translate";
 
 export interface AddClassPlan {
   ok: boolean;
@@ -29,11 +30,11 @@ export function planAddClass(
 ): AddClassPlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
   const trimmedName = name.trim();
   if (!trimmedName) {
-    return { ok: false, reason: "a class needs a name" };
+    return { ok: false, reason: t("a class needs a name") };
   }
 
   const newIri = mintIri(existingIris, baseIRI, trimmedName, "PascalCase");
@@ -65,12 +66,12 @@ export async function planAndVerifyAddClass(
   const result = await verifyProposedText(plan.proposedText, baseIRI, (quads) => {
     const hasType = quads.some((q) => q.subject.value === plan.newIri && q.predicate.value === RDF_TYPE && q.object.value === OWL_CLASS);
     if (!hasType) {
-      return { ok: false, reason: "resulting document does not type the new subject as owl:Class" };
+      return { ok: false, reason: t("resulting document does not type the new subject as owl:Class") };
     }
     const hasLabel = quads.some(
       (q) => q.subject.value === plan.newIri && q.predicate.value === RDFS_LABEL && q.object.value === trimmedName,
     );
-    return hasLabel ? { ok: true } : { ok: false, reason: "resulting document does not contain the expected rdfs:label triple" };
+    return hasLabel ? { ok: true } : { ok: false, reason: t("resulting document does not contain the expected rdfs:label triple") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

@@ -312,6 +312,16 @@ suite("convertForEditing — RDF to Turtle", () => {
     assert.strictEqual(await convertToTurtle(doc), 0);
   });
 
+  test("REQ-023 convertForEditing: refuses TriG with a named graph and Notation3 with a rule, which Turtle cannot express", async () => {
+    // Control: TriG that has only the default graph converts.
+    const plain = await vscode.workspace.openTextDocument({ language: "trig", content: "@prefix ex: <http://example.org/> .\n{ ex:a ex:b ex:c }" });
+    assert.strictEqual(await convertToTurtle(plain), 1);
+    const named = await vscode.workspace.openTextDocument({ language: "trig", content: "@prefix ex: <http://example.org/> .\nex:g { ex:a ex:b ex:c }" });
+    assert.strictEqual(await convertToTurtle(named), 0);
+    const rule = await vscode.workspace.openTextDocument({ language: "notation3", content: "@prefix ex: <http://example.org/> .\n{ ?x ex:b ?y } => { ?y ex:c ?x } ." });
+    assert.strictEqual(await convertToTurtle(rule), 0);
+  });
+
   test("REQ-023 convertForEditing: refuses RDF/XML without triples", async () => {
     const doc = await vscode.workspace.openTextDocument({ language: "rdfxml", content: '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF>' });
     assert.strictEqual(await convertToTurtle(doc), 0);

@@ -1,6 +1,7 @@
 import { pickByLanguage } from "../rdf/labelLanguage";
 import { buildPositionIndex, type Span } from "../rdf/positionIndex";
 import { endOfDocument, escapeTurtleShortString, splice, type TextEdit } from "./textEdit";
+import { t } from "../util/translate";
 
 export interface SetLiteralPlan {
   ok: boolean;
@@ -41,7 +42,7 @@ export function planSetLiteralPredicate(
 ): SetLiteralPlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
 
   const forSubject = index.statements.filter((s) => s.subject.value === subjectIri);
@@ -54,7 +55,7 @@ export function planSetLiteralPredicate(
     if (!existing.editable) {
       return {
         ok: false,
-        reason: "the existing value is not in a simple single-line form; edit it directly in the text editor",
+        reason: t("the existing value is not in a simple single-line form; edit it directly in the text editor"),
       };
     }
     const newText = `"${escapeTurtleShortString(newValue)}"`;

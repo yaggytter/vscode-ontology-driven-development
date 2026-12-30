@@ -3,6 +3,7 @@ import { buildPositionIndex, type IndexedBlock, type Span } from "../rdf/positio
 import { parseOntology } from "../rdf/parse";
 import { offsetOf, positionOf, splice, type TextEdit } from "./textEdit";
 import { verifyProposedText, type VerifyResult } from "./verify";
+import { t } from "../util/translate";
 
 export interface ExternalReference {
   subjectIri: string;
@@ -79,19 +80,19 @@ export function expectOnlySubjectRemoved(beforeQuads: Quad[], subjectIri: string
 
   return (afterQuads: Quad[]): VerifyResult => {
     if (afterQuads.some((q) => q.subject.value === subjectIri)) {
-      return { ok: false, reason: "the entity would still appear as a subject after this edit" };
+      return { ok: false, reason: t("the entity would still appear as a subject after this edit") };
     }
     const actualBlankCount = afterQuads.length - afterQuads.filter(isGroundQuad).length;
     if (actualBlankCount !== expectedBlankCount) {
-      return { ok: false, reason: "the edit changed more than the deleted entity's own triples (blank-node statement count differs)" };
+      return { ok: false, reason: t("the edit changed more than the deleted entity's own triples (blank-node statement count differs)") };
     }
     const actualGround = groundQuadMultiset(afterQuads);
     if (actualGround.size !== expectedGround.size) {
-      return { ok: false, reason: "the edit changed more than the deleted entity's own triples" };
+      return { ok: false, reason: t("the edit changed more than the deleted entity's own triples") };
     }
     for (const [key, count] of expectedGround) {
       if (actualGround.get(key) !== count) {
-        return { ok: false, reason: "the edit changed more than the deleted entity's own triples" };
+        return { ok: false, reason: t("the edit changed more than the deleted entity's own triples") };
       }
     }
     return { ok: true };
@@ -153,22 +154,22 @@ function extendThroughTrailingNewline(text: string, span: Span): Span {
 export function planDeleteStatement(documentText: string, baseIRI: string, subjectIri: string): DeleteStatementPlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
 
   const blocks: IndexedBlock[] = index.blocks.filter((b) => b.subject.value === subjectIri);
   if (blocks.length === 0) {
-    return { ok: false, reason: "no declaration for this entity was found in the document" };
+    return { ok: false, reason: t("no declaration for this entity was found in the document") };
   }
   if (blocks.length > 1) {
     return {
       ok: false,
-      reason: "this entity is declared in more than one place in the document; delete it directly in the text editor",
+      reason: t("this entity is declared in more than one place in the document; delete it directly in the text editor"),
     };
   }
   const [block] = blocks;
   if (!block.editable) {
-    return { ok: false, reason: "this declaration is not in a simple enough form to delete from the diagram" };
+    return { ok: false, reason: t("this declaration is not in a simple enough form to delete from the diagram") };
   }
 
   const span = extendThroughTrailingNewline(documentText, block.span);

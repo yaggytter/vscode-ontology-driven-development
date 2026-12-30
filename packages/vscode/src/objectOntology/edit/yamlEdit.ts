@@ -1,5 +1,6 @@
 import { isMap, isScalar, type Document, type Node, type YAMLMap } from "yaml";
 import { nodeAt, pairAt, type YamlPath } from "@yaggytter/object-ontology-core";
+import { t } from "../../util/translate";
 
 /** A single replacement of `[start, end)` in the source text. */
 export interface TextSplice {
@@ -94,12 +95,12 @@ function planInsert(text: string, document: Document, mapPath: YamlPath, key: st
 
   if (target === undefined) {
     if (mapPath.length === 0) {
-      return { ok: false, reason: "The document has no top-level mapping to add to." };
+      return { ok: false, reason: t("The document has no top-level mapping to add to.") };
     }
     const parentPath = mapPath.slice(0, -1);
     const missingKey = mapPath[mapPath.length - 1];
     if (typeof missingKey !== "string") {
-      return { ok: false, reason: "Cannot create a list item here." };
+      return { ok: false, reason: t("Cannot create a list item here.") };
     }
     return planInsert(text, document, parentPath, missingKey, { [key]: value });
   }
@@ -109,13 +110,13 @@ function planInsert(text: string, document: Document, mapPath: YamlPath, key: st
     const parent = nodeAt(document, mapPath.slice(0, -1));
     const parentKey = mapPath[mapPath.length - 1];
     if (typeof parentKey !== "string" || !parent) {
-      return { ok: false, reason: "Cannot add an entry here." };
+      return { ok: false, reason: t("Cannot add an entry here.") };
     }
     const pair = pairAt(document, parent, parentKey);
     const keyNode = pair?.key as Node | undefined;
     const indent = keyIndentOfPair(text, document, parent, parentKey);
     if (!keyNode?.range || indent === undefined) {
-      return { ok: false, reason: "Cannot locate the mapping to add to." };
+      return { ok: false, reason: t("Cannot locate the mapping to add to.") };
     }
     if (isScalar(target) && target.range && target.range[1] > target.range[0]) {
       return { ok: true, splice: { start: target.range[0], end: target.range[1], newText: formatFlow({ [key]: value }) } };
@@ -126,21 +127,21 @@ function planInsert(text: string, document: Document, mapPath: YamlPath, key: st
   }
 
   if (!isMap(target)) {
-    return { ok: false, reason: `Expected a mapping at ${mapPath.join(".") || "the top level"}.` };
+    return { ok: false, reason: t("Expected a mapping at {0}.", mapPath.join(".") || t("the top level")) };
   }
   const map = target as YAMLMap<unknown, unknown>;
   if (pairAt(document, map, key)) {
-    return { ok: false, reason: `"${key}" already exists.` };
+    return { ok: false, reason: t("\"{0}\" already exists.", key) };
   }
   const range = map.range;
   if (!range) {
-    return { ok: false, reason: "Cannot locate the mapping to add to." };
+    return { ok: false, reason: t("Cannot locate the mapping to add to.") };
   }
 
   if (map.flow) {
     const close = text.lastIndexOf("}", range[1]);
     if (close < range[0]) {
-      return { ok: false, reason: "Cannot locate the end of the inline mapping." };
+      return { ok: false, reason: t("Cannot locate the end of the inline mapping.") };
     }
     const entry = `${key}: ${formatFlow(value)}`;
     const before = text.slice(range[0] + 1, close);
@@ -168,19 +169,19 @@ export function setScalar(text: string, document: Document, path: YamlPath, valu
   if (node === undefined || node === null) {
     const key = path[path.length - 1];
     if (typeof key !== "string") {
-      return { ok: false, reason: "Cannot set a list item." };
+      return { ok: false, reason: t("Cannot set a list item.") };
     }
     return insertEntry(text, document, path.slice(0, -1), key, value);
   }
   if (!isScalar(node) || !node.range) {
-    return { ok: false, reason: `${path.join(".")} is not a single value.` };
+    return { ok: false, reason: t("{0} is not a single value.", path.join(".")) };
   }
   if (node.value === null && node.range[1] === node.range[0]) {
     const key = path[path.length - 1];
     const parent = nodeAt(document, path.slice(0, -1));
     const keyNode = typeof key === "string" ? (pairAt(document, parent ?? null, key)?.key as Node | undefined) : undefined;
     if (!keyNode?.range) {
-      return { ok: false, reason: "Cannot locate the value to set." };
+      return { ok: false, reason: t("Cannot locate the value to set.") };
     }
     const at = keyNode.range[1] + 1; // just after the ':'
     return { ok: true, splice: { start: at, end: at, newText: ` ${formatScalar(value)}` } };
@@ -192,17 +193,17 @@ export function setScalar(text: string, document: Document, path: YamlPath, valu
 export function removeEntry(text: string, document: Document, mapPath: YamlPath, key: string): SpliceResult {
   const map = nodeAt(document, mapPath);
   if (!isMap(map)) {
-    return { ok: false, reason: `Nothing to remove at ${mapPath.join(".")}.` };
+    return { ok: false, reason: t("Nothing to remove at {0}.", mapPath.join(".")) };
   }
   const index = map.items.findIndex((pair) => isScalar(pair.key) && String(pair.key.value) === key);
   if (index === -1) {
-    return { ok: false, reason: `"${key}" does not exist.` };
+    return { ok: false, reason: t("\"{0}\" does not exist.", key) };
   }
   const pair = map.items[index];
   const keyRange = (pair.key as Node).range;
   const valueRange = (pair.value as Node | null)?.range;
   if (!keyRange) {
-    return { ok: false, reason: "Cannot locate the entry to remove." };
+    return { ok: false, reason: t("Cannot locate the entry to remove.") };
   }
   const valueEnd = valueRange ? valueRange[1] : keyRange[1];
 

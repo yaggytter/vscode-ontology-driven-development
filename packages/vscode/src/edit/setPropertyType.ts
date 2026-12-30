@@ -4,6 +4,7 @@ import { RDFS_RANGE } from "@yaggytter/object-ontology-core";
 import { xsdIriFor } from "./addProperty";
 import { splice, type TextEdit } from "./textEdit";
 import { verifyProposedText } from "./verify";
+import { t } from "../util/translate";
 
 export interface SetPropertyTypePlan {
   ok: boolean;
@@ -32,7 +33,7 @@ export function planSetPropertyType(
 ): SetPropertyTypePlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
 
   const forSubject = index.statements.filter((s) => s.subject.value === propertyIri);
@@ -43,7 +44,7 @@ export function planSetPropertyType(
     if (!existingRange.editable || existingRange.object.kind !== "NamedNode") {
       return {
         ok: false,
-        reason: "the existing rdfs:range is not in a simple single-line NamedNode form; edit it directly in the text editor",
+        reason: t("the existing rdfs:range is not in a simple single-line NamedNode form; edit it directly in the text editor"),
       };
     }
     const edit: TextEdit = { span: existingRange.object.span, newText: rangeTerm };
@@ -63,7 +64,7 @@ export function planSetPropertyType(
     return { ok: true, edit, proposedText: splice(documentText, edit.span, edit.newText) };
   }
 
-  return { ok: false, reason: "this property was not found in the document" };
+  return { ok: false, reason: t("this property was not found in the document") };
 }
 
 export async function planAndVerifySetPropertyType(
@@ -79,7 +80,7 @@ export async function planAndVerifySetPropertyType(
   const expectedRange = xsdIriFor(propertyType);
   const result = await verifyProposedText(plan.proposedText, baseIRI, (quads) => {
     const found = quads.some((q) => q.subject.value === propertyIri && q.predicate.value === RDFS_RANGE && q.object.value === expectedRange);
-    return found ? { ok: true } : { ok: false, reason: "resulting document does not contain the expected rdfs:range triple" };
+    return found ? { ok: true } : { ok: false, reason: t("resulting document does not contain the expected rdfs:range triple") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

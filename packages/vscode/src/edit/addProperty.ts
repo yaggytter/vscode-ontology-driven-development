@@ -5,6 +5,7 @@ import { planNewTopLevelStatement, type StatementLine } from "./addStatement";
 import { mintIri } from "./mintIri";
 import { escapeTurtleShortString, splice, type TextEdit } from "./textEdit";
 import { verifyProposedText } from "./verify";
+import { t } from "../util/translate";
 
 /** Inverse of schemaModel.ts's XSD_LOCAL_TO_PROPERTY_TYPE — "enum"/"other" have no single xsd equivalent, so they fall back to xsd:string. */
 const PROPERTY_TYPE_TO_XSD_LOCAL: Record<PropertyType, string> = {
@@ -46,14 +47,14 @@ export function planAddProperty(
 ): AddPropertyPlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
   const trimmedName = name.trim();
   if (!trimmedName) {
-    return { ok: false, reason: "a property needs a name" };
+    return { ok: false, reason: t("a property needs a name") };
   }
   if (!existingIris.includes(entityIri)) {
-    return { ok: false, reason: "the owning entity must already exist in the document" };
+    return { ok: false, reason: t("the owning entity must already exist in the document") };
   }
 
   const newIri = mintIri(existingIris, baseIRI, trimmedName, "camelCase");
@@ -85,10 +86,10 @@ export async function planAndVerifyAddProperty(
       (q) => q.subject.value === plan.newIri && q.predicate.value === RDF_TYPE && q.object.value === OWL_DATATYPE_PROPERTY,
     );
     if (!hasType) {
-      return { ok: false, reason: "resulting document does not type the new predicate as owl:DatatypeProperty" };
+      return { ok: false, reason: t("resulting document does not type the new predicate as owl:DatatypeProperty") };
     }
     const hasDomain = quads.some((q) => q.subject.value === plan.newIri && q.predicate.value === RDFS_DOMAIN && q.object.value === entityIri);
-    return hasDomain ? { ok: true } : { ok: false, reason: "resulting document does not contain the expected rdfs:domain triple" };
+    return hasDomain ? { ok: true } : { ok: false, reason: t("resulting document does not contain the expected rdfs:domain triple") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

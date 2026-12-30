@@ -1,5 +1,6 @@
 import { buildPositionIndex, type Span } from "../rdf/positionIndex";
 import { verifyProposedText } from "./verify";
+import { t } from "../util/translate";
 
 export interface RenamePlan {
   ok: boolean;
@@ -41,7 +42,7 @@ function applyEdits(text: string, edits: { span: Span; newText: string }[]): str
 export function planRename(documentText: string, baseIRI: string, oldIri: string, newIri: string): RenamePlan {
   const index = buildPositionIndex(documentText, baseIRI);
   if (index.degraded) {
-    return { ok: false, reason: `document position index is unavailable: ${index.degradedReason}` };
+    return { ok: false, reason: t("document position index is unavailable: {0}", index.degradedReason ?? t("unknown reason")) };
   }
 
   const occurrences: { term: Span; raw: string }[] = [];
@@ -73,12 +74,12 @@ export function planRename(documentText: string, baseIRI: string, oldIri: string
   }
 
   if (occurrences.length === 0) {
-    return { ok: false, reason: "no editable occurrences of this entity were found" };
+    return { ok: false, reason: t("no editable occurrences of this entity were found") };
   }
   if (anyNonEditable) {
     return {
       ok: false,
-      reason: "this entity also appears inside a nested blank-node/collection structure that cannot be safely renamed",
+      reason: t("this entity also appears inside a nested blank-node/collection structure that cannot be safely renamed"),
     };
   }
 
@@ -141,14 +142,14 @@ export async function planAndVerifyRename(
       (q) => q.subject.value === oldIri || q.predicate.value === oldIri || q.object.value === oldIri,
     );
     if (stillHasOld) {
-      return { ok: false, reason: "the old IRI is still present somewhere in the resulting document" };
+      return { ok: false, reason: t("the old IRI is still present somewhere in the resulting document") };
     }
     const hasNew = quads.some(
       (q) => q.subject.value === newIri || q.predicate.value === newIri || q.object.value === newIri,
     );
     return hasNew
       ? { ok: true }
-      : { ok: false, reason: "the resulting document does not contain the renamed IRI" };
+      : { ok: false, reason: t("the resulting document does not contain the renamed IRI") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

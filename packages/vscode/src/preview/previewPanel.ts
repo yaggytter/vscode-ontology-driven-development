@@ -174,7 +174,7 @@ export function uiStrings(kind: DocumentKindName): UiStrings {
     actionsPanelTitle: vscode.l10n.t("Action types"),
     actionsEmpty: vscode.l10n.t("This ontology declares no action types."),
     actionsHint: vscode.l10n.t(
-      "Actions are the only declared ways to change data — the tools an AI agent may call. Select one to highlight the object types it touches.",
+      "Actions are the only declared ways to change data. An AI agent may call them as tools, except those whose callers leave agents out. Select one to highlight the object types it touches.",
     ),
     actionParametersLabel: vscode.l10n.t("Parameters"),
     actionRulesLabel: vscode.l10n.t("Effects"),
