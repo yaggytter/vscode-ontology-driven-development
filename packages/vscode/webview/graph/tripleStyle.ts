@@ -59,7 +59,8 @@ export function tripleStyle(): cytoscape.StylesheetStyle[] {
     },
     {
       selector: "node.editable",
-      style: { "border-style": "dashed", "border-width": 2 },
+      // Not dashed: in the Schema view a dashed border means inferred.
+      style: { "border-width": 2 },
     },
     // Exploration (REQ-015): the root stands out, a collapsed "+N" group
     // reads as a placeholder rather than an element of the document.
