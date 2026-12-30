@@ -48,7 +48,7 @@ const panels = new Map<string, PanelState>();
 export function uiStrings(kind: DocumentKindName): UiStrings {
   const base: UiStrings = {
     loading: vscode.l10n.t("Loading diagram..."),
-    parseError: vscode.l10n.t("This file has a syntax error — showing the last valid diagram."),
+    parseError: vscode.l10n.t("This file has a syntax error — showing only what could be read."),
     readOnlyBanner: vscode.l10n.t("This format is view-only in the diagram."),
     convertToTurtle: vscode.l10n.t("Convert to Turtle to edit"),
     layoutSelectLabel: vscode.l10n.t("Layout:"),
