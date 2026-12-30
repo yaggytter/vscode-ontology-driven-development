@@ -1,5 +1,6 @@
-import { createdWithKey, interfacesAbove, referenceName, resolveReference, typesFit } from "../checks/references";
-import { actionCallers, type ObjectOntology, type OoActionType, type OoProperty, type OoRuleOp } from "../model";
+import { createdWithKey, referenceName, resolveReference } from "../checks/references";
+import { actionCallers, type ObjectOntology, type OoActionType, type OoProperty, type OoRule, type OoRuleOp } from "../model";
+import { objectKinds, shareOne, type ObjectKinds } from "./objectKinds";
 import type { ActionQuestion, ConfirmedAnswer, PropertyQuestion, Question, StateCondition } from "./questionFile";
 import { unknownNames, writtenProperties } from "./unknownNames";
 
@@ -54,84 +55,48 @@ function fitsOne(wanted: readonly string[] | undefined, written: readonly string
   return wanted === undefined || wanted.some((value) => written.includes(value));
 }
 
-type TypesFit = (a: string, b: string) => boolean;
-
-/**
- * Whether one object can be of both types: one is the other or an interface of
- * it, or an object type implements both. A rule on one of its interfaces changes
- * the object as much as a rule on another. The answers are kept, because
- * questions over thousands of action types compare the same types again and again.
- */
-function typeComparer(ontology: ObjectOntology): TypesFit {
-  const objectTypesOf = new Map<string, Set<string>>();
-  for (const { apiName } of ontology.objectTypes) {
-    for (const name of [apiName, ...interfacesAbove(ontology, apiName)]) {
-      objectTypesOf.set(name, (objectTypesOf.get(name) ?? new Set()).add(apiName));
-    }
-  }
-  const known = new Map<string, boolean>();
-  return (a, b) => {
-    const key = `${a} ${b}`;
-    const fits = known.get(key) ?? (typesFit(ontology, a, b) || [...(objectTypesOf.get(a) ?? [])].some((type) => objectTypesOf.get(b)?.has(type)));
-    known.set(key, fits);
-    return fits;
-  };
-}
-
-/**
- * The units of what a rule sets. A rule that names an interface changes objects
- * of the types that implement it, and only one of them may say the unit.
- */
-function unitReader(ontology: ObjectOntology, fits: TypesFit): (typeName: string, name: string) => string[] {
-  const written = writtenProperties(ontology);
-  const known = new Map<string, string[]>();
-  return (typeName, name) => {
-    const key = `${typeName}.${name}`;
-    const units = known.get(key) ?? written.flatMap(({ type, property }) => (property.apiName === name && property.unit !== undefined && fits(type.apiName, typeName) ? [property.unit] : []));
-    known.set(key, units);
-    return units;
-  };
-}
-
 type StateAnswer = "yes" | "no" | "notWritten";
 
 /** Whether the action can run in one of the states. Without `allowedFrom` it counts as possible, so that a forgotten one shows up. */
-function runsIn(ontology: ObjectOntology, action: OoActionType, { objectType, property, values }: StateCondition, fits: TypesFit): StateAnswer {
+function runsIn(ontology: ObjectOntology, action: OoActionType, { objectType, property, values }: StateCondition, kinds: ObjectKinds): StateAnswer {
+  const wanted = kinds.of(objectType);
   const typeOf = new Map(action.parameters.map((p) => [p.id, p.objectType]));
-  const written = (action.allowedFrom ?? []).filter((a) => a.property === property && fits(typeOf.get(a.parameter) ?? "", objectType));
+  const written = (action.allowedFrom ?? []).filter((a) => a.property === property && shareOne(kinds.of(typeOf.get(a.parameter)), wanted));
   if (written.some((a) => a.values.some((value) => values.includes(value)))) {
     return "yes";
   }
   const isUnlisted = action.rules.some((rule, index) => {
-    if ((rule.op !== "modifyObject" && rule.op !== "deleteObject") || !fits(rule.objectType ?? "", objectType)) {
+    const name = referenceName(rule.object ?? "");
+    if ((rule.op !== "modifyObject" && rule.op !== "deleteObject") || !shareOne(kinds.changedBy(action, rule, name), wanted)) {
       return false;
     }
     // An object that the action has just created has no state to start from.
-    const name = referenceName(rule.object ?? "");
     const isInput = typeOf.get(name) !== undefined;
-    const isCreatedHere = resolveReference(action, index, name)?.kind === "created" || (!isInput && createdWithKey(ontology, action, index, name).some((type) => fits(type, rule.objectType ?? "")));
+    const isCreatedHere =
+      resolveReference(action, index, name)?.kind === "created" ||
+      (!isInput && createdWithKey(ontology, action, index, name).some((type) => shareOne(kinds.of(type), kinds.of(rule.objectType))));
     return !isCreatedHere && !written.some((a) => a.parameter === name);
   });
   return isUnlisted ? "notWritten" : "no";
 }
 
 function findActions(ontology: ObjectOntology, { where, without }: ActionQuestion): Found[] {
-  const fits = typeComparer(ontology);
-  const unitsOf = unitReader(ontology, fits);
+  const kinds = objectKinds(ontology);
+  const changedBy = (action: OoActionType, rule: OoRule): ReadonlySet<string> => kinds.changedBy(action, rule, referenceName(rule.object ?? ""));
   const touches = (action: OoActionType, op: OoRuleOp, types: readonly string[] | undefined): boolean =>
-    types === undefined || action.rules.some((rule) => rule.op === op && types.some((type) => fits(rule.objectType ?? "", type)));
+    types === undefined || action.rules.some((rule) => rule.op === op && types.some((type) => shareOne(changedBy(action, rule), kinds.of(type))));
+  const wantedProperties = where.sets?.property?.map((text) => text.split(".")).map(([type, name]) => ({ name, kinds: kinds.of(type) }));
+  const isSet = (kind: string, name: string): boolean =>
+    (wantedProperties?.some((wanted) => wanted.name === name && wanted.kinds.has(kind)) ?? true) && fitsOne(where.sets?.unit, [...kinds.units(kind, name)]);
   const setsOf = (action: OoActionType): string[] =>
-    action.rules.flatMap((rule) =>
-      Object.keys(rule.set).flatMap((name) => {
-        const typeName = rule.objectType ?? "";
-        const isWanted = where.sets?.property?.some((wanted) => wanted.split(".")[1] === name && fits(typeName, wanted.split(".")[0])) ?? true;
-        return isWanted && fitsOne(where.sets?.unit, unitsOf(typeName, name)) ? [`${typeName}.${name}`] : [];
-      }),
-    );
+    action.rules.flatMap((rule) => {
+      const changed = [...changedBy(action, rule)];
+      return Object.keys(rule.set).flatMap((name) => (changed.some((kind) => isSet(kind, name)) ? [`${rule.objectType ?? ""}.${name}`] : []));
+    });
 
   return ontology.actionTypes.flatMap((action): Found[] => {
     const sets = where.sets ? [...new Set(setsOf(action))] : [];
-    const states = (where.allowedFrom ?? []).map((state) => runsIn(ontology, action, state, fits));
+    const states = (where.allowedFrom ?? []).map((state) => runsIn(ontology, action, state, kinds));
     const isFound =
       (!where.sets || sets.length > 0) &&
       touches(action, "createObject", where.creates) &&

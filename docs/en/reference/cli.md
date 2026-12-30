@@ -562,7 +562,7 @@ What you can write:
 - All conditions must fit. In a list, one value is enough. There is no "not" and no expression: write two questions instead.
 - An action without `callers` counts as `user` and `agent`. An action without `reversible` is neither `true` nor `false`.
 - **An action without `allowedFrom` counts as possible** when it changes or deletes an object of that type, and the output says `(no allowedFrom)`. Otherwise a forgotten `allowedFrom` would look like "not possible".
-- For action types, a type also fits its interfaces, the types that implement it, and other interfaces of those types, because one object can be all of them and a rule on any of them changes it. The same holds for the `unit` of a property. For `find: properties`, `objectType` is only the type where the property is written.
+- For action types, a type also fits its interfaces, the types that implement it, and other interfaces of those types, because one object can be all of them and a rule on any of them changes it. The same holds for the `unit` of a property. When the rule names an `objectRef` input or an object created with `as`, only the type of that object counts. If that type and the type in the rule do not fit each other, both count. For `find: properties`, `objectType` is only the type where the property is written.
 - Ask for a `unit` rather than for a `property` where you can. A question about `Claim.amount` does not see the new property `Claim.approvedAmount`.
 
 ### The confirmed answer

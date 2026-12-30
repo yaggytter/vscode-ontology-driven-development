@@ -160,6 +160,56 @@ actionTypes:
     expect(ask("find: actionTypes, where: { allowedFrom: { Order.status: closed } }", SIBLINGS).answer).toEqual(["bill", "setBase"]);
   });
 
+  const NARROW = `${SIBLINGS.replace("Invoice: { implements: [Base], primaryKey: id, properties: { id: { type: string }, amount: { type: integer }", "Invoice: { implements: [Base], primaryKey: id, properties: { id: { type: string }, amount: { type: integer, unit: JPY }")}  orderAsBase:
+    allowedFrom: { order: { status: [open] } }
+    parameters: { order: { type: objectRef, objectType: Order, required: true } }
+    rules: [{ op: modifyObject, objectType: Base, object: order, set: { amount: 1 } }]
+`;
+
+  it.each([
+    ["modifies: Invoice", ["setBase", "setInvoice"]],
+    ["allowedFrom: { Invoice.status: closed }", ["setBase", "setInvoice"]],
+    ["sets: { unit: JPY }", ["setBase", "setInvoice"]],
+    ["sets: { unit: USD }", ["orderAsBase", "setBase"]],
+    ["sets: { property: Priced.amount, unit: JPY }", []],
+    ["sets: { property: Priced.amount, unit: USD }", ["orderAsBase", "setBase"]],
+  ])("REQ-090 askQuestions: takes only objects that the input can name: %s", (where, answer) => {
+    expect(ask(`find: actionTypes, where: { ${where} }`, NARROW).answer).toEqual(answer);
+  });
+
+  it.each([
+    ["an input", "parameters: { it: { type: objectRef, objectType: Invoice, required: true } }", ""],
+    ["an object created with as", "parameters: { id: { type: string, required: true } }", "{ op: createObject, objectType: Invoice, as: it, set: { id: $id, status: open } }, "],
+  ])("REQ-090 askQuestions: takes both types when the type of %s does not fit the rule, and the narrower one when it does", (_, parameters, create) => {
+    const action = (type: string): string => `${NARROW}  odd:\n    ${parameters}\n    rules: [${create}{ op: modifyObject, objectType: ${type}, object: it, set: { amount: 1 } }]\n`;
+    const changes = (type: string, text: string): string[] => ask(`find: actionTypes, where: { modifies: ${type} }`, text).answer;
+    expect(changes("Invoice", action("Order"))).toContain("odd");
+    expect(changes("Order", action("Order"))).toContain("odd");
+    expect(ask("find: actionTypes, where: { sets: { unit: JPY } }", action("Order")).answer).toContain("odd");
+    expect(changes("Invoice", action("Base"))).toContain("odd");
+    expect(changes("Order", action("Base"))).not.toContain("odd");
+  });
+
+  it("REQ-090 askQuestions: an interface that nobody implements fits itself and those above it", () => {
+    const text = SIBLINGS.replace("interfaces:\n", "interfaces:\n  Later: { extends: [Base], properties: { amount: { type: integer, unit: EUR }, status: { type: string, enum: [open, closed] } } }\n") +
+      "  setLater:\n    parameters: { later: { type: objectRef, objectType: Later, required: true } }\n    rules: [{ op: modifyObject, objectType: Later, object: later, set: { amount: 1 } }]\n";
+    expect(ask("find: actionTypes, where: { modifies: Later }", text).answer).toEqual(["setBase", "setLater"]);
+    expect(ask("find: actionTypes, where: { modifies: Base }", text).answer).toContain("setLater");
+    expect(ask("find: actionTypes, where: { modifies: Order }", text).answer).not.toContain("setLater");
+    expect(ask("find: actionTypes, where: { sets: { unit: EUR } }", text).answer).toEqual(["setBase", "setLater"]);
+  });
+
+  it("REQ-090 askQuestions: asks about a unit quickly when thousands of types share an interface", () => {
+    const names = Array.from({ length: 1500 }, (_, i) => `T${i}`);
+    const text = `objectOntology: 1\nname: Many\ninterfaces: { Base: { properties: { amount: { type: integer } } } }\nobjectTypes:\n${names.map((n) => `  ${n}: { implements: [Base], primaryKey: id, properties: { id: { type: string }, amount: { type: integer, unit: JPY } } }\n`).join("")}actionTypes:\n${names.map((n, i) => `  set${n}:\n    parameters: { x: { type: objectRef, objectType: ${i % 2 ? "Base" : n}, required: true } }\n    rules: [{ op: modifyObject, objectType: ${i % 2 ? "Base" : n}, object: x, set: { amount: 1 } }]\n`).join("")}`;
+    const ontology = read(text);
+    const start = performance.now();
+    const parsed = parseQuestions("ontologyQuestions: 1\nontology: a\nquestions: { q: { ask: x, find: actionTypes, where: { sets: { unit: JPY } } } }\n");
+    if (!parsed.ok) throw new Error(parsed.problems.join("\n"));
+    expect(askQuestion(ontology, parsed.file.questions[0], new Map()).answer).toHaveLength(1500);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  }, 60_000);
+
   it("REQ-090 askQuestions: reads the unit from the interface or from the type that implements it", () => {
     const [onInterface, onType] = ["fee: { type: decimal, unit: JPY } } }\nobjectTypes", "fee: { type: decimal, unit: JPY }\n"];
     const money = "find: actionTypes, where: { sets: { unit: JPY, property: Claim.fee } }";
