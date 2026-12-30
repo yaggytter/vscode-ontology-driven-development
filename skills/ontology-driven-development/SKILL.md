@@ -112,7 +112,7 @@ Show the ontology diff to the user and agree on the concepts and operations befo
 | The answer decides | Record it |
 | --- | --- |
 | The shape or behavior of an element (identity, lifecycle, cardinality, what an action does) | Add it to the ontology's `requirements:` registry under its question ID, for example `Q-001: { title: "Is a cancelled booking deleted? No, its status changes.", source: requirements.md }`. Reference the ID from the object type, link type or action type it shaped. |
-| A condition that rejects an action | Add or extend a requirement (`REQ-…`) and reference that from the validation. Do not reference a `Q-…` ID from a validation: `oont coverage` would then ask for a test named after the question. |
+| A condition that rejects an action | Add or extend a requirement (`REQ-…`) and reference that from the validation. Do not reference a `Q-…` ID from a validation: a question is not a rule, and without an `id`, `oont coverage` would ask for a test named after it. |
 | Something with no element to point at, such as "we will not build this" | Write it in the requirements list's "Decisions" section only. An entry in the registry that no element references fails the check command with `--strict`. |
 
 If an answer decides more than one of these, record each part in its own row. A `Q-…` entry explains a choice; it does not replace the `REQ-…` that new behavior needs.

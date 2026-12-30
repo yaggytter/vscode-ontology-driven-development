@@ -49,7 +49,7 @@ This is the part that makes querying inside a diagram useful. Look at the **On m
 
 Choose **3. List instances and their class** and run it. The results list individuals such as Pier Stall and Sea Salt Crackers — and on the diagram, the matching nodes gain a highlight ring.
 
-If you are in the default **Schema** view, you will see **Stall** and **Product** highlighted rather than the individuals themselves. That is intentional: the schema view draws classes, not instances, so a match on `:pierStall` lights up the class it belongs to. Switch to the **Triples** view and run the query again — now the individual nodes `pierStall` and `seaSaltCrackers` highlight directly, because that view actually draws them.
+If you are in the default **Schema** view, you will see **Stall** and **Product** highlighted rather than the individuals themselves. That is intentional: the schema view draws classes, not instances, so a match on `:pierStall` lights up the class it belongs to. Switch to the **Triples** view, choose **All**, and run the query again. Now the individual nodes `pierStall` and `seaSaltCrackers` highlight directly, because that view draws them. (In **Explore**, the default, open **Choose start** and pick one under **SPARQL matches**.)
 
 Try the other two graph modes:
 

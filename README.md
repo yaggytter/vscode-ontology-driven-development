@@ -15,7 +15,7 @@ Requirements (REQ-001, ...) → Object Ontology (*.oont.yaml) → Review → Des
 - **Requirements to ontology.** Write object types, links and **action types** (the operations allowed to change data) in a small YAML file, the Object Ontology. A `requirements:` registry and `requirements: [REQ-001]` references trace every element back to the requirement it realizes.
 - **Diagnostics as you type.** Undefined and unreferenced requirement IDs, broken references and unknown fields show up in the Problems panel.
 - **Review in a diagram.** The diagram, the Inspector and the Actions panel show each element with its requirements, so you can walk through the ontology with the business.
-- **The same checks outside VS Code.** `oont validate` runs in a terminal, in CI or from an AI coding agent. `oont export` writes the agent tool definitions, the LLM context summary and Turtle, exactly as the extension does.
+- **The same checks outside VS Code.** `oont validate` runs in a terminal, in CI or from an AI coding agent. `oont export` writes the agent tool definitions, the LLM context summary, a state diagram and Turtle, exactly as the extension does.
 - **Diagrams and Semantic Web support remain.** The OWL, RDF, RDFS and SKOS viewer, Turtle editing and SPARQL are all still here. In ODD they connect the Object Ontology to glossaries and external knowledge.
 
 New to the idea? Read [What Is Ontology-Driven Development?](docs/en/odd/what-is-odd.md), then try the [hands-on tutorial](docs/en/odd/tutorial-requirements-to-ontology.md).
@@ -57,17 +57,18 @@ actionTypes:
 - A reference to an ID that is not in the registry is an error (`requirement-undefined`). A requirement that no element realizes is a warning (`requirement-unreferenced`), which works as a to-do list while you build the ontology.
 - The Inspector and the Actions panel show each element's requirements. The SPARQL example **9. Requirements and the elements that realize them** lists them all, and the LLM context summary gets a `## Requirements` section.
 - An action type that the system runs, not a user, says when in `trigger`, such as `trigger: { kind: schedule, description: Every minute. }`. `callers: [system]` keeps it out of the tools exported for AI agents. `reversible: false` and `approval` mark the actions that cannot be undone and those that a person must approve first.
+- `examples` say in concrete cases what an action accepts and refuses, and `allowedFrom` says in which states it can run. With `exprLanguage: cel`, the tools run the examples through the conditions and report where they disagree.
 - Keys starting with `x-` are extension fields. Tools ignore them, so you can try out a note before proposing it as a regular field.
 
 Run **ODD: Create Sample Ontology...** and pick **Meeting Room Booking (Object Ontology)** to see a complete example. The [format reference](docs/en/reference/object-ontology-format.md) covers every field.
 
 ## The `oont` CLI
 
-Here it checks a folder holding the Meeting Room Booking sample, after a requirement `REQ-008` was added that no element realizes yet:
+Here it checks a folder holding the Meeting Room Booking sample, after a requirement `REQ-009` was added that no element realizes yet:
 
 ```text
 $ oont validate docs/ontology --strict
-docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not referenced by any element. [requirement-unreferenced]
+docs/ontology/room-booking.oont.yaml:18:3: warning: Requirement "REQ-009" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 0 errors, 1 warning
 ```
 
@@ -75,13 +76,14 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | Checks files or whole directories. Exit code 0 means no errors, 1 means errors (or warnings with `--strict`), 2 means a usage or file problem. |
 | `oont trace <path>... --code <path>... [--strict]` | Checks that every action type is named by `// Ontology:` comments in its code and its tests, and that every element a comment names exists. Same exit codes. |
-| `oont coverage <path>... --code <path>... [--strict]` | Checks that each validation's requirement is named, together with its action, in a line of the action's test files. |
+| `oont coverage <path>... --code <path>... [--strict]` | Checks that each validation is named in the action's test files: as `<action>/<id>` when it has an `id`, otherwise by its requirement together with the action. `--results` reads JUnit XML and counts only tests that passed. |
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | Checks that each code commit's `Ontology:` trailer names elements that were in the ontology before the commit, with `Requirements:` IDs from its registry. |
 | `oont impact <base>..<head> --ontology <file> [--code <path>...]` | Lists what a change of the ontology reaches: action types, requirements, code and agent tools. Also compares two files. |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | Writes Markdown review material for an agent or a person: the commits and trailers, the named elements as written, their requirements, the impact of the ontology change, and the diffs. It calls no LLM. |
 | `oont questions <questions-file>...` | Asks the same questions after every change, and compares with the answers that a person confirmed. |
 | `oont slice <file> <name>... [--requirement <id>]... [--changed <base>..<head>] [--format yaml\|summary] [-o <out>]` | Writes only what belongs to the named elements or requirements, to read a large ontology in parts. |
-| `oont export tools\|summary\|turtle <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary or Turtle, identical to the extension's exports. |
+| `oont export tools\|summary\|turtle\|states\|cases <file> [-o <out>]` | Writes the agent tool definitions, the LLM context summary, Turtle or a state diagram (Mermaid), identical to the extension's exports. `cases` (CLI only) writes the examples for tests of your code. |
+| `oont check [--config <file>] [--commits <range>]` | Runs the checks that `oont.config.yaml` names, and lists what did not run. In CI, this one command is enough. |
 
 The CLI runs locally, with no network access and no telemetry. Install it from npm (Node.js 22.12 or later):
 
@@ -100,7 +102,7 @@ See the [CLI reference](docs/en/reference/cli.md) for options, output formats an
 - **Fast navigation** searches classes, relations, and properties. Double-clicking a node focuses its neighborhood.
 - **SPARQL queries** run against the open ontology, entirely on your machine, with results shown as text and reflected on the diagram (highlight matches or filter out the rest).
 - **An adaptive Inspector** stays beside the graph on wide screens and becomes a dismissible sheet in narrow editor groups.
-- **Safe Turtle write-back** re-parses every generated edit before accepting it. Create classes and relations, rename entities, and edit properties or descriptions directly from the diagram.
+- **Safe write-back** to Turtle and Object Ontology YAML re-parses every generated edit before accepting it. Create classes and relations, rename entities, and edit properties or descriptions directly from the diagram.
 - **English and Japanese UI** follows the VS Code display language.
 - **Local-first operation** sends no ontology contents or usage telemetry from the extension.
 
@@ -143,7 +145,7 @@ actionTypes:
 - **Diagram, edit, and query** with the same canvas: object types, interfaces (hexagons), link types with cardinality badges, and an **Actions** panel. Diagram edits are surgical YAML changes that are re-parsed before they are applied, and comments are kept.
 - **Problems and outline**: broken references, unknown fields, duplicate example keys, and undefined or unreferenced requirement IDs are reported at their exact location. A bundled JSON Schema adds completion for `*.oont.json` (and for `*.oont.yaml` with the Red Hat YAML extension).
 - **SPARQL** runs over an RDF projection (OWL + an `oont:` vocabulary), with ten Object-Ontology example queries such as "what can be done to each type?", "follow links between objects" and "requirements and the elements that realize them".
-- **AI-agent exports** open as untitled documents for you to review: action types as **tool definitions** (JSON Schema, the shape used by MCP and function-calling APIs), a compact **LLM context summary** in Markdown, and **Turtle** for combining with Semantic Web data. The same exports are available from the CLI as `oont export`. Neither the extension nor the CLI calls an LLM or the network.
+- **AI-agent exports** open as untitled documents for you to review: action types as **tool definitions** (JSON Schema, the shape used by MCP and function-calling APIs), a compact **LLM context summary** in Markdown, **Turtle** for combining with Semantic Web data, and a **state diagram** (Mermaid) of how actions change an object's status. The same exports are available from the CLI as `oont export`. Neither the extension nor the CLI calls an LLM or the network.
 
 ![The Corner Cafe Orders sample with the Order type selected: the Inspector shows its description, example-object count, typed properties with the primary key marked, and its links](packages/vscode/media/object-ontology-inspector.png)
 
@@ -192,23 +194,23 @@ Queries execute locally in the extension host (powered by [Comunica](https://com
 
 ### Edit safely
 
-Turtle files support diagram editing. You can create classes and relations, rename entities, add/rename/retype/delete properties, and edit descriptions. Every write is applied to an in-memory candidate and re-parsed first. If verification fails, the source file is left unchanged.
+Turtle and Object Ontology YAML files support diagram editing. You can create classes (object types) and relations (link types), rename entities, add/rename/retype/delete properties, and edit descriptions. Every write is applied to an in-memory candidate and re-parsed first. If verification fails, the source file is left unchanged.
 
 Text editing remains first-class: Turtle also has outline, hover, completion, and **Rename Symbol (F2)** support.
 
 ### Bring existing ontologies
 
-RDF/XML and JSON-LD are viewable directly. Use **ODD: Convert to Turtle for Editing...** when you want diagram write-back. The conversion creates a new document and does not overwrite the source file.
+RDF/XML, JSON-LD, TriG, N-Triples and Notation3 are viewable directly. Use **ODD: Convert to Turtle for Editing...** when you want diagram write-back. TriG with named graphs and Notation3 with rules cannot be written as Turtle, so the converted file has errors. For an Object Ontology in JSON, use **ODD: Convert Object Ontology JSON to YAML for Editing...**. A conversion creates a new document and does not overwrite the source file.
 
 ## Format support
 
 | Format | Extensions | Diagram | Edit from diagram |
 | --- | --- | :---: | :---: |
 | Turtle | `.ttl`, `.turtle` | Yes | Yes |
-| TriG | `.trig` | Yes | No |
-| N-Triples | `.nt` | Yes | No |
-| Notation3 | `.n3` | Yes | No |
-| RDF/XML / OWL/XML | `.rdf`, `.owl` | Yes | Convert first |
+| TriG | `.trig` | Yes | Convert first |
+| N-Triples | `.nt` | Yes | Convert first |
+| Notation3 | `.n3` | Yes | Convert first |
+| RDF/XML | `.rdf`, `.owl` | Yes | Convert first |
 | JSON-LD | `.jsonld` | Yes | Convert first |
 | Object Ontology (YAML) | `.oont.yaml`, `.oont.yml` | Yes | Yes |
 | Object Ontology (JSON) | `.oont.json` | Yes | Convert to YAML first |

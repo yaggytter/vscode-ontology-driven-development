@@ -9,7 +9,7 @@ The server is a ready-made example in this repository. You don't have to write a
 What you need:
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), installed and signed in. The conversations below use your Claude plan.
-- Node.js 22.6 or later (`node -v`). The example runs its TypeScript directly with Node, without a build step.
+- Node.js 22.6 or later (`node -v`). The example runs its TypeScript directly with Node, without a build step. The optional [`oont` CLI](../reference/cli.md#install) needs 22.12 or later: `npm install -g @yaggytter/object-ontology-cli`. Without it, use the extension's commands and the Problems panel.
 - Git, VS Code and this extension.
 
 > Claude Code's replies differ from run to run. The transcripts below are from real runs; yours will be worded differently and may take other reasonable steps. Watch which tools it calls and what the server answers. That part is deterministic.
@@ -229,7 +229,7 @@ Then try to break the rules. Ask it to call `issueRefund` for TK-302 anyway, or 
 
 ## How the server works
 
-Each tool call goes through `src/server.ts`. It re-reads `workspace.json`, the ontology, the exported tools and the guards, so your edits take effect at once.
+Each tool call goes through `src/server.ts`. It re-reads the ontology, the exported tools and the guards, so your edits take effect at once. It reads `workspace.json` only when it starts: reconnect with `/mcp` after you change that file.
 
 1. **The person who acts** fills the parameters with [`from: actor`](../reference/object-ontology-format.md#the-person-who-acts). A call that passes one is rejected, and so is every call of such an action when nobody is signed in. The two ontologies here have no such parameter, so you will not see this unless you add one. If you do, export the tools and the summary again with the new version, or the agent still sees an input that the server refuses. The server takes the person from the environment variable `ACTOR_ID`, which you can set under `env` in `.mcp.json`. **This is not authentication:** the server believes whoever starts it.
 2. **Arguments** are checked against the action's parameters: required, type, enum, and whether each referenced object exists (`src/actions.ts`).
@@ -237,13 +237,13 @@ Each tool call goes through `src/server.ts`. It re-reads `workspace.json`, the o
 4. **Rules** (`createObject`, `modifyObject`, `createLink`, ...) are applied to a copy of the data, so a call is applied completely or not at all.
 5. The call goes into the **audit log**, with the person who acted, and the action's side effects go into the **outbox** in `state.json`.
 
-The server does exactly what the ontology declares and nothing more. For example, `assignVehicle` doesn't increase the vehicle's `loadKg`, because no rule says it should. Whether it should is a modelling question, and the ontology is where to answer it.
+The server applies exactly the parameters, validations, rules and side effects that the ontology declares, and nothing more. It does not act on [`approval`](../reference/object-ontology-format.md#undoing-and-approval) or [`allowedFrom`](../reference/object-ontology-format.md#allowed-states). For example, `assignVehicle` doesn't increase the vehicle's `loadKg`, because no rule says it should. Whether it should is a modelling question, and the ontology is where to answer it.
 
 ## Toward production
 
 - Replace `state.json` with your database in `src/store.ts`. The tools and checks stay the same.
 - Run real side effects (email, SMS, route updates) from the outbox, after the write has committed.
-- Add authentication, take the person who acts from the session instead of `ACTOR_ID`, and decide which actions need a human's approval. Claude Code's permission prompt is the development-time stand-in for that.
+- Add authentication, take the person who acts from the session instead of `ACTOR_ID`, and decide which actions need a human's approval. Write that as `approval` in the ontology, and make the server ask for it. Claude Code's permission prompt is the development-time stand-in for that.
 
 ## Troubleshooting
 

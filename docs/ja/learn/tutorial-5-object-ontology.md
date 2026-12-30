@@ -2,7 +2,7 @@
 
 ここまでのチュートリアルでは、すべてをトリプルで表す OWL と RDF を扱ってきました。**Object Ontology** は同じ種類の知識を、アプリケーション開発者の発想に近い形で書きます。プロパティを持つ「もの」があり、もの同士を「リンク」でつなぎ、データを変更できる操作を「アクション」として少数だけ定義します。
 
-題材は **Corner Cafe Orders（街角カフェの注文）** です。メニュー、注文、食材だけを扱う小さなカフェのサンプルです。**「ODD: サンプルオントロジーを作成...」** を実行して **街角カフェの注文（Object Ontology）** を選ぶと、`cafe-orders.oont.yaml` が作られます。
+題材は **Corner Cafe Orders（街角カフェの注文）** です。メニュー、注文、食材だけを扱う小さなカフェのサンプルです。**「ODD: サンプルオントロジーを作成...」** を実行して **街角カフェの注文（Object Ontology）** を選ぶと、無題のドキュメントとして開きます。`cafe-orders.oont.yaml` という名前で保存してください。
 
 ## 1. 5つの概念
 
@@ -86,7 +86,7 @@ objects:
 - **リンク型**はカーディナリティのバッジ付きの矢印です。`orderItems` と `itemIngredients` はどちらも多対多なので **N:N** と表示されます。ほかに **1:N**、**N:1**、**1:1** があります。
 - **インターフェース**は二重線の六角形です。インターフェースの実装は青い破線の矢印、`extends` は紫の矢印で表します。カフェのサンプルにはインターフェースがないので、見てみたい場合は **配送オペレーション（Object Ontology）** を開くと `Trackable` があります。
 
-**RDF** の切り替えを押すと、同じファイルを RDF に変換した結果が表示されます。手順7の SPARQL は、この RDF に対して実行されます。
+**RDF** の切り替えを押すと、同じファイルを RDF に変換した結果が表示されます。初めは例のオブジェクトを探索する表示で、**すべて** を選ぶと全体を描きます。手順7の SPARQL は、この RDF に対して実行されます。
 
 ## 4. 図から編集する
 
@@ -108,10 +108,10 @@ objects:
 試しに項目名を打ち間違えてみます。`Ingredient` の `description:` を `descripton:` に変えると、問題パネルのそのキーの位置に警告が出ます。
 
 ```text
-Unknown field "descripton" in object type Ingredient. Expected one of: displayName, pluralDisplayName, description, primaryKey, titleProperty, icon, color, implements, properties.
+Unknown field "descripton" in object type Ingredient. Expected one of: displayName, pluralDisplayName, description, primaryKey, titleProperty, icon, color, implements, properties, requirements, renamedFrom.
 ```
 
-参照先が存在しない場合はエラーになります。`orderItems` リンクの `objectType: Order` を `Orders` にすると、`Link orderItems refers to unknown object type "Orders".` と表示されます。サンプルオブジェクトの主キーの欠落や重複、ルールが参照する未定義のパラメーターも同じように、該当箇所の範囲付きで報告されます。**アウトライン** ビューには、ファイル内の型、インターフェース、リンク、アクションが一覧されます。
+参照先が存在しない場合はエラーになります。`orderItems` リンクの `objectType: Order` を `Orders` にすると、`Link orderItems refers to unknown object type "Orders".` と表示されます。サンプルオブジェクトの主キーの欠落や重複、ルールが参照する未定義のパラメーターも同じように、該当箇所の範囲付きで報告されます。問題の末尾の番号（`field-unknown` など）を押すと、その説明がブラウザーで開きます。**アウトライン** ビューには、ファイル内の型、インターフェース、リンク、アクションが一覧されます。
 
 入力中の補完には JSON Schema を使います。`*.oont.json` は同梱のスキーマがそのまま効きます。`*.oont.yaml` で同じスキーマを使うには Red Hat の YAML 拡張機能が必要です。
 
@@ -125,9 +125,13 @@ Unknown field "descripton" in object type Ingredient. Expected one of: displayNa
 
 Mark order served には副作用がありません。**副作用** の表示を見たい場合は **Restock ingredient** を選んでください。
 
-図では、選んだアクションが関係するオブジェクト型がオレンジの枠で強調されます。パネル下部の **エージェント用ツールとしてエクスポート** は [チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md) で使います。
+図では、選んだアクションが関係するオブジェクト型がオレンジの枠で強調されます。パネル上部の **エージェント用ツールとしてエクスポート** は [チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md) で使います。
 
 選んだアクションの下にある **関係するものだけを表示** を押すと、図にはこのアクションの型とリンクだけが残ります。Inspector には、できること、変わるもの、実行条件、要件、例が1枚にまとまって出ます。業務の担当者と一緒に読むためのページです。**戻る** で1つ前に、ツールバーの **全体を表示** で全体の図に戻ります。このサンプルは小さいのであまり変わりませんが、型が何十個もあるときは、操作を1つずつ見られます。
+
+**ODD: 状態遷移図 (Mermaid) をエクスポート...** は、[`allowedFrom`](../reference/object-ontology-format.md#実行できる状態) から状態の移り変わりを描きます。カフェのサンプルにはないので、**会議室予約（Object Ontology）** で試してください。
+
+オブジェクト型が30個を超え、領域が2つ以上に分かれるオントロジーは、領域の地図から始まります。箱を押すと中の型とリンクが見えます。**全体を表示** で全部を描き、**地図** で地図に戻ります。
 
 ## 7. SPARQL で問い合わせる
 

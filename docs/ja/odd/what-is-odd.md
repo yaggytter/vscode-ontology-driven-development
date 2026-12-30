@@ -50,7 +50,7 @@ DDD を置き換えるものではありません。オントロジーで概念�
 | 実装 | オントロジーを根拠に実装する。AI エージェントにはオントロジーをコンテキストとして渡す | コード、テスト | `oont export summary`・`oont export tools`（拡張機能のエクスポートと同じ内容） |
 | 検証 | 実装がオントロジーと合っているか確かめる。アクション型ごとにテストがあるかを見る | テスト結果 | [`oont check`](../reference/cli.md#oont-check)、[例を流すテスト](../reference/cli.md#oont-export-cases)。残りはレビューで見る |
 
-要件が変わったときは、コードより先にオントロジーを直します。オントロジーの差分が、そのまま変更の影響範囲の説明になります。「Booking を変更するアクションはどれか」のような影響範囲は SPARQL で調べられます。
+要件が変わったときは、コードより先にオントロジーを直します。オントロジーの差分が、そのまま変更の影響範囲の説明になります。[`oont impact`](../reference/cli.md#oont-impact) は、変更が響くアクション、要件、コード、エージェントのツールを一覧にします。「Booking を変更するアクションはどれか」のような問いは SPARQL でも調べられます。
 
 ## 要件からオントロジーを作る
 
@@ -64,7 +64,8 @@ DDD を置き換えるものではありません。オントロジーで概念�
 | 業務の操作（動詞、ユースケース） | `actionTypes`・`parameters`・`rules` | 予約する、取り消す、チェックインする |
 | 業務ルール、制約 | `validations` | 時間帯が重なる予約はできない |
 | 操作に伴う通知など | `sideEffects` | 解放したら予約者に通知する |
-| 具体例 | `objects` | 会議室 A（定員4） |
+| 具体例 | `objects` と、アクションの `examples` | 会議室 A（定員4）。4人なら通り、5人なら断る |
+| どの状態で操作できるか | `allowedFrom` | 取り消せるのは予約済みの予約だけ |
 
 抜き出しながら、次の問いを立てます。答えが出ないものは業務担当者に確認します。
 
@@ -94,6 +95,8 @@ DDD を置き換えるものではありません。オントロジーで概念�
 | 書きながら誤りに気づく | 「問題」パネル（参照切れ、未知のフィールド、[要件の診断](../reference/object-ontology-format.md#要件の診断)） |
 | 業務担当者とレビューする | 図（`Cmd+Alt+O` / `Ctrl+Alt+O`）、Inspector の**要件**欄、**アクション**パネル |
 | 要件をたどる | SPARQL のサンプル **9. 要件と、それを実現する要素**、LLM 向け要約の `## Requirements` 節 |
+| オントロジーの変更が何に響くかを見る | [`oont impact`](../reference/cli.md#oont-impact) |
+| 状態の移り変わりを業務担当者と確かめる | [`oont export states`](../reference/cli.md#oont-export-states)、または **ODD: 状態遷移図 (Mermaid) をエクスポート...** |
 | 大事な問いの答えが、変更で変わったことに気づく | [`oont questions`](../reference/cli.md#oont-questions) |
 | CI やエージェントから検証する | [`oont validate`](../reference/cli.md)。検査をまとめて回すなら [`oont check`](../reference/cli.md#oont-check) |
 | AI エージェントにオントロジーを渡す | `oont export summary`・`oont export tools`、または対応する **ODD: ...エクスポート** コマンド（[チュートリアル6](../ai/tutorial-6-object-ontology-ai-agents.md)） |

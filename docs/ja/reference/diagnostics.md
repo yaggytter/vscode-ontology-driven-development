@@ -196,7 +196,7 @@ objectTypes:
 
 ### `field-value-invalid`
 
-決まった値しか書けない項目に、別の値があります。
+決まった値か決まった書き方しかできない項目に、別の値があります。`op`、`color`、`foreignKey`（`Type.property` の形）、例の `name`（1行）などです。
 
 ```yaml
 objectTypes:
@@ -212,7 +212,7 @@ actionTypes:
       - { op: updateObject, objectType: Room, object: room }
 ```
 
-直し方：メッセージに並んでいる値のどれかを書きます。
+直し方：メッセージにある値か書き方に合わせます。
 
 ### `value-duplicate`
 
@@ -257,7 +257,7 @@ objectTypes:
 
 ### `name-duplicate`
 
-同じ名前空間の2つの要素が同じ名前です。オブジェクト型とインターフェース、またはプロパティとリンクの端の名前が重なっています。
+同じ名前空間の2つの要素が同じ名前です。オブジェクト型とインターフェース、プロパティとリンクの端、または1つのアクション型の2つの例の名前が重なっています。
 
 ```yaml
 objectTypes:
@@ -325,7 +325,7 @@ actionTypes:
 
 ### `property-unknown`
 
-`primaryKey`・`titleProperty`・`foreignKey`・`set` が、その型にないプロパティを指しています。
+`primaryKey`・`titleProperty`・`foreignKey`・`set`、または例の `given` が、その型にないプロパティを指しています。
 
 ```yaml
 objectTypes:
@@ -1788,7 +1788,7 @@ actionTypes:
 
 ### `expr-reserved-name`
 
-パラメーター、プロパティ、リンクの端の名前が、`package`・`in`・`now` のように、式の中で使えないものです。`params` という名前のパラメーターは使えますが、渡された入力を調べる `params` が使えなくなります。`exprLanguage: cel` と書いたファイルでだけ出ます。
+パラメーター、プロパティ、リンクの端の名前が、式の中で使えないものです。パラメーターでは `package`・`in` などの CEL の予約語と `now`、プロパティとリンクの端では `in`・`true`・`false`・`null` だけです。`params` という名前のパラメーターは使えますが、渡された入力を調べる `params` が使えなくなります。`exprLanguage: cel` と書いたファイルでだけ出ます。
 
 ```yaml
 exprLanguage: cel

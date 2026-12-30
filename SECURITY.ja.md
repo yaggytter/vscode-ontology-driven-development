@@ -6,13 +6,13 @@ Ontology-Driven Developmentは、ローカルのオントロジー文書を開�
 
 ## サポート対象
 
-セキュリティ修正は、Marketplaceで公開している最新版を対象とします。可能であれば、報告前に最新版でも再現するか確認してください。
+セキュリティ修正は、Marketplaceで公開している拡張機能の最新版と、npmで公開している`oont` CLIとcoreライブラリの最新版を対象とします。可能であれば、報告前に最新版でも再現するか確認してください。
 
 ## 脆弱性を非公開で報告する
 
 脆弱性の疑いがある内容を、公開Issueへ投稿しないでください。[GitHub Private Vulnerability Reporting](https://github.com/yaggytter/vscode-ontology-driven-development/security/advisories/new)を利用し、次の情報を添えてください。
 
-- 影響を受ける拡張機能とVS Codeのバージョン
+- 影響を受ける拡張機能またはCLIのバージョンと、VS CodeまたはNode.jsのバージョン
 - OSとワークスペースの信頼状態
 - 機密情報を除いた最小のオントロジー、または再現手順
 - 期待した動作と実際の動作
@@ -27,6 +27,7 @@ Ontology-Driven Developmentは、ローカルのオントロジー文書を開�
 - オントロジーのパースと描画は、VS Codeの拡張機能ホストとContent Security Policyで制限したWebview内で処理します。
 - 図からの編集は変更候補として生成し、文書を書き換える前に再パースします。
 - テレメトリ送信先、アカウント機能、拡張機能独自のクラウドサービスはありません。
-- RDF/XMLとJSON-LDは表示専用です。Turtleへ変換する場合も、元ファイルとは別の新規文書を作成します。
+- 図から編集できるのは、TurtleとObject OntologyのYAMLだけです。ほかの形式は表示専用です。変換すると新しい文書ができ、元のファイルは変わりません。
+- `oont` CLIは、`oont.config.yaml`からコマンドを実行せず、ネットワークにも接続しません。
 
 これらの仕組みはリスクを抑えるためのもので、ソース管理やレビューの代わりではありません。出所が不明なオントロジーは信頼できないデータとして扱い、大切なファイルはバックアップしてください。

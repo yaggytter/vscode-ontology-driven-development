@@ -50,7 +50,7 @@ Requirements → Ontology → Review → Design → Implementation → Verificat
 | Implementation | Implement from the ontology. Give AI agents the ontology as context. | Code and tests | `oont export summary` and `oont export tools` (the same output as the extension's exports). |
 | Verification | Check that the implementation matches the ontology, for example that every action type has a test. | Test results | [`oont check`](../reference/cli.md#oont-check) and [tests that run the examples](../reference/cli.md#oont-export-cases). Review the rest. |
 
-When a requirement changes, change the ontology before the code. The diff of the ontology then explains the scope of the change. SPARQL can answer impact questions such as "which actions modify Booking?".
+When a requirement changes, change the ontology before the code. The diff of the ontology then explains the scope of the change. [`oont impact`](../reference/cli.md#oont-impact) lists the actions, requirements, code and agent tools that the change reaches. SPARQL answers questions such as "which actions modify Booking?".
 
 ## From requirements to an ontology
 
@@ -64,7 +64,8 @@ Read the requirements and pull out the following, in this order:
 | Operations (verbs, use cases) | `actionTypes`, `parameters`, `rules` | Reserve, cancel, check in |
 | Business rules and constraints | `validations` | No overlapping bookings |
 | Notifications and other effects | `sideEffects` | Notify the organizer when a booking is released |
-| Concrete examples | `objects` | Room A, capacity 4 |
+| Concrete examples | `objects`, and `examples` of an action | Room A, capacity 4; 4 people pass, 5 are rejected |
+| In which state an operation is possible | `allowedFrom` | Only a reserved booking can be cancelled |
 
 While you extract, ask these questions. Take the ones you cannot answer to the business.
 
@@ -94,6 +95,8 @@ The [hands-on tutorial](tutorial-requirements-to-ontology.md) goes through these
 | See mistakes while you write | The Problems panel: broken references, unknown fields, and the [requirement diagnostics](../reference/object-ontology-format.md#requirement-diagnostics) |
 | Review with the business | The diagram (`Cmd+Alt+O` / `Ctrl+Alt+O`), the Inspector's **Requirements** section, the **Actions** panel |
 | Trace requirements | SPARQL example **9. Requirements and the elements that realize them**, or the `## Requirements` section of the LLM summary |
+| See what a change of the ontology reaches | [`oont impact`](../reference/cli.md#oont-impact) |
+| Agree on the states with the business | [`oont export states`](../reference/cli.md#oont-export-states), or **ODD: Export State Diagram (Mermaid)...** |
 | Notice when a change gives an important question another answer | [`oont questions`](../reference/cli.md#oont-questions) |
 | Check in CI or from an agent | [`oont validate`](../reference/cli.md), or [`oont check`](../reference/cli.md#oont-check) for all checks together |
 | Hand the ontology to an AI agent | `oont export summary` / `oont export tools`, or the matching **ODD: Export ...** commands ([Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md)) |

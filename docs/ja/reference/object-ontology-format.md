@@ -304,8 +304,8 @@ name: Meeting Room Booking
 ```
 
 - ファイル全体に効きます。書ける値は `cel` だけです。
-- 書かなければ、ツールは式を読みません。お知らせも出しません。`expr` は必須ではないので、CEL で書けない条件は `description` だけを書きます。
-- 読めない式、知らない名前を使った式、型の合わない式はエラーになります。エラーがあると、書き出しと図からの編集が止まります。
+- 書かなければ、ツールは式を読みません。そのことを知らせるのは、[例](#例)のあるアクション型だけです（お知らせの `example-not-evaluated`）。`expr` は必須ではないので、CEL で書けない条件は `description` だけを書きます。
+- 読めない式、知らない名前を使った式、型の合わない式はエラーになります。エラーがあると、書き出しが止まります。図からの編集はできます。
 - ツールが式を評価するのは、[例](#例)を確かめるときだけです。例がなければ、`<=` のつもりで `attendees > room.capacity` と書いても、気付きません。
 - 要約に `Expressions are written in CEL.`、Turtle に `oont:exprLanguage "cel"` が出ます。アクションパネルの式には `CEL` と付きます。
 
@@ -587,7 +587,7 @@ requirements:
 
 ## 要件の診断
 
-すべての診断にコードが付きます。CLI ではメッセージの末尾に角かっこで、JSON 出力では `code` に入ります。[診断の一覧](diagnostics.md)に、コードごとの例と直し方があります。要件の診断は次の6つです。
+すべての診断にコードが付きます。CLI ではメッセージの末尾に角かっこで、JSON 出力では `code` に入ります。[診断の一覧](diagnostics.md)に、コードごとの例と直し方があります。要件の診断は次の7つです。
 
 | コード | 重大度 | 出る条件 | メッセージの例 |
 | --- | --- | --- | --- |
@@ -597,10 +597,11 @@ requirements:
 | `requirement-duplicate-reference` | 警告 | 1つの参照リストに同じ ID が2回以上ある。モデルには1つだけ残ります | `Requirement "REQ-001" is listed more than once.` |
 | `requirement-id-invalid` | エラー | ID が規則に合わない。同じ ID に `requirement-undefined` は重ねて出しません | `Invalid requirement ID "REQ 2". Use letters, digits, "_", "-" or ".", starting with a letter.` |
 | `requirement-title-missing` | エラー | マッピング形式の台帳項目に `title` がない | `Requirement "REQ-001" needs a title.` |
+| `requirement-source-missing` | お知らせ | `source` のファイルがない。URL と絶対パスは調べません | `The file "requirement.md" does not exist next to this ontology.` |
 
 ## お知らせ
 
-お知らせ（info）は、直さなくても使えるものの、知っておいたほうがよいことです。`oont validate` の終了コードは、`--strict` を付けても変わりません。「問題」パネルでは「情報」として出ます。
+お知らせ（info）は、直さなくても使えるものの、知っておいたほうがよいことです。`oont validate` の終了コードは、`--strict` を付けても変わりません。「問題」パネルでは「情報」として出ます。次の2つは `namespace` についてのものです。ほかのお知らせは[診断の一覧](diagnostics.md)にあります。
 
 | コード | 出るとき | メッセージの例 |
 | --- | --- | --- |
@@ -619,9 +620,9 @@ Room:
 ```
 
 - キーは `^x-[A-Za-z0-9][A-Za-z0-9_.-]*$` に一致させます。値はスカラー、リスト、マッピングのどれでも構いません。
-- 決まったフィールドを持つマッピングならどこにでも書けます。トップレベル、オブジェクト型、インターフェース、リンク型、リンクの端（`from`・`to`）、プロパティ（マッピング形式）、アクション型、パラメーター、ルール、validation（マッピング形式）、台帳の項目（マッピング形式）です。
+- 決まったフィールドを持つマッピングならどこにでも書けます。トップレベル、オブジェクト型、インターフェース、リンク型、リンクの端（`from`・`to`）、プロパティ（マッピング形式）、アクション型、パラメーター、ルール、validation（マッピング形式）、`trigger`、`approval`、`examples` の各項目、`exampleDefaults`、台帳の項目（マッピング形式）です。
 - `objectTypes:` や `properties:` のように名前を並べるマッピングのキーには使えません。`objects:` にも書けません。
-- 診断は出ず、図から編集しても消えません。要約、ツール定義、RDF には出力しません。
+- 診断は出ず（YAML のエイリアスが多すぎて読めない値の [`extension-unreadable`](diagnostics.md#extension-unreadable) を除く）、図から編集しても消えません。要約、ツール定義、RDF には出力しません。
 - 使いすぎないでください。使ってみて役に立った `x-` フィールドは、正式なフィールドとして提案します（`trigger` は `x-trigger` から正式になりました）。読まれなくなったものは消します。
 - ファイルのパスなどの実装の詳細は、オントロジーに書きません。コードの側が `// Ontology:` コメントでオントロジーを指し、`oont trace` がそれを読みます。[CLI リファレンス](cli.md#oont-trace)を参照してください。
 - 保存先や UI についてのメモを消す前に、そこに書いてある挙動を `description` に移します。保存先のメモには、変更より前に書いたレコードの読み方のような決まりが紛れていることがあります。

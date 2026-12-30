@@ -9,6 +9,7 @@
 ## Verification / 確認内容
 
 - [ ] `npm run verify`
+- [ ] `npm run ontology:all` (the ontology was changed and committed before the code) / オントロジーをコードより先に直してコミットした
 - [ ] `npm run test:integration` when extension-host behavior changed / 拡張機能ホストの動作を変えた場合
 - [ ] `npm run package` when release assets changed / 公開物を変えた場合
 - [ ] English and Japanese UI/docs updated / 英語・日本語のUI・文書を更新

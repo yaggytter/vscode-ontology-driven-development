@@ -27,6 +27,9 @@ body:
       label: Area / 対象
       options:
         - Diagram and Inspector / 図とInspector
+        - Object Ontology format and diagnostics / Object Ontology の形式と診断
+        - oont CLI
+        - Exports for AI agents / AIエージェント向けのエクスポート
         - Turtle editing / Turtle編集
         - Format support / 対応形式
         - Language features / 言語機能

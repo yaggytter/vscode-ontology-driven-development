@@ -73,7 +73,7 @@ export function requirementIri(ns: string, requirementId: string): string {
   return `${ns}requirement/${encodeURIComponent(requirementId)}`;
 }
 
-/** Only validations that reference requirements become resources (P1 spec 4.6). */
+/** The resource of one validation, by its 1-based position in the action type. */
 export function validationIri(ns: string, actionName: string, index: number): string {
   return `${ns}action/${actionName}/validation/${index + 1}`;
 }

@@ -12,15 +12,15 @@ body:
   - type: input
     id: extension-version
     attributes:
-      label: Extension version / 拡張機能バージョン
+      label: Extension or oont CLI version / 拡張機能または oont CLI のバージョン
       placeholder: 0.10.2
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: VS Code and OS / VS CodeとOS
-      placeholder: VS Code 1.96.0, macOS 15.0
+      label: VS Code or Node.js, and OS / VS Code または Node.js と OS
+      placeholder: VS Code 1.96.0 (or Node.js 22.12.0), macOS 15.0
     validations:
       required: true
   - type: dropdown
@@ -28,6 +28,8 @@ body:
     attributes:
       label: Ontology format / オントロジー形式
       options:
+        - Object Ontology (YAML)
+        - Object Ontology (JSON)
         - Turtle
         - TriG
         - N-Triples

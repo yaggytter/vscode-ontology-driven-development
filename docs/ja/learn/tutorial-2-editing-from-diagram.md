@@ -4,7 +4,7 @@
 
 ## 「編集可能」とはどういう意味か
 
-ノードが**点線の枠**で表示され、Inspector 上のフィールドが操作可能になっているのが「編集可能」の目印です。これは、その `rdfs:label`（プロパティの場合は宣言自体）を対象エンティティへ安全に書き戻せる場合を意味します。通常のフラットな Turtle ファイルであれば、ほとんどの場合これに該当します。**該当しない**のは:
+ノードが「編集可能」で、Inspector の欄を操作できるのは、その `rdfs:label`（プロパティの場合は宣言自体）を安全に書き戻せるときです。通常のフラットな Turtle ファイルであれば、ほとんどの場合これに該当します。**該当しない**のは:
 
 - 既存の `rdfs:label` が複数行（三重引用符）の文字列である場合
 - 空白ノードのプロパティリスト（`[ ... ]`）や RDF コレクション（`( ... )`）の中にネストしてしか登場しないエンティティ
@@ -15,44 +15,47 @@
 ## エンティティをリネームする
 
 1. （**「ODD: サンプルオントロジーを作成...」** から）`samples/neighborhood-garden.ttl` を開き、図を表示します（既定でスキーマビューが開きます）。
-2. **Riverside Garden** ノードをクリックします。右側に Inspector が開き、名前欄に `Riverside Garden` と表示されます。
-3. 名前欄をクリアして `Riverside Community Garden` と入力し、Enter を押す（またはフォーカスを外す）と確定します。
+2. **Garden** ノードをクリックします。右側に Inspector が開き、名前欄に `Garden` と表示されます。
+3. 名前欄をクリアして `Community Garden` と入力し、Enter を押す（またはフォーカスを外す）と確定します。
 4. テキストエディタを見てみましょう。以下の行が
 
    ```turtle
-   :riversideGarden a :Garden ; rdfs:label "Riverside Garden"@en ; :containsPlot :sunnyPlot .
+   :Garden a owl:Class ; rdfs:label "Garden"@en ; rdfs:subClassOf :Place .
    ```
 
    次のように変わります。
 
    ```turtle
-   :riversideGarden a :Garden ; rdfs:label "Riverside Community Garden"@en ; :containsPlot :sunnyPlot .
+   :Garden a owl:Class ; rdfs:label "Community Garden"@en ; rdfs:subClassOf :Place .
    ```
 
    ファイルの他の部分は一切変わりません。再整形もされず、プレフィックスの順番もコメントもそのままです。
 
 ## プロパティを追加する
 
-Inspector の「プロパティ」一覧の各行には名前欄と型のドロップダウンがあり、一覧の下に **+ Property** ボタンがあります。
+Inspector の「プロパティ」一覧の各行には名前欄と型のドロップダウンがあり、一覧の下に **+ プロパティ** ボタンがあります。
 
 1. **Plot** ノードをクリックします。
-2. **+ Property** をクリックし、`wateringFrequency` と入力して確定します。
+2. **+ プロパティ** をクリックし、`watering frequency` と入力して確定します。
 3. ファイルの末尾に新しい文が追加されます。
 
    ```turtle
-   :wateringFrequency a owl:DatatypeProperty ;
-     rdfs:label "wateringFrequency" ;
-     rdfs:domain :Plot ;
-     rdfs:range xsd:string .
+   <https://example.org/ontology/neighborhood-garden#wateringFrequency>
+     <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#DatatypeProperty> ;
+     <http://www.w3.org/2000/01/rdf-schema#label> "watering frequency" ;
+     <http://www.w3.org/2000/01/rdf-schema#domain> <https://example.org/ontology/neighborhood-garden#Plot> ;
+     <http://www.w3.org/2000/01/rdf-schema#range> <http://www.w3.org/2001/XMLSchema#string> .
    ```
 
-4. Inspector に戻り、ドロップダウンから型を変更（例: `integer`）すると、`rdfs:range` がその場で `xsd:integer` に書き換わります。
+   識別子は、入力した名前から作られます。生成した文は、プレフィックスではなく完全な IRI で書かれます。意味は同じです。
+
+4. Inspector に戻り、ドロップダウンから型を変更（例: `integer`）すると、`rdfs:range` がその場で `<http://www.w3.org/2001/XMLSchema#integer>` に書き換わります。
 
 ## クラスを追加し、関係で別のクラスとつなぐ
 
-1. ツールバーの **+ Class** をクリックし、名前（例: `Compost`）を入力して確定します。新しい `owl:Class` ノードが表示され、自動的に選択状態になります。
-2. ツールバーの **Connect** をクリックし、次に起点となる **Plot** ノード、続いて新しく作った **Compost** ノードの順にクリックします。関係の名前を尋ねられるので、`receivesCompost` などと入力します。
-3. `rdfs:domain :Plot` と `rdfs:range :Compost` を持つ新しい `owl:ObjectProperty` が追記されます。2回目のクリックの前であれば **Esc** キーでいつでもキャンセルできます。
+1. ツールバーの **+ クラス** をクリックし、名前（例: `Compost`）を入力して確定します。新しい `owl:Class` ノードが表示され、自動的に選択状態になります。
+2. ツールバーの **関係を作成** をクリックし、次に起点となる **Plot** ノード、続いて新しく作った **Compost** ノードの順にクリックします。関係の名前を尋ねられるので、`receives compost` などと入力します。
+3. `Plot` を `rdfs:domain`、`Compost` を `rdfs:range` とする新しい `owl:ObjectProperty`（`receivesCompost`）が追記されます。2回目のクリックの前であれば **Esc** キーでいつでもキャンセルできます。
 
 ## 安全性: 検証に失敗したらどうなるか
 
@@ -71,7 +74,7 @@ Inspector の名前欄の編集では、エンティティの `rdfs:label` が�
 
 ## プロパティや関係を削除する
 
-Inspector の宣言由来のプロパティ行には小さな 🗑 ボタンが、選択中の宣言由来の関係（`owl:ObjectProperty` — `subClassOf`/`skosBroader` の辺は対象外）には専用の **Delete** ボタンがあります。削除すると、そのプロパティ／関係の宣言全体（`;` でつながったすべての文）が1つの単位としてまとめて消え、ファイルの他の部分には触れません。
+Inspector の宣言由来のプロパティ行には小さな 🗑 ボタンが、選択中の宣言由来の関係（`owl:ObjectProperty` — `subClassOf`/`skosBroader` の辺は対象外）には専用の **削除** ボタンがあります。削除すると、そのプロパティ／関係の宣言全体（`;` でつながったすべての文）が1つの単位としてまとめて消え、ファイルの他の部分には触れません。
 
 そのプロパティ／関係がファイル内の他の場所でまだ使われている場合（述語として使われている、例: `:lemonBalm :growsIn :sunnyPlot`、あるいは `owl:inverseOf` などから参照されている場合）は、削除前に確認ダイアログが表示され、削除するとどれだけの箇所が存在しないものを指すことになるかを教えてくれます。
 
@@ -82,6 +85,6 @@ Inspector の宣言由来のプロパティ行には小さな 🗑 ボタンが�
 
 ## 図からまだできないこと
 
-**クラス**の削除や、`subClassOf`/`skosBroader` の**辺**の削除はまだ実装されていません。例えば Inspector の説明欄を空にしようとすると、テキストを黙って破棄するのではなく「未対応」であることを説明するトーストが表示されます。クラスの宣言は通常ファイル内の他の多くの場所から参照されており（ドメイン/レンジとして使うすべてのプロパティ、すべてのサブクラス、すべての個体など）、安全に削除するにはプロパティや関係の単純で自己完結した宣言よりもずっと大掛かりな参照チェックが必要です。今のところは、テキストエディタで該当行を直接削除してください。保存すれば図に反映されます。
+**クラス**の削除や、`subClassOf`/`skosBroader` の**辺**の削除はまだ実装されていません。例えば Inspector の説明欄を空にしようとすると、テキストを黙って破棄するのではなく「未対応」であることを説明するトーストが表示されます。クラスの宣言は通常ファイル内の他の多くの場所から参照されており（ドメイン/レンジとして使うすべてのプロパティ、すべてのサブクラス、すべての個体など）、安全に削除するにはプロパティや関係の単純で自己完結した宣言よりもずっと大掛かりな参照チェックが必要です。今のところは、テキストエディタで該当行を直接削除してください。入力が落ち着くと、図に反映されます。
 
 次へ: [チュートリアル3: 既存の .owl ファイルを取り込む](tutorial-3-importing-owl.md)

@@ -12,7 +12,7 @@ To run this setup end to end, with Claude Code as the agent and a ready-made MCP
 
 - **Shared vocabulary.** The agent sees exact API names such as `Shipment`, `vehicleId` and `assignVehicle`, so it does not have to guess at field names.
 - **Links instead of guessed joins.** "Each Shipment has exactly one Vehicle via `vehicle`" tells the agent how to get from a shipment to its van. It does not have to infer that `depotId` probably matches something.
-- **Actions are the only writes.** Each action type becomes one typed tool. The agent cannot invent an `updateShipment` call that does not exist.
+- **Actions are the only writes.** Each action type that agents may call becomes one typed tool ([`callers`](../reference/object-ontology-format.md#callers) can exclude some). The agent cannot invent an `updateShipment` call that does not exist.
 - **Guard rails.** Validations ("the vehicle must be available") and approval flows are written next to the action. The agent reads them in the tool description, and your backend enforces them.
 - **One source of truth.** Tool definitions are generated from the same file you see in the diagram. Change the ontology, re-export, and the tools follow.
 
@@ -76,7 +76,7 @@ The full document also lists the other types, the `Trackable` interface, the rem
 
 ## 2. Export the agent tools
 
-Run **ODD: Export Actions as AI Agent Tools (JSON Schema)...**, or click **Export as agent tools** in the Actions panel. You get an untitled JSON document shaped as `{ "source": {...}, "tools": [...] }`, with one tool per action type. From the command line, `oont export tools delivery-ops.oont.yaml -o delivery-ops.tools.json` writes the same JSON. These are two of the four tools, exactly as exported:
+Run **ODD: Export Actions as AI Agent Tools (JSON Schema)...**, or click **Export as agent tools** in the Actions panel. You get an untitled JSON document shaped as `{ "source": {...}, "tools": [...] }`, with one tool per action type that agents may call (here, all four). From the command line, `oont export tools delivery-ops.oont.yaml -o delivery-ops.tools.json` writes the same JSON. These are two of the four tools, exactly as exported:
 
 ```json
 {
@@ -163,7 +163,7 @@ Two things the extension does **not** do:
 
 ## 4. Wire it up
 
-**Tools.** The `tools` array has the shape MCP's `tools/list` returns. Serve it as-is and leave out `source`, which is only there to record where the tools came from. For a function-calling API, rename `inputSchema` to the field that API expects, such as `input_schema` in the Anthropic Messages API or `parameters` in OpenAI function calling.
+**Tools.** The `tools` array has the shape MCP's `tools/list` returns. Serve it as-is and leave out `source`, which is only there to record where the tools came from. For a function-calling API, rename `inputSchema` to the field that API expects, such as `input_schema` in the Anthropic Messages API or `parameters` in OpenAI function calling. Leave out `annotations` there: it is an MCP field, which tools have when their action states `reversible` or `approval`.
 
 **Enforcement.** Your handler checks the preconditions before it writes anything. The sketch below shows `assignVehicle`.
 
@@ -227,7 +227,7 @@ read the reason and choose another option instead of retrying unchanged.
 
 Create **Support Desk (Object Ontology)** from the samples (`support-desk.oont.yaml`). Two customers report damaged items.
 
-- **TK-301**: earbuds arrived cracked. Order OR-7001 totals 6,000 JPY with nothing refunded yet, and the earbuds cost 4,800 JPY. All three `issueRefund` preconditions hold: the amount fits what is left of the order, the order was placed on 2026-05-02 (eight days before the ticket, within 30 days), and the amount is 10,000 JPY or less. Your server evaluates `daysSince` with its own clock, so these sample dates only work inside the scenario.
+- **TK-301**: earbuds arrived cracked. Order OR-7001 totals 6,000 JPY with nothing refunded yet, and the earbuds cost 4,800 JPY. All three `issueRefund` preconditions hold: the amount fits what is left of the order, the order was placed on 2026-05-02 (eight days before the ticket, within 30 days), and the amount is 10,000 JPY or less. Your server evaluates the 30-day rule with its own clock (`now` in the expression), so these sample dates only work inside the scenario.
 - **TK-302**: a speaker box was crushed. Order OR-7002 is 24,800 JPY, which is over the limit. The `issueRefund` description already says "Use requestRefundApproval for anything over 10,000 JPY", so the agent asks for approval instead:
 
 ```json

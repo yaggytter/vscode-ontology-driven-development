@@ -9,17 +9,19 @@ npm install @yaggytter/object-ontology-core
 ```
 
 ```ts
-import { parseObjectOntology, buildContextSummary, agentToolsJson, objectOntologyToTurtle } from "@yaggytter/object-ontology-core";
+import { checkObjectOntology, buildContextSummary, agentToolsJson, objectOntologyToTurtle } from "@yaggytter/object-ontology-core";
 
-const { ontology, diagnostics } = parseObjectOntology(text); // syntax, shape and semantic diagnostics
-if (ontology) {
+const { ontology, diagnostics } = checkObjectOntology(text); // what `oont validate` finds in one file; pass { fileExists } to also check `source` files
+if (ontology && !diagnostics.some((d) => d.severity === "error")) {
   const summary = buildContextSummary(ontology); // Markdown for an LLM's context
   const tools = agentToolsJson(ontology); // action types as agent tool definitions
   const turtle = await objectOntologyToTurtle(ontology); // the RDF projection
 }
 ```
 
-It also has the checks behind `oont trace`, `oont coverage`, `oont commits`, `oont impact` and `oont review-context` (`checkTrace`, `checkCoverage`, `checkCommit`, `analyzeImpact`, `buildReviewContext`), and the JSON Schema at `@yaggytter/object-ontology-core/schemas/object-ontology.schema.json`.
+`parseObjectOntology` does the same without running the examples and without comparing `allowedFrom` with the expressions.
+
+It also has what is behind the other `oont` commands: `checkTrace`, `checkCoverage`, `checkCoverageResults`, `checkCommit`, `analyzeImpact`, `buildReviewContext`, `parseProjectConfig` (`oont.config.yaml`), `parseQuestions` and `askQuestion`, `sliceOntology`, `buildStateDiagram` and `casesJson`. The JSON Schemas are at `@yaggytter/object-ontology-core/schemas/`: `object-ontology.schema.json`, `oont-config.schema.json` and `ontology-questions.schema.json`.
 
 The API follows the extension's version and may change before 1.0.
 

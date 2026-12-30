@@ -3,9 +3,9 @@
 | Format | Extensions | Diagram | SPARQL | Edit from diagram | Rename (F2) |
 | --- | --- | --- | --- | --- | --- |
 | Turtle | `.ttl`, `.turtle` | ✅ | ✅ | ✅ | ✅ |
-| TriG | `.trig` | ✅ | ✅ | — | — |
-| N-Triples | `.nt` | ✅ | ✅ | — | — |
-| Notation3 | `.n3` | ✅ | ✅ | — | — |
+| TriG | `.trig` | ✅ | ✅ | Convert to Turtle first (only without named graphs) | — |
+| N-Triples | `.nt` | ✅ | ✅ | Convert to Turtle first | — |
+| Notation3 | `.n3` | ✅ | ✅ | Convert to Turtle first (only without rules or formulas) | — |
 | RDF/XML | `.rdf`, `.owl` | ✅ | ✅ | Convert to Turtle first | — |
 | JSON-LD | `.jsonld` | ✅ | ✅ | Convert to Turtle first | — |
 | Object Ontology (YAML) | `.oont.yaml`, `.oont.yml` | ✅ | ✅ | ✅ | — |
@@ -28,7 +28,7 @@ RDF/XML and JSON-LD would each need their own from-scratch position-tracking par
 
 ## Limits even within Turtle
 
-Not every part of a valid Turtle file is diagram-editable. A node shows a **dashed border** (editable) only when it doesn't run into one of these:
+Not every part of a valid Turtle file is diagram-editable. A node is editable only when it doesn't run into one of these:
 
 | Situation | What happens |
 | --- | --- |
@@ -51,15 +51,15 @@ If verification fails, nothing is written, and you'll see an error explaining wh
 
 ## Object Ontology files
 
-Object Ontology documents are YAML (or JSON) files whose name ends in `.oont.yaml`, `.oont.yml`, or `.oont.json`. They keep VS Code's normal YAML/JSON language mode, so syntax highlighting and other YAML tooling keep working; the extension recognizes them by file name. An untitled YAML document whose first key is `objectOntology` is recognized too, which is how samples opened with **Create Sample Ontology...** work before you save them. Ordinary `.yaml`, `.json`, and `.jsonld` files are never treated as Object Ontologies.
+Object Ontology documents are YAML (or JSON) files whose name ends in `.oont.yaml`, `.oont.yml`, or `.oont.json`. They keep VS Code's normal YAML/JSON language mode, so syntax highlighting and other YAML tooling keep working; the extension recognizes them by file name. An untitled YAML or JSON document whose first key is `objectOntology` is recognized too, which is how samples opened with **Create Sample Ontology...** work before you save them. Ordinary `.yaml`, `.json`, and `.jsonld` files are never treated as Object Ontologies.
 
-The top-level keys are `objectOntology` (the format version, `1`), `name`, `description`, `namespace` (optional IRI for the RDF projection), `objectTypes`, `interfaces`, `linkTypes`, `actionTypes`, `objects` (optional example data), and `requirements` (an optional requirements registry). The full shape is defined by the bundled JSON Schema, `schemas/object-ontology.schema.json`, which VS Code applies to `*.oont.json` automatically and the Red Hat YAML extension applies to `*.oont.yaml`. [Your First Object Ontology](../learn/tutorial-5-object-ontology.md) walks through every section, and the [Object Ontology Format Reference](object-ontology-format.md) lists every field.
+The top-level keys are `objectOntology` (the format version, `1`), `name`, `description`, `namespace` (optional IRI for the RDF projection), `exprLanguage` (optional; with `cel`, the tools check the expressions), `objectTypes`, `interfaces`, `linkTypes`, `actionTypes`, `objects` (optional example data), and `requirements` (an optional requirements registry). The full shape is defined by the bundled JSON Schema, `schemas/object-ontology.schema.json`, which VS Code applies to `*.oont.json` automatically and the Red Hat YAML extension applies to `*.oont.yaml`. [Your First Object Ontology](../learn/tutorial-5-object-ontology.md) walks through every section, and the [Object Ontology Format Reference](object-ontology-format.md) lists every field.
 
 ### Requirement IDs and `x-` fields
 
 Two optional additions to version 1 need no change to existing files:
 
-- **Requirement IDs**: a top-level `requirements:` registry (ID → title) and `requirements: [ID, ...]` references on object types, interfaces, link types, action types and validations. Six diagnostics, such as `requirement-undefined` (error) and `requirement-unreferenced` (warning), check them. The Inspector and the Actions panel show each element's requirements. In the RDF projection, requirements become `oont:Requirement` resources that elements point to with `oont:satisfies`, so SPARQL can trace them.
+- **Requirement IDs**: a top-level `requirements:` registry (ID → title) and `requirements: [ID, ...]` references on object types, interfaces, link types, action types and validations. Seven diagnostics, such as `requirement-undefined` (error) and `requirement-unreferenced` (warning), check them. The Inspector and the Actions panel show each element's requirements. In the RDF projection, requirements become `oont:Requirement` resources that elements point to with `oont:satisfies`, so SPARQL can trace them.
 - **`x-` extension fields**: keys starting with `x-` are allowed in every mapping with fixed fields. They raise no warnings, are kept by diagram edits, and are left out of the exports and the RDF projection.
 
 The [`oont` CLI](cli.md) reads the same files and reports the same diagnostics outside VS Code, plus [`namespace-shared`](object-ontology-format.md#info) when several files have the same namespace.

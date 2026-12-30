@@ -43,9 +43,9 @@ oont --version
 | --- | --- |
 | `validate` | ファイルやディレクトリを検証し、診断を表示します。 |
 | `trace` | すべてのアクション型が、そのコードとテストの `Ontology:` コメントで名指しされているかを確かめます。 |
-| `coverage` | 各 validation の要件が、そのアクション名と一緒にアクションのテストに書かれているかを確かめます。 |
+| `coverage` | 各 validation が、アクションのテストに書かれているかを確かめます。`id` があればその名前で、なければ要件とアクション名で数えます。 |
 | `commits` | 各コミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあるかを確かめます。 |
-| `check` | `oont.config.yaml` に書いたとおりに、上の検査をまとめて回します。 |
+| `check` | `oont.config.yaml` に書いたとおりに、`validate`、`trace`、`coverage`、書き出したファイルの比較、`questions`、`commits` をまとめて回します。 |
 | `impact` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツールを一覧にします。 |
 | `questions` | ファイルに書いた問いをオントロジーに聞き、人が確かめた答えと比べます。 |
 | `review-context` | Git の範囲をオントロジーに照らしてレビューするための材料を Markdown で書き出します。 |
@@ -82,17 +82,17 @@ oont --version
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:86:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:88:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:13:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 1 error, 2 warnings
 ```
 
 問題がなければ集計の行だけが出ます。
 
 ```text
-$ oont validate packages/vscode/samples
-5 files checked: 0 errors, 0 warnings
+$ oont validate packages/vscode/samples/room-booking.oont.yaml
+1 file checked: 0 errors, 0 warnings
 ```
 
 診断のメッセージは英語です。
@@ -117,11 +117,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-04\" is not defined in requirements.",
           "range": {
             "start": {
-              "line": 86,
+              "line": 88,
               "column": 20
             },
             "end": {
-              "line": 86,
+              "line": 88,
               "column": 26
             }
           }
@@ -132,11 +132,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-005\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 11,
+              "line": 12,
               "column": 3
             },
             "end": {
-              "line": 11,
+              "line": 12,
               "column": 10
             }
           }
@@ -147,11 +147,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-006\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 12,
+              "line": 13,
               "column": 3
             },
             "end": {
-              "line": 12,
+              "line": 13,
               "column": 10
             }
           }
@@ -241,7 +241,7 @@ oont coverage --strict ontology --code src
 | `id` のある validation について、テストのファイルのどの行にも、アクション型と `id` をつないだ `borrowItem/onLoan` が書かれていない。 | 警告 |
 | validation に `id` も `requirements` もない。 | 警告 |
 
-どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。そのうち validation があるものの数を、text の最後の行と JSON の `summary.uncheckedActionTypes` に必ず出します。テストが見つからなかった実行を、問題なしと見間違えないためです。警告ではなく、終了コードも変わりません。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
+どのテストのファイルにも名指しされていないアクション型は対象外です（`oont trace` が報告します）。そのうち validation があるものの数を、text の最後の行と JSON の `summary.uncheckedActionTypes` に必ず出します。テストが見つからなかった実行を、問題なしと見間違えないためです。警告ではなく、終了コードも変わりません。`--results` を付けるとすべてのアクション型を調べるので、text にこの行は出ず、JSON は 0 です。`oont coverage` はテストのファイルを文字列として読むだけで、実行はしません。テストが本当に拒否を確かめているかは分かりません。
 
 ```text
 $ oont coverage ontology --code src
@@ -255,6 +255,7 @@ ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("
 テストのファイルに名前があっても、そのテストが合格するか、そもそも動くかは分かりません。テストの結果を `--results` で渡すと、合格したテストだけを数えます。
 
 ```sh
+mkdir -p reports
 node --test --test-reporter=junit --test-reporter-destination=reports/junit.xml
 oont coverage --strict ontology --results reports/junit.xml
 ```
@@ -329,7 +330,7 @@ $ oont commits origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 
 ## `oont check`
 
-設定ファイルに書いたとおりに、上の検査をまとめて回します。CI に書くコマンドが1つで済み、検査の入れ忘れも防げます。
+設定ファイルに書いたとおりに、上の検査、書き出したファイルの比較、[`oont questions`](#oont-questions) をまとめて回します。CI に書くコマンドが1つで済み、検査の入れ忘れも防げます。
 
 ```sh
 oont check                                  # カレントディレクトリの oont.config.yaml を読む
@@ -419,7 +420,7 @@ oont impact origin/main..HEAD --ontology ontology/app.oont.yaml --code src
 $ oont impact old.oont.yaml new.oont.yaml --code src
 Changed (2)
   objectTypes.Room            properties.status.enum: added closed
-  actionTypes.cancelBooking   validations.notStarted.description changed
+  actionTypes.cancelBooking   validations.notStarted.description changed [behavior]
 
 Affected action types (3)
   reserveRoom     expression (expression uses Room.status)
@@ -445,7 +446,7 @@ Agent tools (1)
 
   | 確かさ | 意味 |
   | --- | --- |
-  | direct | アクション自身が変わった。または、そのオブジェクトを受け取る・作る・変える・消す、プロパティに値を入れる、リンクを作る・消す、要件を名指しする。 |
+  | direct | アクション自身が変わった。または、そのオブジェクトを受け取る・作る・変える・消す、プロパティに値を入れる、`allowedFrom` にそのプロパティを書いている、リンクを作る・消す、要件を名指しする。 |
   | indirect | 上と同じことを、インターフェースを通してする。 |
   | expression | validation の式が、そのプロパティかリンクを使う。[`exprLanguage: cel`](object-ontology-format.md#式) が必要です。 |
   | text match | ファイルに `exprLanguage` がなく、式に `.status` のような同じ言葉がある。別のオブジェクト型のものかもしれません。 |
@@ -651,20 +652,20 @@ oont export summary room-booking.oont.yaml            # 標準出力へ
 oont export tools room-booking.oont.yaml -o tools.json
 ```
 
-- 種類（`tools`、`summary`、`turtle`、[`cases`](#oont-export-cases)）のあとに、ファイルを1つだけ指定します。
+- 種類（`tools`、`summary`、`turtle`、[`states`](#oont-export-states)、[`cases`](#oont-export-cases)）のあとに、ファイルを1つだけ指定します。
 - `export tools` では、`--actions reserveRoom,cancelBooking` で、指定したアクション型だけをオントロジーに書いた順に出せます。アクション型にない名前と、[`callers`](object-ontology-format.md#callers) に `agent` を含まないアクション型は、使い方のエラー（終了コード 2）で、何も書き出しません。エージェントごとに、必要なツールだけを渡すときに使います。
 - `-o` がなければ標準出力に書きます。`-o <out>` を付けるとそのファイル（カレントディレクトリからの相対パス）に書き、既存のファイルは上書きします。
-- `tools`、`summary`、`turtle` の出力は、拡張機能の同名のエクスポートとまったく同じです。たとえば `examples/claude-code/object-ontology-mcp/delivery/` の配送サンプルに `oont export tools` を実行すると、同梱の `delivery-ops.tools.json` と1バイトも違わない出力になります。
+- `tools`、`summary`、`turtle`、`states` の出力は、拡張機能の同名のエクスポートとまったく同じです。たとえば `examples/claude-code/object-ontology-mcp/delivery/` の配送サンプルに `oont export tools` を実行すると、同梱の `delivery-ops.tools.json` と1バイトも違わない出力になります。
 - 診断は標準エラーに書きます。**ファイルにエラーがあると何も出力せず**、終了コード 1 で終わります。警告だけならエクスポートします。
 
 ```text
 $ oont export summary room-booking.oont.yaml
-room-booking.oont.yaml:86:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:88:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:13:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 ```
 
-名前が `*.oont.yaml|yml|json` でなく、先頭のキーも `objectOntology` でないファイルは、中身を読む前に終了コード 2 で止まります（`validate` と同じ判定です）。
+名前が `*.oont.yaml|yml|json` でなく、先頭のキーも `objectOntology` でないファイルは、検証する前に終了コード 2 で止まります（`validate` と同じ判定です）。
 
 ```text
 $ oont export summary notes.yaml
@@ -695,7 +696,7 @@ stateDiagram-v2
 - `[*]` から出る線は作成、`[*]` へ入る線は削除です。状態を変えないアクションは、同じ状態に戻る線になります。
 - ルールが状態にパラメーターを入れるとき（`status: $newStatus`）は、その `enum` の値すべてに線を引きます。
 - `%% Not drawn (no allowedFrom)` は、状態を変えるのに、どの状態からかを書いていないアクションです。どの状態からでもできる、とは決めつけません。`%% Not drawn (sets no state)` は、状態を入れずにモノを作るアクションです。どちらも図には出ないコメントなので、文字のほうで読んでください。
-- `%% No action leaves` は、ほかの状態へ出ていく線のない状態です。終わりの状態か、書き忘れです。
+- `%% No action leaves` は、ほかの状態へ出ていく線のない状態です。終わりの状態か、書き忘れです。`allowedFrom` がなくて描いていないアクションがあるときは `%% No drawn action leaves` と出ます。描いていないアクションが、その状態から出ていくかもしれません。
 - プロパティが2つ以上あるときは、1つの図の中で枠に分けます。
 - そのプロパティが `allowedFrom` に1つも出てこなければ、`-o` を付けても何も書きません。標準エラーに知らせて、終了コード 0 で終わります。
 
@@ -794,7 +795,7 @@ oont slice booking.oont.yaml reserveRoom --format summary   # LLM のコンテ�
 | 1 | `validate`・`trace`・`coverage`：エラーがある（`--strict` のときはエラーか警告がある）。`commits`：エラーのあるコミットがある。`check`：問題のある検査がある。`impact`：`--fail-on` に書いたものが当てはまる。`questions`：答えが違う、聞けない問いか答えのない問いがある、またはオントロジーにエラーがある。`export`：ファイルにエラーがあり、何も出力していない。 |
 | 2 | コマンドを実行できなかった。使い方の誤り（未知のコマンド・オプション・形式・エクスポートの種類、引数の不足）、ファイルの読み書きができない、直接指定したファイルが Object Ontology ではない、指定したパスに Object Ontology のファイルが1つもない。`trace`・`coverage`・`questions` では、YAML か JSON として解析できないファイルがある（`oont validate` で詳細を確かめてください）。`questions` では、問いのファイルに知らない項目があるか、項目が足りない。`commits`・`impact`・`review-context`・`slice --changed` では、Git のリポジトリの外にいる、範囲やコミットを Git が解決できない。`impact`・`review-context`・`slice --changed` では、範囲が `<base>..<head>` の形でないか、共通のコミットが見つからない。`impact` では、どちらかの版にエラーがある。`slice` では、ファイルにエラーがある、知らない名前を書いた、`-o` が元のファイルを指している。`check` では、使える `oont.config.yaml` がないか、回せない検査がある。 |
 
-終了コード 2 のときは、理由と使い方を標準エラーに表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
+終了コード 2 のときは、理由と使い方を標準エラーに表示します。書き出し先に書けないときは、理由だけを表示します。ただし `oont check` は、設定ファイルが使えないときに使い方を表示せず、回せない検査があればレポートの中に書きます。例を示します。
 
 ```text
 $ oont validate notes.yaml
@@ -832,7 +833,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: npm install -g @yaggytter/object-ontology-cli@0.7
+      # 自分の CI では、手元と同じ版に固定してください: @yaggytter/object-ontology-cli@<版>
+      - run: npm install -g @yaggytter/object-ontology-cli
       - name: Validate ontologies
         run: oont validate docs/ontology --strict
 ```
@@ -846,7 +848,7 @@ npm test
 oont check --commits "$BASE_SHA..$HEAD_SHA"
 ```
 
-結果を別のツールで読むときは `--format json` を使い、`summary.errors` と `summary.warnings` を見てください。
+結果を別のツールで読むときは `--format json` を使います。`validate`・`trace`・`coverage` では、件数が `summary.errors` と `summary.warnings` に入ります。`oont check` では、検査の名前が `summary.failed` と `summary.couldNotRun` に、各コマンドのレポートが `checks` に入ります。
 
 ## AI エージェントから使う
 
