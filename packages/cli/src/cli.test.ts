@@ -92,6 +92,18 @@ describe("oont validate (A7)", () => {
     expect((await runAsync(["validate", "--strict", "clean.oont.yaml"])).code).toBe(0);
   });
 
+  it("REQ-050 validateOntologies: counts lines and columns in the first and the last line, also with CRLF", async () => {
+    writeFileSync(join(dir, "ends.oont.yaml"), "foo: 1\r\nobjectOntology: 1\r\nname: Ends\r\n\r\nbar: 2");
+    const { files } = JSON.parse((await runAsync(["validate", "ends.oont.yaml", "--format", "json"])).out) as { files: Array<{ diagnostics: Array<{ range: { start: object } }> }> };
+    expect(files[0].diagnostics.map((d) => d.range.start)).toEqual([{ line: 1, column: 1 }, { line: 5, column: 1 }]);
+  });
+
+  it("REQ-050 validateOntologies: takes no time for the positions of thousands of diagnostics", async () => {
+    writeFileSync(join(dir, "many.oont.yaml"), `objectOntology: 1\nname: Many\n${Array.from({ length: 1000 }, (_, i) => `unknown${i}: ${"x".repeat(2000)}\n`).join("")}`);
+    const result = await runAsync(["validate", "many.oont.yaml"]);
+    expect(result.out).toContain("many.oont.yaml:1002:1: warning: ");
+  }, 10_000);
+
   it("REQ-002 validateOntologies: every line ends with the code of its diagnostic", async () => {
     writeFileSync(join(dir, "legacy.oont.yaml"), "objectOntology: 1\nname: Legacy\nfoo: 1\n");
     const result = await runAsync(["validate", "legacy.oont.yaml"]);

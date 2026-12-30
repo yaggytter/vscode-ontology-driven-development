@@ -56,6 +56,7 @@ All notable changes to Ontology-Driven Development (formerly the Ontology Viewer
 - **`oont coverage` says what it did not check.** It always reports how many action types have validations but no test file that names them (the last line of the text output, `summary.uncheckedActionTypes` in the JSON). This is not a warning and does not change the exit code.
 - **Docs**: the format reference explained `cardinality` the wrong way round. It is how many objects of the *other* side one object of this side links to, as the tools have always read it. Nothing in the tools changes.
 - **Fix: absolute paths and empty fields.** `oont commits`, `oont review-context` and `oont impact` take an absolute path for `--ontology` and `--code`. The JSON Schema accepts `trigger:`, `callers:`, `reversible:`, `reversedBy:` and `approval:` without a value, as `oont validate` does.
+- **`oont` is fast on large files with many diagnostics.** A file with 3,000 action types and as many info lines took 93 seconds, and now takes about 2.
 
 ## [0.10.2] — Cards that keep their distance
 
