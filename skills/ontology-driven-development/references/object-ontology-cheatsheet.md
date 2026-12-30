@@ -94,7 +94,7 @@ objects:                             # examples, not real data
 
 | Where | Fields |
 | --- | --- |
-| Top level | `objectOntology` (required), `name`, `description`, `namespace`, `requirements`, `objectTypes`, `interfaces`, `linkTypes`, `actionTypes`, `objects` |
+| Top level | `objectOntology` (required), `name`, `description`, `namespace`, `exprLanguage` (`cel`), `requirements`, `objectTypes`, `interfaces`, `linkTypes`, `actionTypes`, `objects` |
 | Object type | `primaryKey` (required), `titleProperty`, `displayName`, `pluralDisplayName`, `description`, `icon`, `color`, `implements`, `properties`, `requirements` |
 | Property | `type` (required): `string`, `integer`, `decimal`, `double`, `boolean`, `date`, `timestamp`, `geopoint`, or a list such as `string[]`. Also `displayName`, `description`, `unit`, `enum` (strings only), `required`, `generated` (`true`: the system makes the value when the object is created, so rules do not set it) |
 | Interface | `displayName`, `description`, `extends`, `properties`, `requirements`. Implementing types must have all its properties. |

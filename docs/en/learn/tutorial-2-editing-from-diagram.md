@@ -4,7 +4,7 @@ This is the feature that makes this extension different from a plain viewer: you
 
 ## What "editable" means
 
-A node is editable — shown with a **dashed border**, and with active fields in the Inspector — when its `rdfs:label` (and, for properties, its declaration) can be safely written back to the underlying Turtle. That's true for almost everything in a normal, flat Turtle file. It's **not** true for:
+A node is editable, with active fields in the Inspector, when its `rdfs:label` (and, for properties, its declaration) can be safely written back to the underlying Turtle. That's true for almost everything in a normal, flat Turtle file. It's **not** true for:
 
 - entities whose existing `rdfs:label` is a multi-line (triple-quoted) string,
 - entities that only appear nested inside a blank-node property list (`[ ... ]`) or an RDF collection (`( ... )`),
@@ -15,18 +15,18 @@ Those are documented, deliberate limits — see [Format Support](../reference/fo
 ## Rename an entity
 
 1. Open `samples/neighborhood-garden.ttl` (via **ODD: Create Sample Ontology...**) and open its diagram — it opens in the schema view by default.
-2. Click the **Riverside Garden** node. The Inspector opens on the right with a name field showing `Riverside Garden`.
-3. Clear it, type `Riverside Community Garden`, and press Enter (or click elsewhere to commit).
+2. Click the **Garden** node. The Inspector opens on the right with a name field showing `Garden`.
+3. Clear it, type `Community Garden`, and press Enter (or click elsewhere to commit).
 4. Look at the text editor: the line
 
    ```turtle
-   :riversideGarden a :Garden ; rdfs:label "Riverside Garden"@en ; :containsPlot :sunnyPlot .
+   :Garden a owl:Class ; rdfs:label "Garden"@en ; rdfs:subClassOf :Place .
    ```
 
    became
 
    ```turtle
-   :riversideGarden a :Garden ; rdfs:label "Riverside Community Garden"@en ; :containsPlot :sunnyPlot .
+   :Garden a owl:Class ; rdfs:label "Community Garden"@en ; rdfs:subClassOf :Place .
    ```
 
    Nothing else in the file changed — no reformatting, no reordered prefixes, no touched comments.
@@ -36,23 +36,26 @@ Those are documented, deliberate limits — see [Format Support](../reference/fo
 Every property in the Inspector's **Properties** list has a name field and a type dropdown, plus a **+ Property** button below the list.
 
 1. Click the **Plot** node.
-2. Click **+ Property**, type `wateringFrequency`, and confirm.
+2. Click **+ Property**, type `watering frequency`, and confirm.
 3. A brand-new statement gets appended to the file:
 
    ```turtle
-   :wateringFrequency a owl:DatatypeProperty ;
-     rdfs:label "wateringFrequency" ;
-     rdfs:domain :Plot ;
-     rdfs:range xsd:string .
+   <https://example.org/ontology/neighborhood-garden#wateringFrequency>
+     <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#DatatypeProperty> ;
+     <http://www.w3.org/2000/01/rdf-schema#label> "watering frequency" ;
+     <http://www.w3.org/2000/01/rdf-schema#domain> <https://example.org/ontology/neighborhood-garden#Plot> ;
+     <http://www.w3.org/2000/01/rdf-schema#range> <http://www.w3.org/2001/XMLSchema#string> .
    ```
 
-4. Back in the Inspector, change its type from the dropdown (e.g. to `integer`) — the `rdfs:range` triple updates to `xsd:integer` in place.
+   The identifier is made from the name you typed. Generated statements use full IRIs instead of prefixes; the meaning is the same.
+
+4. Back in the Inspector, change its type from the dropdown (e.g. to `integer`) — the `rdfs:range` triple updates to `<http://www.w3.org/2001/XMLSchema#integer>` in place.
 
 ## Add a class, and connect it to another with a relation
 
 1. Click **+ Class** in the toolbar, type a name (e.g. `Compost`), and confirm. A new `owl:Class` node appears and is auto-selected.
-2. Click **Connect** in the toolbar, then click the **Plot** node (the source), then the new **Compost** node (the target). You'll be prompted for the relation's name — try `receivesCompost`.
-3. A new `owl:ObjectProperty` is appended with `rdfs:domain :Plot` and `rdfs:range :Compost`. Press **Esc** at any point before the second click to cancel the connection.
+2. Click **Connect** in the toolbar, then click the **Plot** node (the source), then the new **Compost** node (the target). You'll be prompted for the relation's name — try `receives compost`.
+3. A new `owl:ObjectProperty`, `receivesCompost`, is appended with `Plot` as its domain and `Compost` as its range. Press **Esc** at any point before the second click to cancel the connection.
 
 ## Safety: what happens if verification fails
 
@@ -82,6 +85,6 @@ Delete is refused — with a toast, and the text editor jumping to the declarati
 
 ## What the diagram still can't do
 
-Deleting a **class**, or a `subClassOf`/`skosBroader` **edge**, isn't implemented — clearing the Inspector's description field, for instance, shows a toast explaining this rather than silently discarding your text. A class's declaration is usually referenced from many other places in the file (every property with it as a domain/range, every subclass, every individual), so removing it safely needs a much bigger reference check than a property or relation's single, self-contained declaration. Delete the relevant lines directly in the text editor for now; the diagram picks up the change on save.
+Deleting a **class**, or a `subClassOf`/`skosBroader` **edge**, isn't implemented — clearing the Inspector's description field, for instance, shows a toast explaining this rather than silently discarding your text. A class's declaration is usually referenced from many other places in the file (every property with it as a domain/range, every subclass, every individual), so removing it safely needs a much bigger reference check than a property or relation's single, self-contained declaration. Delete the relevant lines directly in the text editor for now; the diagram picks up the change shortly after you type.
 
 Next: [Tutorial 3: Bring In an Existing .owl File](tutorial-3-importing-owl.md).

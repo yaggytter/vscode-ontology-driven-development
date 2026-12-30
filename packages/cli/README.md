@@ -23,13 +23,14 @@ Or without installing: `npx -p @yaggytter/object-ontology-cli oont validate onto
 | --- | --- |
 | `oont validate <path>... [--strict]` | The format, references and requirement IDs. |
 | `oont trace <path>... --code <path>... [--strict]` | Every action type is named by `// Ontology:` comments in its code and its tests, and every element a comment names exists. |
-| `oont coverage <path>... --code <path>... [--strict]` | Each validation's requirement is named, with its action, in the action's tests. |
+| `oont coverage <path>... --code <path>... [--strict]` | Each validation is named in the action's tests: by its `id` (`reserveRoom/capacity`), or else by its requirement with the action. With `--results <file>` (JUnit XML), only tests that passed count. |
 | `oont commits <range> --ontology <file> --code <path>...` | Each code commit's `Ontology:` and `Requirements:` trailers name what was already in the ontology. |
 | `oont impact <base>..<head> --ontology <file>` | What a change of the ontology reaches: action types, requirements, code and agent tools. |
 | `oont review-context <base>..<head> --ontology <file>` | Markdown material for reviewing a change against the ontology. |
 | `oont questions <questions-file>...` | Whether questions about the ontology still have the answers that a person confirmed. |
 | `oont slice <file> <name>... [-o <out>]` | Only the part of an ontology that belongs to the named elements. |
-| `oont export tools\|summary\|turtle <file> [-o <out>]` | Agent tool definitions, an LLM context summary, or Turtle. |
+| `oont export tools\|summary\|turtle\|states\|cases <file> [-o <out>]` | Agent tool definitions, an LLM context summary, Turtle, a state diagram (Mermaid), or the examples as JSON for tests. |
+| `oont check [--commits <range>]` | Runs the checks together, as `oont.config.yaml` says. In CI, this one command is enough. |
 
 Exit codes: 0 for no errors, 1 for errors (with `--strict`, warnings too), 2 when the command cannot run.
 
@@ -37,8 +38,8 @@ Exit codes: 0 for no errors, 1 for errors (with `--strict`, warnings too), 2 whe
 # GitHub Actions
 - run: npm install -g @yaggytter/object-ontology-cli
 - run: oont validate --strict ontology
-- run: oont trace --strict ontology
-- run: oont coverage --strict ontology
+- run: oont trace --strict ontology --code src --code test
+- run: oont coverage --strict ontology --code src --code test
 ```
 
 ## Documentation

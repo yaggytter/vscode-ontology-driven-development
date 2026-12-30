@@ -2,13 +2,13 @@
 
 小さな会議室予約システムを題材に、[オントロジー駆動開発](what-is-odd.md)の1周を体験します。要件に ID を振り、Object Ontology に落とし込み、各要素に実現する要件を書き、足りないものをツールに指摘させ、図でレビューし、`oont` CLI で検証します。
 
-所要時間は30分ほどです。この拡張機能を入れた VS Code を用意してください。手順7では CLI も使います。まだ npm に公開していないので、[CLI リファレンス](../reference/cli.md#インストール)の手順でこのリポジトリから実行します。
+所要時間は30分ほどです。この拡張機能を入れた VS Code を用意してください。手順7からは `oont` CLI も使います。[CLI リファレンス](../reference/cli.md#インストール)の手順で、npm からインストールしてください。
 
 できあがるオントロジーは、同梱のサンプル **会議室予約（Object Ontology）** に近いものです。**ODD: サンプルオントロジーを作成...** でいつでも開いて見比べられます。
 
 ## 0. フォルダーを用意する
 
-`room-booking` というフォルダーを作り、VS Code で開きます。この中に2つのファイルを作ります。
+`room-booking` というフォルダーを作り、VS Code で開きます。この中に2つのファイルを作ります（手順10で、もう1つ足します）。
 
 | ファイル | 中身 |
 | --- | --- |
@@ -282,6 +282,7 @@ $ echo $?
     description: システムが1分ごとに実行する。
     requirements: [REQ-006]
     trigger: { kind: schedule, description: 1分ごと。 }
+    callers: [system]
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
@@ -290,7 +291,7 @@ $ echo $?
       - 予約者に、予約を解放したことを通知する
 ```
 
-`trigger` は、このアクションを利用者ではなくシステムが実行することを表します。決まった時刻や間隔なら `kind: schedule`、何かが起きたときなら `kind: event` です。`trigger` のないアクション型は、利用者かエージェントが実行します。[trigger](../reference/object-ontology-format.md#trigger) をご覧ください。
+`trigger` は、このアクションを利用者ではなくシステムが実行することを表します。決まった時刻や間隔なら `kind: schedule`、何かが起きたときなら `kind: event` です。`trigger` のないアクション型は、利用者かエージェントが実行します。[trigger](../reference/object-ontology-format.md#trigger) をご覧ください。[`callers: [system]`](../reference/object-ontology-format.md#callers) と書くと、AI エージェント用のツールにも出ません。`trigger` だけでは出てしまいます。
 
 もう一度検証します。
 
@@ -476,7 +477,7 @@ stateDiagram-v2
   %% No action leaves: inUse, cancelled, released
 ```
 
-この文字を `mermaid` のコードブロックに入れると、GitHub では図になります。最後の行は、出ていく操作のない状態です。本当にそこで終わりなのかを、業務の人と確かめてください。利用中になった予約がどう終わるかは、まだどこにも書いてありません。それが必要なら、次の要件になります。
+例がないというお知らせは、ここでも標準エラーに出ます。この文字を `mermaid` のコードブロックに入れると、GitHub では図になります。最後の行は、出ていく操作のない状態です。本当にそこで終わりなのかを、業務の人と確かめてください。利用中になった予約がどう終わるかは、まだどこにも書いてありません。それが必要なら、次の要件になります。
 
 ## 10. 変更のたびに同じ問いを聞く
 
@@ -536,7 +537,7 @@ changesInUse: チェックインのあとで、まだ予約を変えられる操
 
 ## 11. サンプルと見比べる
 
-**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。同じ要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、会議室を予約する `reserveRoom` にも `allowedFrom` がある（会議室が利用できること）、`x-retention` のメモがある、サンプルオブジェクトがある、3つの問いが [`room-booking.questions.yaml`](../../../packages/vscode/samples/room-booking.questions.yaml) にある、といった点です。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
+**ODD: サンプルオントロジーを作成...** → **会議室予約（Object Ontology）** を開きます。最初の7つの要件を扱い、さらに先まで書いてあります。利用停止を独立したアクション `suspendRoom` にしている、取り消す人に `from: actor` がある、`reversible` と `approval` がある、終了時刻が開始時刻より後かを確かめている、予約に `checkedInAt` がある、すべての条件に例がある、会議室を予約する `reserveRoom` にも `allowedFrom` がある（会議室が利用できること）、`x-retention` のメモがある、サンプルオブジェクトがある、3つの問いが [`room-booking.questions.yaml`](../../../packages/vscode/samples/room-booking.questions.yaml) にある、といった点です。サンプルの `REQ-008` は、ここで足したものとは別の要件（会議室の利用停止には別の管理者の承認が要る）で、`endBooking` はありません。`room-booking-sample.oont.yaml` などの名前で保存すれば、同じ検査を実行できます。
 
 ## このチュートリアルでしたこと
 

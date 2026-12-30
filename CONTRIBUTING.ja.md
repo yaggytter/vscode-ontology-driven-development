@@ -26,11 +26,20 @@ npm run verify
 ## 変更の進め方
 
 1. `main`から目的を絞ったブランチを作成します。
-2. 挙動を変える場合は、可能な限り先にテストを追加または更新します。
+2. このプロジェクト自身もODDで開発しています。挙動を変える場合は、先に[オントロジー](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/ontology/odd-extension.oont.yaml)と[要件一覧](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/ontology/requirements.md)を直し、コードより前にコミットします。次に、実装より先にテストを追加または更新します。
 3. パース、グラフ変換、ソース変更の責務を分けます。図からの書き込みでは、変更候補の生成、パース、意図した変更の検証、ソースへの反映という順序を守ってください。
 4. ライト・ダーク・ハイコントラストテーマ、キーボード操作、幅の狭いエディタグループでも使えるUIにします。
 5. 利用者に見える文言は英語と日本語を更新します。マニフェストの文言は`package.nls.json`と`package.nls.ja.json`、実行時の文言は`l10n/`内の2ファイルで管理します。
 6. 下記の検証を実行し、最後に差分を確認します。
+
+CIはコミットの順序も確かめます。コードを変えるコミットの末尾には、何を実装したかを示すトレーラーを書きます。挙動が変わらない場合は、`Ontology: none`と理由を書きます。
+
+```text
+Ontology: actionTypes.runSparqlQuery
+Requirements: REQ-030
+```
+
+手順の全体は[ODDのスキル](https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/SKILL.md)（英語）、トレーラーの書き方は[CLIリファレンス](docs/ja/reference/cli.md#oont-commits)にあります。
 
 コミットメッセージには[Conventional Commits](https://www.conventionalcommits.org/)を使います。例: `fix(preview): keep inspector visible on narrow panes`
 
@@ -38,11 +47,12 @@ npm run verify
 
 ```bash
 npm run verify
+npm run ontology:all
 npm run test:integration
 npm run package
 ```
 
-`npm run package`で`.vsix`が作成されます。**Extensions: Install from VSIX...**から新しいVS Codeプロファイルへインストールし、UIやMarketplace表示に関わる変更は英語・日本語の両方で確認してください。
+`npm run ontology:all`は、オントロジー、コードとテストへの対応、`origin/main`以降のコミットのトレーラーを確かめます。`npm run package`で`.vsix`が作成されます。**Extensions: Install from VSIX...**から新しいVS Codeプロファイルへインストールし、UIやMarketplace表示に関わる変更は英語・日本語の両方で確認してください。
 
 Marketplaceへの公開はメンテナーのみが行います。リリース権限がある場合は、内部の公開手順を参照してください。
 

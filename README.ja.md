@@ -15,7 +15,7 @@
 - **要件からオントロジーへ**：オブジェクト型、リンク、**アクション型**（データを変えてよい操作）を、小さな YAML ファイル（Object Ontology）に書きます。`requirements:` の要件台帳と `requirements: [REQ-001]` の参照で、各要素がどの要件を実現するかをたどれます。
 - **書きながら診断**：台帳にない要件 ID、どこからも参照されていない要件、参照切れ、未知のフィールドが「問題」パネルに出ます。
 - **図でレビュー**：図、Inspector、アクションパネルに各要素と要件が表示されるので、業務担当者と一緒にオントロジーを確かめられます。
-- **VS Code の外でも同じ検査**：`oont validate` はターミナル、CI、AI コーディングエージェントから実行できます。`oont export` は、エージェント用のツール定義、LLM 向けの要約、Turtle を、拡張機能とまったく同じ内容で書き出します。
+- **VS Code の外でも同じ検査**：`oont validate` はターミナル、CI、AI コーディングエージェントから実行できます。`oont export` は、エージェント用のツール定義、LLM 向けの要約、状態遷移図、Turtle を、拡張機能とまったく同じ内容で書き出します。
 - **図と Semantic Web の機能もそのまま**：OWL・RDF・RDFS・SKOS のビューアー、Turtle の編集、SPARQL は引き続き使えます。オントロジー駆動開発では、Object Ontology を用語集や外部の知識とつなぐ役割を担います。
 
 はじめての方は、[オントロジー駆動開発とは](docs/ja/odd/what-is-odd.md)を読んでから、[ハンズオンのチュートリアル](docs/ja/odd/tutorial-requirements-to-ontology.md)を試してください。
@@ -58,17 +58,18 @@ actionTypes:
 - 台帳にない ID を参照するとエラー（`requirement-undefined`）、どの要素も実現していない要件は警告（`requirement-unreferenced`）になります。警告は、オントロジーを作っている間の「残りの作業の一覧」として使えます。
 - Inspector とアクションパネルに各要素の要件が表示されます。SPARQL のサンプル **9. 要件と、それを実現する要素** で一覧でき、LLM 向けの要約には `## Requirements` 節が付きます。
 - 利用者ではなくシステムが実行するアクション型は、`trigger: { kind: schedule, description: 1分ごと。 }` のように、そのきっかけを `trigger` に書きます。`callers: [system]` と書くと、AI エージェント用に書き出すツールから外れます。元に戻せないアクションは `reversible: false`、先に人の承認が要るアクションは `approval` で示せます。
+- `examples` には、アクションが何を通し、何を断るかを具体的な例で書けます。`allowedFrom` には、どの状態で実行できるかを書けます。`exprLanguage: cel` と書くと、ツールが例を条件の式に流し、食い違いを知らせます。
 - `x-` で始まるキーは拡張フィールドです。ツールは無視するので、正式なフィールドとして提案する前のメモを試しに書いておけます。
 
 **ODD: サンプルオントロジーを作成...** で **会議室予約（Object Ontology）** を選ぶと、完全な例を見られます。すべてのフィールドは[形式リファレンス](docs/ja/reference/object-ontology-format.md)で説明しています。
 
 ## `oont` CLI
 
-会議室予約のサンプルを置いたフォルダーを検証した例です。どの要素も実現していない要件 `REQ-008` を足してあります。
+会議室予約のサンプルを置いたフォルダーを検証した例です。どの要素も実現していない要件 `REQ-009` を足してあります。
 
 ```text
 $ oont validate docs/ontology --strict
-docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not referenced by any element. [requirement-unreferenced]
+docs/ontology/room-booking.oont.yaml:18:3: warning: Requirement "REQ-009" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 0 errors, 1 warning
 ```
 
@@ -76,13 +77,14 @@ docs/ontology/room-booking.oont.yaml:16:3: warning: Requirement "REQ-008" is not
 | --- | --- |
 | `oont validate <path>... [--format text\|json] [--strict]` | ファイルやディレクトリをまとめて検証します。終了コードは、エラーなしが 0、エラーあり（`--strict` なら警告も）が 1、使い方やファイルの問題が 2 です。 |
 | `oont trace <path>... --code <path>... [--strict]` | すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされているか、コメントで名指しした要素が実在するかを確かめます。終了コードは validate と同じです。 |
-| `oont coverage <path>... --code <path>... [--strict]` | 各 validation の要件が、そのアクション名と一緒に、アクションのテストのファイルのどこかの行に書かれているかを確かめます。 |
+| `oont coverage <path>... --code <path>... [--strict]` | 各 validation が、アクションのテストのファイルに書かれているかを確かめます。`id` があれば `<アクション>/<id>` で、なければ要件とアクション名で探します。`--results` を付けると、JUnit XML の合格したテストだけを数えます。 |
 | `oont commits <range> --ontology <file> --code <path>... [--since <commit>]` | コードを変えたコミットの `Ontology:` トレーラーの要素が、そのコミットより前からオントロジーにあり、`Requirements:` の ID が要件台帳にあるかを確かめます。 |
 | `oont impact <base>..<head> --ontology <file> [--code <path>...]` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツールを一覧にします。2つのファイルも比べられます。 |
 | `oont review-context <base>..<head> --ontology <file> [--code <path>...] [-o <out>]` | エージェントや人がレビューするための材料（コミットとトレーラー、名指しされた要素の定義、その要件、オントロジーの変更の影響、差分）を Markdown で書き出します。LLM は呼びません。 |
-| `oont questions <questions-file>...` | 変更のたびに同じ問いを聞き、人が確かめた答えと比べる。 |
+| `oont questions <questions-file>...` | 変更のたびに同じ問いを聞き、人が確かめた答えと比べます。 |
 | `oont slice <file> <name>... [--requirement <id>]... [--changed <base>..<head>] [--format yaml\|summary] [-o <out>]` | 指定した要素や要件に関係する部分だけを書き出します。大きなオントロジーを読むときに使います。 |
-| `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle を書き出します。拡張機能のエクスポートと同じ内容です。 |
+| `oont export tools\|summary\|turtle\|states\|cases <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle、状態遷移図（Mermaid）を書き出します。拡張機能のエクスポートと同じ内容です。`cases`（CLI だけ）は、例を実装のテスト用に書き出します。 |
+| `oont check [--config <file>] [--commits <range>]` | `oont.config.yaml` に書いた検査をまとめて回し、回さなかった検査も示します。CI ではこの1つで足ります。 |
 
 CLI はローカルで動き、ネットワークに接続せず、テレメトリも送りません。npm からインストールします（Node.js 22.12 以上）。
 
@@ -101,7 +103,7 @@ oont validate path/to/ontologies
 - **すばやい移動**: クラス、関係、プロパティを横断検索できます。ノードをダブルクリックすると、周辺だけに集中できます。
 - **SPARQLクエリ**: 開いているオントロジーに対して、すべてローカルで SPARQL クエリを実行できます。結果はテキストで表示され、図にも反映されます（一致をハイライト、または一致しないものを絞り込み）。
 - **画面幅に合わせたInspector**: 広い画面では図の横に表示し、狭いエディタグループでは閉じられるシートに切り替わります。
-- **安全なTurtle書き戻し**: 図からの編集は、生成結果を再パースしてから反映します。クラスや関係の作成、名前変更、プロパティや説明の編集ができます。
+- **安全な書き戻し**（Turtle と Object Ontology の YAML）: 図からの編集は、生成結果を再パースしてから反映します。クラスや関係の作成、名前変更、プロパティや説明の編集ができます。
 - **英語・日本語UI**: VS Codeの表示言語に合わせて切り替わります。
 - **ローカル処理**: 拡張機能からオントロジーの内容や利用状況のテレメトリを送信しません。
 
@@ -144,7 +146,7 @@ actionTypes:
 - **表示・編集・クエリ**を同じキャンバスで行えます。オブジェクト型、インターフェース（六角形）、カーディナリティ付きのリンク型を描き、**アクション**パネルで操作の定義を確認できます。図からの編集は YAML の該当箇所だけを書き換え、反映前に再パースして確認します。コメントも残ります。
 - **「問題」パネルとアウトライン**: 参照切れ、未知のフィールド、サンプルオブジェクトのキー重複、台帳にない・参照されていない要件 ID を、該当箇所に表示します。同梱の JSON Schema により、`*.oont.json`（Red Hat の YAML 拡張機能を入れれば `*.oont.yaml` も）で補完が効きます。
 - **SPARQL** は RDF に変換したモデル（OWL と `oont:` 語彙）に対して実行します。「各型に対して何ができるか」「オブジェクト間のリンクをたどる」「要件と、それを実現する要素」など、Object Ontology 用のクエリ例を10個用意しています。
-- **AI エージェント向けのエクスポート**は、確認しやすいよう無題のドキュメントとして開きます。アクション型の**ツール定義**（MCP や function calling で使われる JSON Schema 形式）、LLM のコンテキストに入れる Markdown の**要約**、Semantic Web のデータと組み合わせるための **Turtle** の3種類です。同じエクスポートは CLI の `oont export` でも行えます。拡張機能も CLI も、LLM やネットワークを呼び出しません。
+- **AI エージェント向けのエクスポート**は、確認しやすいよう無題のドキュメントとして開きます。アクション型の**ツール定義**（MCP や function calling で使われる JSON Schema 形式）、LLM のコンテキストに入れる Markdown の**要約**、Semantic Web のデータと組み合わせるための **Turtle**、状態の移り変わりを描く**状態遷移図**（Mermaid）の4種類です。同じエクスポートは CLI の `oont export` でも行えます。拡張機能も CLI も、LLM やネットワークを呼び出しません。
 
 ![Corner Cafe Orders サンプルで Order 型を選択した画面。インスペクターに説明、サンプルオブジェクトの数、型付きのプロパティ（主キーに鍵マーク）、リンクが表示されている](packages/vscode/media/object-ontology-inspector.ja.png)
 
@@ -193,23 +195,23 @@ SPARQL がはじめての方へ: パネルには、どのオントロジーで�
 
 ### 安全に編集する
 
-Turtleファイルでは、図からクラスや関係を作成し、エンティティ名、プロパティ、説明を編集できます。変更候補はメモリ上で適用し、再パースに成功した場合だけソースへ反映します。検証に失敗しても、元のファイルは変更されません。
+Turtle と Object Ontology の YAML のファイルでは、図からクラス（オブジェクト型）や関係（リンク型）を作成し、エンティティ名、プロパティ、説明を編集できます。変更候補はメモリ上で適用し、再パースに成功した場合だけソースへ反映します。検証に失敗しても、元のファイルは変更されません。
 
 テキスト編集も補助します。Turtleではアウトライン、ホバー、補完、**シンボルの名前変更（F2）**を利用できます。
 
 ### 既存のオントロジーを取り込む
 
-RDF/XMLとJSON-LDはそのまま表示できます。図から編集したい場合は、**ODD: 編集用にTurtleへ変換...**を実行してください。変換結果は新しい文書として作成し、元ファイルを上書きしません。
+RDF/XML、JSON-LD、TriG、N-Triples、Notation3 はそのまま表示できます。図から編集したい場合は、**ODD: 編集用に Turtle へ変換...** を実行してください。名前付きグラフのある TriG と、ルールのある Notation3 は Turtle では表せないため、変換した文書はエラーになります。JSON の Object Ontology には **ODD: Object Ontology の JSON を編集用に YAML へ変換...** を使います。変換結果は新しい文書として作成し、元ファイルを上書きしません。
 
 ## 対応形式
 
 | 形式 | 拡張子 | 図で表示 | 図から編集 |
 | --- | --- | :---: | :---: |
 | Turtle | `.ttl`, `.turtle` | 対応 | 対応 |
-| TriG | `.trig` | 対応 | 非対応 |
-| N-Triples | `.nt` | 対応 | 非対応 |
-| Notation3 | `.n3` | 対応 | 非対応 |
-| RDF/XML / OWL/XML | `.rdf`, `.owl` | 対応 | 変換後に対応 |
+| TriG | `.trig` | 対応 | 変換後に対応 |
+| N-Triples | `.nt` | 対応 | 変換後に対応 |
+| Notation3 | `.n3` | 対応 | 変換後に対応 |
+| RDF/XML | `.rdf`, `.owl` | 対応 | 変換後に対応 |
 | JSON-LD | `.jsonld` | 対応 | 変換後に対応 |
 | Object Ontology（YAML） | `.oont.yaml`, `.oont.yml` | 対応 | 対応 |
 | Object Ontology（JSON） | `.oont.json` | 対応 | YAML へ変換後に対応 |
@@ -223,8 +225,8 @@ SPARQL による問い合わせは、この表のすべての形式で利用で�
 | コマンド | 既定のキーバインド |
 | --- | --- |
 | ODD: 図でプレビューを開く | `Cmd+Alt+O` / `Ctrl+Alt+O` |
-| ODD: 編集用にTurtleへ変換... | — |
-| ODD: 図のレイアウトをJSONでエクスポート... | — |
+| ODD: 編集用に Turtle へ変換... | — |
+| ODD: 図のレイアウトを JSON でエクスポート... | — |
 | ODD: サンプルオントロジーを作成... | — |
 | ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート... | — |
 | ODD: LLM コンテキスト用のオントロジー要約をエクスポート... | — |

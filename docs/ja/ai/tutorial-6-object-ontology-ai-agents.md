@@ -12,7 +12,7 @@ Claude Code をエージェントにして、完成品の MCP サーバーでこ
 
 - **語彙をそろえられる。** エージェントは `Shipment`、`vehicleId`、`assignVehicle` といった正確な API 名を受け取るので、項目名を推測せずに済みます。
 - **結合を推測させずに、リンクをたどらせられる。** 「各 Shipment は `vehicle` で Vehicle を1件持つ」と書いてあれば、エージェントは出荷から車両へ迷わずたどれます。`depotId` がどこかに対応しているはずだ、と推測する必要はありません。
-- **書き込みはアクションだけ。** アクション型1つが、型付きのツール1つになります。存在しない `updateShipment` をエージェントが勝手に作り出すことはできません。
+- **書き込みはアクションだけ。** エージェントが呼べるアクション型1つが、型付きのツール1つになります（[`callers`](../reference/object-ontology-format.md#callers) で、呼べないものを分けられます）。存在しない `updateShipment` をエージェントが勝手に作り出すことはできません。
 - **ガードレールを書ける。** 「車両は空いていること」といった検証ルールや承認フローを、アクションのすぐそばに書きます。エージェントはそれをツールの説明として読み、バックエンドが実際に強制します。
 - **定義の出どころが1つ。** ツール定義は、図で見ているのと同じファイルから生成されます。オントロジーを変えて再エクスポートすれば、ツールも追従します。
 
@@ -76,7 +76,7 @@ Side effects:
 
 ## 2. エージェント用ツールをエクスポートする
 
-**「ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...」** を実行するか、アクションパネルの **エージェント用ツールとしてエクスポート** を押します。`{ "source": {...}, "tools": [...] }` という形の無題 JSON が開き、アクション型ごとに1つずつツールが入っています。コマンドラインからは `oont export tools delivery-ops.oont.yaml -o delivery-ops.tools.json` で同じ JSON を書き出せます。4つのうち2つを、出力そのままで示します。
+**「ODD: アクションを AI エージェント用ツール定義 (JSON Schema) としてエクスポート...」** を実行するか、アクションパネルの **エージェント用ツールとしてエクスポート** を押します。`{ "source": {...}, "tools": [...] }` という形の無題 JSON が開き、エージェントが呼べるアクション型ごとに1つずつ（ここでは4つとも）ツールが入っています。コマンドラインからは `oont export tools delivery-ops.oont.yaml -o delivery-ops.tools.json` で同じ JSON を書き出せます。4つのうち2つを、出力そのままで示します。
 
 ```json
 {
@@ -163,7 +163,7 @@ Shipment S-5001 is late — fix it and tell the customer.
 
 ## 4. つなぎ込む
 
-**ツール。** `tools` 配列は、MCP の `tools/list` が返す形と同じです。そのまま返し、`source` は含めません。`source` はツールの出どころを記録するためだけの項目です。function calling の API で使う場合は、`inputSchema` を API の期待する名前に変えます。Anthropic の Messages API なら `input_schema`、OpenAI の function calling なら `parameters` です。
+**ツール。** `tools` 配列は、MCP の `tools/list` が返す形と同じです。そのまま返し、`source` は含めません。`source` はツールの出どころを記録するためだけの項目です。function calling の API で使う場合は、`inputSchema` を API の期待する名前に変えます。Anthropic の Messages API なら `input_schema`、OpenAI の function calling なら `parameters` です。その場合、`annotations` は外してください。`reversible` か `approval` を書いたアクションのツールに付く、MCP 用の項目です。
 
 **強制。** ハンドラーは、書き込む前に実行条件を確認します。次は `assignVehicle` の例です。
 
@@ -227,7 +227,7 @@ read the reason and choose another option instead of retrying unchanged.
 
 サンプルから **サポートデスク（Object Ontology）**（`support-desk.oont.yaml`）を作ります。2人の顧客から、商品が壊れていたという連絡が来ています。
 
-- **TK-301**: イヤホンが割れて届いた件です。注文 OR-7001 の合計は 6,000 円で、まだ返金はありません。イヤホンは 4,800 円です。`issueRefund` の実行条件は3つとも満たします。金額は注文の返金可能残額に収まります。注文日は 2026-05-02 で、チケットの8日前なので30日以内です。金額も 10,000 円以下です。`daysSince` はサーバーが自分の時計で計算するので、サンプルの日付が条件を満たすのはこのシナリオの中だけです。
+- **TK-301**: イヤホンが割れて届いた件です。注文 OR-7001 の合計は 6,000 円で、まだ返金はありません。イヤホンは 4,800 円です。`issueRefund` の実行条件は3つとも満たします。金額は注文の返金可能残額に収まります。注文日は 2026-05-02 で、チケットの8日前なので30日以内です。金額も 10,000 円以下です。30日以内かどうかは、サーバーが自分の時計（式の中の `now`）で計算するので、サンプルの日付が条件を満たすのはこのシナリオの中だけです。
 - **TK-302**: スピーカーの箱が潰れていた件です。注文 OR-7002 は 24,800 円で、上限を超えます。`issueRefund` の説明に「Use requestRefundApproval for anything over 10,000 JPY」と書いてあるので、エージェントは代わりに承認を依頼します。
 
 ```json

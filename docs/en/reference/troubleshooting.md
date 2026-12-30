@@ -2,7 +2,7 @@
 
 ## The diagram is empty
 
-- Check the Problems panel — if the file has a syntax error, the diagram keeps showing the last valid graph (or nothing, if it's never parsed successfully).
+- Check the Problems panel. If the file has a syntax error, the diagram draws only what could be read, which may be nothing.
 - An ontology with no `rdf:type` / class / property / individual triples at all will show an empty diagram by design — there's nothing to draw yet.
 
 ## My SPARQL query returned rows, but the diagram didn't change
@@ -19,12 +19,12 @@ An `ASK` query never highlights anything — it answers `true`/`false` and has n
 
 - A syntax error is reported in the panel and the diagram is left untouched. Check for a missing `PREFIX`, an unbalanced `{`, or a `.` at the end of the last pattern.
 - Returning zero rows is a valid answer. Try one of the built-in **Examples:** to confirm the panel works against this document, then narrow from there.
-- Remember to declare a prefix for your own namespace. The examples only declare `rdf:`, `rdfs:`, and `owl:`, so a pattern using your ontology's terms needs its own `PREFIX` line.
+- Remember to declare a prefix for your own namespace. The examples declare only `rdf:`, `rdfs:` and `owl:` (`oont:` instead of `owl:` for an Object Ontology), so a pattern using your ontology's terms needs its own `PREFIX` line.
 - Queries run against the file as it currently is in the editor, including unsaved changes.
 
 See the [SPARQL tutorial](../learn/tutorial-4-sparql.md) for a guided walkthrough.
 
-## A node doesn't have a dashed border (can't edit it)
+## I can't rename a node from the diagram
 
 That entity's label isn't safely editable from the diagram right now. Common reasons:
 
@@ -53,6 +53,10 @@ The document's `@context` (or an `@import`) points to a URL. The extension does 
 
 Node positions are stored in VS Code's workspace state, keyed by the file's location — not inside the ontology file itself, and not synced across machines by default. If you open the same file from a different machine or a different workspace folder, it'll start with an auto-arranged layout. Use **ODD: Export Diagram Layout as JSON...** if you want to save (or share) a layout explicitly.
 
+## A large Object Ontology opens as boxes instead of types
+
+With more than 30 object types (`ontologyDrivenDevelopment.preview.areaMapThreshold`) in two or more areas, the diagram starts with a map of its areas. Click a box to open it, or press **Show all** to draw everything. **Map** brings the map back.
+
 ## My YAML file doesn't get a diagram button
 
 The extension only treats a YAML or JSON file as an Object Ontology when its name ends in `.oont.yaml`, `.oont.yml`, or `.oont.json` (an untitled document also works if its first key is `objectOntology`). Rename `fleet.yaml` to `fleet.oont.yaml` and the diagram button, keybinding, and Problems-panel checks appear. Ordinary YAML files are deliberately left alone.
@@ -60,6 +64,8 @@ The extension only treats a YAML or JSON file as an Object Ontology when its nam
 ## An Object Ontology edit from the diagram was refused
 
 The toast explains why. The usual causes are a YAML syntax error elsewhere in the file (fix the error shown in the Problems panel first), trying to delete a property that is the type's `primaryKey` or `titleProperty`, deleting a link type that an action's rule still uses, or editing a `.oont.json` file, which is view-only. Nothing is written when an edit is refused.
+
+**+ Object type** and **Connect** are hidden while the diagram shows the map or only a part, and a type marked **Shown only in part** cannot be edited. Press **Show all** first.
 
 ## The exported agent tools don't enforce my validations
 
@@ -71,7 +77,7 @@ That is expected. The descriptions of `validations` are written into the tool de
 - **`Requirement IDs are not checked because there is no top-level requirements registry.`** Elements have `requirements:` lists, but the file has no top-level `requirements:` registry, so the IDs cannot be checked. Add the registry.
 - **`Requirement "REQ-04" is not defined in requirements.`** The reference does not match any registry ID, usually because of a typo.
 
-The [format reference](object-ontology-format.md#requirement-diagnostics) lists all six requirement diagnostics.
+The [format reference](object-ontology-format.md#requirement-diagnostics) lists the requirement diagnostics.
 
 ## CLI (`oont`)
 

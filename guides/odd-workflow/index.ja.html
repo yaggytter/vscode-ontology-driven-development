@@ -199,7 +199,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
         <path class="arrow-a" d="M536 95 L554 95" marker-end="url(#m2)"/>
         <rect class="box-h" x="556" y="20" width="160" height="150" rx="10"/><text class="num" x="572" y="46">STEP 4</text><text class="tb" x="572" y="74">レビュー</text><text class="ts" x="572" y="100">図を見ながら</text><text class="ts" x="572" y="120">業務担当者と確認</text><text class="ts" x="572" y="140">問いは確認事項へ</text>
         <path class="arrow-a" d="M718 95 L736 95" marker-end="url(#m2)"/>
-        <rect class="box-ok" x="738" y="20" width="152" height="150" rx="10"/><text class="num" x="754" y="46">STEP 5</text><text class="tb" x="754" y="74">つなぐ</text><text class="ts" x="754" y="100">CI で oont validate</text><text class="ts" x="754" y="120">CLAUDE.md で</text><text class="ts" x="754" y="140">スキルと正本を読む</text>
+        <rect class="box-ok" x="738" y="20" width="152" height="150" rx="10"/><text class="num" x="754" y="46">STEP 5</text><text class="tb" x="754" y="74">つなぐ</text><text class="ts" x="754" y="100">CI で oont check</text><text class="ts" x="754" y="120">CLAUDE.md で</text><text class="ts" x="754" y="140">スキルと正本を読む</text>
       </g>
     </svg>
     </div>
@@ -212,14 +212,15 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
       <p>要件一覧のテンプレートを <code>ontology/requirements.md</code> にコピーします。新しいプロジェクトなら、依頼された内容に番号を振ります。既存のプロジェクトなら、すでに約束していること（利用者向けの文書、機能一覧、ポリシー、テスト名）から要件を抜き出します。最初は15〜30件が目安です。</p></div></li>
     <li><span class="no">03</span><div class="body"><span class="t">最初のオントロジーを書く</span>
       <p>名詞はオブジェクト型、関係はリンク型、動詞はアクション型、業務ルールは validation にします。各要素に、実現する要件の ID を付けます。既存のプロジェクトでは、コードで確かめた挙動だけを書き、今ある入口とテストのファイルに <code>// Ontology:</code> コメントを書きます。</p>
-<pre><code>oont validate --strict ontology
+<pre><code>npx oont validate --strict ontology
 # 1 file checked: 0 errors, 0 warnings</code></pre></div></li>
     <li><span class="no">04</span><div class="body"><span class="t">人と一緒にレビューする</span>
       <p>図を開き（<code>Cmd+Alt+O</code> / <code>Ctrl+Alt+O</code>）、業務を知る人と一緒に、オブジェクト型、アクション、拒否条件を確かめます。答えが出ない問いは、推測で埋めずに「確認事項」に残します。</p></div></li>
     <li><span class="no">05</span><div class="body"><span class="t">CI とエージェントにつなぐ</span>
-      <p>CI に <code>oont validate --strict ontology</code> を足します。スキルに付いている CLAUDE.md 用の数行を貼り、エージェントが毎回、手順とオントロジーを読み込むようにします。</p>
+      <p>スキルの <code>oont.config.yaml</code> をプロジェクトの直下にコピーし、CI で <code>npx oont check</code> を実行します（第4章）。スキルに付いている CLAUDE.md 用の数行を貼り、エージェントが毎回、手順とオントロジーを読み込むようにします。</p>
 <pre><code>repository/
 ├── CLAUDE.md                     # プロジェクトの設定。スキルとオントロジーを読み込む
+├── oont.config.yaml              # oont check が回す検査
 ├── ontology/
 │   ├── app.oont.yaml             # 正本
 │   └── requirements.md           # 要件の本文と確認事項
@@ -272,7 +273,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
       <text class="ts" x="372" y="284" style="fill:var(--stop)">足りない概念が見つかったら → オントロジーに戻る</text>
     </svg>
     </div>
-    <figcaption>図3. 開発の流れ。通常の流れで人が判断するのは、オントロジーの差分への合意だけ。</figcaption>
+    <figcaption>図3. 開発の流れ。通常の流れで人が判断するのは、オントロジーの差分への合意と、変わった答えの確認の2つ。</figcaption>
   </figure>
 
   <div class="cols-2">
@@ -281,8 +282,10 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
       <ul class="tight">
         <li>オントロジーを読み、依頼が関係する要件と要素を書き出します。</li>
         <li>どの要素にも当てはまらない挙動は、足りない概念です。オントロジーに足します。</li>
-        <li><code>requirements.md</code>、台帳、要素を直します。拒否条件は validation として、<code>description</code> と <code>expr</code> の両方で書きます。</li>
+        <li><code>requirements.md</code>、台帳、要素を直します。拒否条件は validation として、<code>description</code> に書き、CEL で表せるなら <code>expr</code> も書きます。</li>
+        <li>通る例と断る例を <code>examples</code> に、実行できる状態を <code>allowedFrom</code> に書きます。式よりも、人が確かめやすい書き方です。</li>
         <li><code>oont validate --strict</code> を通し、オントロジーだけでコミットして、差分に合意します。</li>
+        <li><code>oont impact</code> で変更が何に響くかを、<code>oont questions</code> で大事な答えが変わっていないかを見ます。</li>
       </ul>
     </div>
     <div class="panel stack">
@@ -303,7 +306,7 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; 
       <path class="arrow-a" d="M142 95 L162 95" marker-end="url(#m4)"/>
       <rect class="box-a" x="164" y="40" width="150" height="110" rx="8"/><text class="ts" x="178" y="64">オントロジー</text><text class="tm" x="178" y="90">borrowItem</text><text class="ts" x="178" y="114">validation:</text><text class="ts" x="178" y="132">status == available</text>
       <path class="arrow-a" d="M316 95 L336 95" marker-end="url(#m4)"/>
-      <rect class="box" x="338" y="40" width="150" height="110" rx="8"/><text class="ts" x="352" y="64">テスト名</text><text class="tm" x="352" y="90">REQ-002</text><text class="tm" x="352" y="110">borrowItem:</text><text class="ts" x="352" y="132">貸出中なら拒否</text>
+      <rect class="box" x="338" y="40" width="150" height="110" rx="8"/><text class="ts" x="352" y="64">テスト名</text><text class="tm" x="352" y="90">borrowItem/</text><text class="tm" x="352" y="110">available:</text><text class="ts" x="352" y="132">貸出中なら拒否</text>
       <path class="arrow-a" d="M490 95 L510 95" marker-end="url(#m4)"/>
       <rect class="box" x="512" y="40" width="140" height="110" rx="8"/><text class="ts" x="526" y="64">コード</text><text class="tm" x="526" y="90">// Ontology:</text><text class="tm" x="526" y="110">actionTypes.</text><text class="tm" x="526" y="130">borrowItem</text>
       <path class="arrow-a" d="M654 95 L674 95" marker-end="url(#m4)"/>
@@ -326,12 +329,14 @@ actionTypes:
   borrowItem:
     requirements: [REQ-001, REQ-002]
     validations:
-      - description: 貸出できるのは、貸出中でない品物だけ。
+      - id: available
+        description: 貸出できるのは、貸出中でない品物だけ。
         requirements: [REQ-002]
         expr: "item.status == 'available'"</code></pre>
     <p class="prose">オントロジーの差分に合意したら、テストとコードを書きます。どちらも、元になった要素を指します。</p>
 <pre><code>// src/lending/borrowItem.test.ts
-it("REQ-002 borrowItem: rejects an item that is already lent", …)
+// Ontology: actionTypes.borrowItem
+it("borrowItem/available: rejects an item that is already lent", …)
 
 // src/lending/borrowItem.ts
 // Ontology: actionTypes.borrowItem (REQ-001, REQ-002)
@@ -369,13 +374,13 @@ Requirements: REQ-002</code></pre>
       <rect class="box-ok" x="226" y="40" width="108" height="180" rx="8"/><text class="num" x="238" y="64">G2</text><text class="tb" x="238" y="90">トレーサ</text><text class="tb" x="238" y="110">ビリティ</text><text class="ts" x="238" y="138">oont trace</text><text class="ts" x="238" y="156">--strict</text><text class="ta" x="238" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="342" y="40" width="108" height="180" rx="8"/><text class="num" x="354" y="64">G3</text><text class="tb" x="354" y="90">オントロジー</text><text class="tb" x="354" y="110">が先</text><text class="ts" x="354" y="138">oont commits</text><text class="ts" x="354" y="156">トレーラー</text><text class="ta" x="354" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="458" y="40" width="108" height="180" rx="8"/><text class="num" x="470" y="64">G4</text><text class="tb" x="470" y="90">validation</text><text class="tb" x="470" y="110">の網羅</text><text class="ts" x="470" y="138">oont coverage</text><text class="ts" x="470" y="156">--strict</text><text class="ta" x="470" y="204" style="fill:var(--ok)">今すぐ</text>
-      <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">生成物の</text><text class="tb" x="586" y="110">同期</text><text class="ts" x="586" y="138">oont export と</text><text class="ts" x="586" y="156">git diff</text><text class="ta" x="586" y="204" style="fill:var(--ok)">今すぐ</text>
+      <rect class="box-ok" x="574" y="40" width="108" height="180" rx="8"/><text class="num" x="586" y="64">G5</text><text class="tb" x="586" y="90">生成物の</text><text class="tb" x="586" y="110">同期</text><text class="ts" x="586" y="138">oont check の</text><text class="ts" x="586" y="156">exports</text><text class="ta" x="586" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="690" y="40" width="108" height="180" rx="8"/><text class="num" x="702" y="64">G6</text><text class="tb" x="702" y="90">テスト</text><text class="ts" x="702" y="138">プロジェクトの</text><text class="ts" x="702" y="156">テストコマンド</text><text class="ta" x="702" y="204" style="fill:var(--ok)">今すぐ</text>
       <rect class="box-ok" x="806" y="40" width="124" height="180" rx="8"/><text class="num" x="818" y="64">G7</text><text class="tb" x="818" y="90">AI レビュー</text><text class="ts" x="818" y="116">oont review-</text><text class="ts" x="818" y="134">context と</text><text class="ts" x="818" y="158">エージェント</text><text class="ta" x="818" y="204" style="fill:var(--ok)">今すぐ</text>
       <path class="arrow" d="M218 130 L226 130"/><path class="arrow" d="M334 130 L342 130"/><path class="arrow" d="M450 130 L458 130"/><path class="arrow" d="M566 130 L574 130"/><path class="arrow" d="M682 130 L690 130"/><path class="arrow" d="M798 130 L806 130"/>
     </svg>
     </div>
-    <figcaption>図5. 決定論的なゲートを先に、AI レビューを最後に置く。どこかのゲートで失敗したら、そこで止まる。</figcaption>
+    <figcaption>図5. 決定論的なゲートを先に、AI レビューを最後に置く。どれか1つでも失敗したら、マージしない。</figcaption>
   </figure>
 
   <div class="panel scroll">
@@ -385,63 +390,54 @@ Requirements: REQ-002</code></pre>
         <tr><td><strong>G1</strong> <span class="tag now">今すぐ</span></td><td>オントロジーの形が正しく、参照がすべて解決し、どの要件もいずれかの要素が実現している。</td><td><code>oont validate --strict ontology</code></td></tr>
         <tr><td><strong>G2</strong> <span class="tag now">今すぐ</span></td><td>どのアクション型も、そのコードとテストの <code>// Ontology:</code> コメントで名指しされ、コメントで名指しした要素が実在する。</td><td><code>oont trace --strict ontology --code src</code>。PR の最新のコミットで実行する（オントロジーのコミットは、それを名指しするコードより先に来るため）。</td></tr>
         <tr><td><strong>G3</strong> <span class="tag now">今すぐ</span></td><td>オントロジーが先だった。コードを変えたコミットの <code>Ontology:</code> トレーラーで名指しした要素が、<em>そのコミットより前に</em>オントロジーにあり、<code>Requirements:</code> の ID が要件台帳にある。</td><td><code>oont commits &lt;base&gt;..&lt;head&gt; --ontology ontology/app.oont.yaml --code src</code>。挙動を変えないコミットは <code>Ontology: none</code> と書く。トレーラーを付け始める前の履歴は <code>--since</code> で外す。</td></tr>
-        <tr><td><strong>G4</strong> <span class="tag now">今すぐ</span></td><td>validation が実現する要件が、そのアクションのテストに、アクション名と一緒に書かれている。</td><td><code>oont coverage --strict ontology --code src</code>。テスト名は <code>REQ-002 borrowItem: rejects …</code> のように付ける。</td></tr>
-        <tr><td><strong>G5</strong> <span class="tag now">今すぐ</span></td><td>リポジトリに置いたエージェント用のツール定義とコンテキスト要約が、オントロジーと一致している。</td><td><code>oont export tools</code> / <code>summary</code> のあと <code>git diff --exit-code</code>。</td></tr>
-        <tr><td><strong>G6</strong> <span class="tag now">今すぐ</span></td><td>validation に書いた挙動が成り立っている。</td><td>プロジェクトのテストコマンド（テスト名に要件と要素を含める）。</td></tr>
-        <tr><td><strong>G7</strong> <span class="tag now">今すぐ</span></td><td>差分が、名指しした要素に書かれたとおりのことをし、書かれていないことをしていない。</td><td><code>oont review-context</code> で材料を作り、作者とは別のエージェントが、スキルの<a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md">レビュー手順</a>に従ってレビューする。第5章を参照。</td></tr>
+        <tr><td><strong>G4</strong> <span class="tag now">今すぐ</span></td><td>各 validation が、そのアクションのテストに書かれている。テストの結果（<code>oont.config.yaml</code> の <code>results</code>）を渡すと、合格したテストだけを数える。</td><td><code>oont coverage --strict ontology --code src</code>。テスト名は <code>borrowItem/available: rejects …</code>（アクションと <code>id</code>）、<code>id</code> がなければ <code>REQ-002 borrowItem: rejects …</code> のように付ける。</td></tr>
+        <tr><td><strong>G5</strong> <span class="tag now">今すぐ</span></td><td>リポジトリに置いたエージェント用のツール定義とコンテキスト要約が、オントロジーと一致している。</td><td><code>oont.config.yaml</code> の <code>exports</code>。<code>oont check</code> がメモリの中で書き出し直して比べる。</td></tr>
+        <tr><td><strong>G6</strong> <span class="tag now">今すぐ</span></td><td>コードが、validation から書いたテストのとおりに動く。</td><td>プロジェクトのテストコマンド（テスト名に要件と要素を含める）。</td></tr>
+        <tr><td><strong>G7</strong> <span class="tag now">今すぐ</span></td><td>差分が、名指しした要素に書かれたとおりのことをし、書かれていないことをしていないか。証明ではなく、判断。</td><td><code>oont review-context</code> で材料を作り、作者とは別のエージェントが、スキルの<a href="https://github.com/yaggytter/vscode-ontology-driven-development/blob/main/skills/ontology-driven-development/references/ai-review.md">レビュー手順</a>に従ってレビューする。第5章を参照。</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="stack">
     <h3>GitHub Actions の例</h3>
-    <p class="prose small muted">G1〜G5 は <code>oont</code> CLI だけで動きます（G3 と G7 は履歴全体が要るので <code>fetch-depth: 0</code> にします）。G7 のステップが作るのはレビューの材料だけです。エージェントにレビューさせる方法は環境によります（第5章を参照）。パスはプロジェクトに合わせてください。</p>
+    <p class="prose small muted"><code>oont check</code> の1つのコマンドが、<code>oont.config.yaml</code> のとおりに G1〜G5 を回し、回さなかった検査も示します（G3 と G7 は履歴全体が要るので <code>fetch-depth: 0</code> にします）。G7 のステップが作るのはレビューの材料だけです。エージェントにレビューさせる方法は環境によります（第5章を参照）。パスはプロジェクトに合わせてください。</p>
+<pre><code># oont.config.yaml
+oontConfig: 1
+ontology: [ontology]
+code: [src]                                  # G2, G4
+strict: true
+exports:                                     # G5
+  - { kind: tools, ontology: ontology/app.oont.yaml, file: generated/agent-tools.json }
+  - { kind: summary, ontology: ontology/app.oont.yaml, file: generated/ontology-summary.md }
+questions: [ontology/app.questions.yaml]     # 人が答えを確かめた問い
+commits: { ontology: ontology/app.oont.yaml }  # G3</code></pre>
 <pre><code>name: ontology-gates
 on: pull_request
 jobs:
   gates:
     runs-on: ubuntu-latest
-    env:
-      ONTOLOGY: ontology/app.oont.yaml
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v7
         with: { node-version: 26 }
-      - run: npm install -g @yaggytter/object-ontology-cli@0.7
-
-      - name: G1 ontology is valid
-        run: oont validate --strict ontology
-
-      - name: G2 traceability
-        run: oont trace --strict ontology --code src
-
-      - name: G3 ontology first
-        run: |
-          oont commits "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
-            --ontology "$ONTOLOGY" --code src
-
-      - name: G4 validation coverage
-        run: oont coverage --strict ontology --code src
-
-      - name: G5 generated artifacts are in sync
-        run: |
-          oont export tools "$ONTOLOGY" -o generated/agent-tools.json
-          oont export summary "$ONTOLOGY" -o generated/ontology-summary.md
-          git diff --exit-code generated/
+      - run: npm ci   # package-lock.json にある版の CLI が入る
 
       - name: G6 tests
         run: npm test
 
+      - name: G1–G5 ontology checks
+        run: npx oont check --commits "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
       # G7: the material for the AI review; an agent reviews it (section 5)
       - name: G7 review context
         run: |
-          oont review-context "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
-            --ontology "$ONTOLOGY" --code src -o review-context.md</code></pre>
+          npx oont review-context "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
+            --ontology ontology/app.oont.yaml --code src -o review-context.md</code></pre>
   </div>
   <div class="panel note stack small">
     <span class="tag prop">限界</span>
-    <p>ツールは validation の <code>expr</code> を評価しません。<code>expr</code> は人とエージェントのための説明です。G4 が確かめるのは要件にテストがあることで、テストが正しいことではありません。G3 は <code>Ontology: none</code> という申告を信じます。その申告が本当かを確かめるのは G7 です。</p>
+    <p><code>exprLanguage: cel</code> と書くと、ツールが <code>expr</code> を検査し、例を式に流します。式の意味が説明と合っているかは分かりません。<code>exprLanguage</code> がなければ、<code>expr</code> は人とエージェントのための説明です。G4 が確かめるのは validation にテストがあることで、テストが正しいことではありません。G3 は <code>Ontology: none</code> という申告を信じます。その申告が本当かを確かめるのは G7 です。</p>
   </div>
 </section>
 
@@ -499,14 +495,14 @@ jobs:
       <ul class="tight small">
         <li><strong>生成して差分を取る。</strong>型、スキーマ、API の契約、エージェント用のツール定義をオントロジーから生成します。手で書き換えると G5 で失敗します。</li>
         <li><strong>validation ごとのテストのひな形。</strong>validation ごとに「満たす」「拒否する」テストの空の枠を生成します。テストの書き忘れが、見落としではなく目に見える穴になります。</li>
-        <li><strong>影響範囲をクエリで出す。</strong>オントロジーに SPARQL を実行し（たとえば「<code>Booking</code> を変えるアクションはどれか」）、変更が関わるテストと担当者を決めます。</li>
+        <li><strong>影響範囲をコマンドで出す。</strong><code>oont impact &lt;base&gt;..&lt;head&gt;</code> で、変更が響くアクション、要件、コード、エージェントのツールを一覧にし、変更が関わるテストと担当者を決めます。</li>
         <li><strong>要素ごとの担当者。</strong>オブジェクト型やアクションに担当者を割り当てます。CODEOWNERS の概念版です。オントロジーの差分がその領域に触れたときだけ、その人に聞きます。</li>
       </ul>
     </div>
     <div class="panel stack">
       <h3>オントロジーと突き合わせる AI レビュー</h3>
       <ul class="tight small">
-        <li><strong>根拠のある入力。</strong>レビューする AI には、<code>oont review-context</code> の出力（コミット、トレーラー、名指しされた要素の定義、その要件、差分）と、オントロジーの要約（<code>oont export summary</code>）を渡します。「正しい」の基準はこれだけです。</li>
+        <li><strong>根拠のある入力。</strong>レビューする AI には、<code>oont review-context</code> の出力（コミット、トレーラー、名指しされた要素の定義、その要件、オントロジーの変更の影響、差分）と、オントロジーの要約（<code>oont export summary</code>）を渡します。「正しい」の基準はこれだけです。</li>
         <li><strong>狭い問い。</strong>名指しされた要素ごとに、パラメーター、ルール、validation、副作用が合っているか。どの要素にも書かれていない挙動はないか。<code>Ontology: none</code> の申告は本当か。</li>
         <li><strong>構造化され、根拠を示せる指摘。</strong>指摘には要素のパスと該当する行を書かせます。要素を挙げない指摘は捨てます。これでノイズの大半が消えます。</li>
         <li><strong>独立させ、検証する。</strong>コードを書いたエージェントとは別に動かします。ブロックする指摘は、別の実行で反証を試みてから確定させます。</li>

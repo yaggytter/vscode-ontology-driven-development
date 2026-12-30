@@ -196,7 +196,7 @@ Fix: Add the field the message names.
 
 ### `field-value-invalid`
 
-The field takes only certain values, and this is not one of them.
+The field takes only certain values or a certain form, and this is not one of them. Examples are `op`, `color`, `foreignKey` (`Type.property`) and the one-line `name` of an example.
 
 ```yaml
 objectTypes:
@@ -212,7 +212,7 @@ actionTypes:
       - { op: updateObject, objectType: Room, object: room }
 ```
 
-Fix: Use one of the values in the message.
+Fix: Write one of the values, or the form, that the message gives.
 
 ### `value-duplicate`
 
@@ -257,7 +257,7 @@ Fix: Write a name such as `MeetingRoom`. Put the name people read in `displayNam
 
 ### `name-duplicate`
 
-Two elements that share one name space have the same name: an object type and an interface, or a property and a link side.
+Two elements that share one name space have the same name: an object type and an interface, a property and a link side, or two examples of one action type.
 
 ```yaml
 objectTypes:
@@ -325,7 +325,7 @@ Fix: Fix the spelling, or add the element.
 
 ### `property-unknown`
 
-`primaryKey`, `titleProperty`, `foreignKey` or `set` names a property that the type does not have.
+`primaryKey`, `titleProperty`, `foreignKey`, `set` or the `given` of an example names a property that the type does not have.
 
 ```yaml
 objectTypes:
@@ -1639,7 +1639,7 @@ actionTypes:
       - { op: modifyObject, objectType: Room, object: room }
 ```
 
-Fix: Fix the name; the message gives the nearest one.
+Fix: Fix the name. If there is a similar one, the message gives it.
 
 ### `expr-unknown-function`
 
@@ -1788,7 +1788,7 @@ Fix: Write the condition, or remove `expr`.
 
 ### `expr-reserved-name`
 
-A parameter, a property or a link end has a name that expressions cannot use, such as `package`, `in` or `now`. A parameter named `params` can be used, but it hides the `params` that tells which inputs were passed. Reported only in files with `exprLanguage: cel`.
+A parameter, a property or a link end has a name that expressions cannot use. For a parameter these are the reserved words of CEL, such as `package` or `in`, and `now`; for a property or a link end, only `in`, `true`, `false` and `null`. A parameter named `params` can be used, but it hides the `params` that tells which inputs were passed. Reported only in files with `exprLanguage: cel`.
 
 ```yaml
 exprLanguage: cel

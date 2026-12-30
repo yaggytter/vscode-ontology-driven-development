@@ -16,7 +16,7 @@ Create `animals.ttl` and start with the prefixes you'll need:
 
 ## 2. Open the diagram
 
-Press `Cmd+Alt+O` / `Ctrl+Alt+O`. It opens in the schema view — empty for now, since there's no `owl:Class` yet.
+Press `Cmd+Alt+O` / `Ctrl+Alt+O`. There is no `owl:Class` yet, so a banner says that there are no classes to show as a schema diagram.
 
 ## 3. Add a class
 
@@ -43,7 +43,7 @@ Save the file (or just wait — the diagram refreshes automatically after a shor
   rdfs:range :Person .
 ```
 
-Three class nodes now: `Dog` connected to `Animal` by an `rdfs:subClassOf` edge (drawn with an open triangle arrowhead, distinct from ordinary relations), and `Dog` connected to `Person` by a `has owner` edge. Datatype properties don't get their own nodes in this view — they show up in the Inspector's property list for whichever class they belong to. Try adding one:
+Three class nodes now: `Dog` connected to `Animal` by an `rdfs:subClassOf` edge (drawn in purple, distinct from ordinary relations), and `Dog` connected to `Person` by a `has owner` edge. Datatype properties don't get their own nodes in this view — they show up in the Inspector's property list for whichever class they belong to. Try adding one:
 
 ```turtle
 :age a owl:DatatypeProperty ;
@@ -66,7 +66,7 @@ Three class nodes now: `Dog` connected to `Animal` by an `rdfs:subClassOf` edge 
 :rex :hasOwner :alice .
 ```
 
-Individuals aren't drawn as their own nodes in the schema view — click `Dog` and look at the Inspector's instance count, which is now `1`. If you want to see individuals as actual nodes (along with every raw subject/predicate/object triple), switch to the **Triples** view with the toolbar toggle.
+Individuals aren't drawn as their own nodes in the schema view — click `Dog` and look at the Inspector's instance count, which is now `1`. To see individuals as nodes, switch to the **Triples** view with the toolbar toggle, then pick `Rex` as the start, or choose **All** to draw every triple.
 
 ## 6. Rearrange it
 

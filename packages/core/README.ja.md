@@ -9,17 +9,19 @@ npm install @yaggytter/object-ontology-core
 ```
 
 ```ts
-import { parseObjectOntology, buildContextSummary, agentToolsJson, objectOntologyToTurtle } from "@yaggytter/object-ontology-core";
+import { checkObjectOntology, buildContextSummary, agentToolsJson, objectOntologyToTurtle } from "@yaggytter/object-ontology-core";
 
-const { ontology, diagnostics } = parseObjectOntology(text); // 構文・形・意味の診断
-if (ontology) {
+const { ontology, diagnostics } = checkObjectOntology(text); // oont validate が1つのファイルについて出す診断。source のファイルも調べるには { fileExists } を渡す
+if (ontology && !diagnostics.some((d) => d.severity === "error")) {
   const summary = buildContextSummary(ontology); // LLM のコンテキスト用の Markdown
   const tools = agentToolsJson(ontology); // アクション型をエージェント用のツール定義に
   const turtle = await objectOntologyToTurtle(ontology); // RDF に変換したモデル
 }
 ```
 
-`oont trace`・`oont coverage`・`oont commits`・`oont impact`・`oont review-context` の検査の本体（`checkTrace`、`checkCoverage`、`checkCommit`、`analyzeImpact`、`buildReviewContext`）と、JSON Schema（`@yaggytter/object-ontology-core/schemas/object-ontology.schema.json`）もあります。
+`parseObjectOntology` は、例を式に流す検査と、`allowedFrom` と式の比較をしません。
+
+ほかの `oont` コマンドの本体もあります：`checkTrace`、`checkCoverage`、`checkCoverageResults`、`checkCommit`、`analyzeImpact`、`buildReviewContext`、`parseProjectConfig`（`oont.config.yaml`）、`parseQuestions` と `askQuestion`、`sliceOntology`、`buildStateDiagram`、`casesJson`。JSON Schema は `@yaggytter/object-ontology-core/schemas/` に `object-ontology.schema.json`、`oont-config.schema.json`、`ontology-questions.schema.json` の3つがあります。
 
 API は拡張機能と同じ版で、1.0 までは変わることがあります。
 

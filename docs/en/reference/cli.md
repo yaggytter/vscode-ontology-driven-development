@@ -43,9 +43,9 @@ oont --version
 | --- | --- |
 | `validate` | Checks one or more files or directories and prints the diagnostics. |
 | `trace` | Checks that every action type is named by `Ontology:` comments in its code and its tests. |
-| `coverage` | Checks that each validation's requirement is named, with its action, in the action's tests. |
+| `coverage` | Checks that each validation is named in the action's tests: by its `id`, or else by its requirement together with the action. |
 | `commits` | Checks that each commit's `Ontology:` trailer names elements that were in the ontology before the commit. |
-| `check` | Runs the checks above as `oont.config.yaml` says. |
+| `check` | Runs `validate`, `trace`, `coverage`, a comparison of exported files, `questions` and `commits`, as `oont.config.yaml` says. |
 | `impact` | Lists the action types, requirements, code and agent tools that a change of the ontology reaches. |
 | `questions` | Asks the questions of a file about the ontology, and compares with the answers that a person confirmed. |
 | `review-context` | Writes the Markdown material for reviewing a Git range against the ontology. |
@@ -82,17 +82,17 @@ Each diagnostic is one line, `path:line:column: severity: message [code]`. Lines
 
 ```text
 $ oont validate room-booking.oont.yaml
-room-booking.oont.yaml:85:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:87:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 1 file checked: 1 error, 2 warnings
 ```
 
 A clean run prints only the summary:
 
 ```text
-$ oont validate packages/vscode/samples
-5 files checked: 0 errors, 0 warnings
+$ oont validate packages/vscode/samples/room-booking.oont.yaml
+1 file checked: 0 errors, 0 warnings
 ```
 
 ### JSON output
@@ -115,11 +115,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-04\" is not defined in requirements.",
           "range": {
             "start": {
-              "line": 85,
+              "line": 87,
               "column": 20
             },
             "end": {
-              "line": 85,
+              "line": 87,
               "column": 26
             }
           }
@@ -130,11 +130,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-005\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 10,
+              "line": 11,
               "column": 3
             },
             "end": {
-              "line": 10,
+              "line": 11,
               "column": 10
             }
           }
@@ -145,11 +145,11 @@ $ oont validate room-booking.oont.yaml --format json
           "message": "Requirement \"REQ-006\" is not referenced by any element.",
           "range": {
             "start": {
-              "line": 11,
+              "line": 12,
               "column": 3
             },
             "end": {
-              "line": 11,
+              "line": 12,
               "column": 10
             }
           }
@@ -239,7 +239,7 @@ The options (`--code`, `--test`, `--format`, `--strict`), the way files are foun
 | A validation has an `id`, and no line of the test files has the action type and the `id` as `borrowItem/onLoan`. | warning |
 | A validation has neither an `id` nor `requirements`. | warning |
 
-Action types that no test file names are skipped: `oont trace` reports those. The last line of the text output and `summary.uncheckedActionTypes` in the JSON always say how many of them have validations, so that a run that found no tests does not look like a clean one. The count is not a warning and does not change the exit code. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
+Action types that no test file names are skipped: `oont trace` reports those. The last line of the text output and `summary.uncheckedActionTypes` in the JSON always say how many of them have validations, so that a run that found no tests does not look like a clean one. The count is not a warning and does not change the exit code. With `--results`, every action type is checked, so the text has no such line and the JSON says 0. `oont coverage` only reads the text of the test files; it does not run them, and it does not tell whether a test really checks the rejection.
 
 ```text
 $ oont coverage ontology --code src
@@ -253,6 +253,7 @@ ontology/lending.oont.yaml: warning: validations[0] of actionTypes.borrowItem ("
 A name in a test file does not say that the test passes, or that it runs at all. Give the results of your tests to `--results`, and only tests that passed count:
 
 ```sh
+mkdir -p reports
 node --test --test-reporter=junit --test-reporter-destination=reports/junit.xml
 oont coverage --strict ontology --results reports/junit.xml
 ```
@@ -327,7 +328,7 @@ All other problems are errors. The JSON report has `problems[]` with `sha`, `sub
 
 ## `oont check`
 
-Runs the checks above together, as a configuration file says. One command in CI is enough, and no check gets forgotten.
+Runs the checks above, a comparison of exported files and [`oont questions`](#oont-questions) together, as a configuration file says. One command in CI is enough, and no check gets forgotten.
 
 ```sh
 oont check                                  # reads oont.config.yaml in the current directory
@@ -417,7 +418,7 @@ Impact alone never fails: without `--fail-on`, the exit code is 0. When one of t
 $ oont impact old.oont.yaml new.oont.yaml --code src
 Changed (2)
   objectTypes.Room            properties.status.enum: added closed
-  actionTypes.cancelBooking   validations.notStarted.description changed
+  actionTypes.cancelBooking   validations.notStarted.description changed [behavior]
 
 Affected action types (3)
   reserveRoom     expression (expression uses Room.status)
@@ -443,7 +444,7 @@ Agent tools (1)
 
   | Certainty | Meaning |
   | --- | --- |
-  | direct | The action changed itself, takes, creates, changes or deletes the object, sets the property, makes or removes the link, or names the requirement. |
+  | direct | The action changed itself, takes, creates, changes or deletes the object, sets the property, names it in `allowedFrom`, makes or removes the link, or names the requirement. |
   | indirect | The same, through an interface. |
   | expression | An expression of a validation uses the property or the link. Needs [`exprLanguage: cel`](object-ontology-format.md#expressions). |
   | text match | The file has no `exprLanguage`, and an expression has the same word, such as `.status`. It can belong to another object type. |
@@ -649,20 +650,20 @@ oont export summary room-booking.oont.yaml            # to standard output
 oont export tools room-booking.oont.yaml -o tools.json
 ```
 
-- The kind is `tools`, `summary`, `turtle` or [`cases`](#oont-export-cases), and exactly one file follows it.
+- The kind is `tools`, `summary`, `turtle`, [`states`](#oont-export-states) or [`cases`](#oont-export-cases), and exactly one file follows it.
 - With `export tools`, `--actions reserveRoom,cancelBooking` writes only those action types, in the order of the ontology. A name that is not an action type, or an action type whose [`callers`](object-ontology-format.md#callers) do not include `agent`, is a usage error (exit code 2), and nothing is written. Use it to give each agent only the tools it needs.
 - Without `-o`, the output goes to standard output. With `-o <out>`, it is written to that file (relative to the current directory), replacing any existing file.
-- The output of `tools`, `summary` and `turtle` is identical to the extension's export of the same name. For example, `oont export tools` on the delivery sample in `examples/claude-code/object-ontology-mcp/delivery/` reproduces the shipped `delivery-ops.tools.json` byte for byte.
+- The output of `tools`, `summary`, `turtle` and `states` is identical to the extension's export of the same name. For example, `oont export tools` on the delivery sample in `examples/claude-code/object-ontology-mcp/delivery/` reproduces the shipped `delivery-ops.tools.json` byte for byte.
 - Diagnostics are printed to standard error. **If the file has errors, nothing is written** and the exit code is 1. Warnings alone do not stop the export.
 
 ```text
 $ oont export summary room-booking.oont.yaml
-room-booking.oont.yaml:85:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
-room-booking.oont.yaml:10:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
-room-booking.oont.yaml:11:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:87:20: error: Requirement "REQ-04" is not defined in requirements. [requirement-undefined]
+room-booking.oont.yaml:11:3: warning: Requirement "REQ-005" is not referenced by any element. [requirement-unreferenced]
+room-booking.oont.yaml:12:3: warning: Requirement "REQ-006" is not referenced by any element. [requirement-unreferenced]
 ```
 
-A file that is neither named `*.oont.yaml|yml|json` nor starts with the key `objectOntology` is rejected before anything is read, with exit code 2 (the same rule as `validate`):
+A file that is neither named `*.oont.yaml|yml|json` nor starts with the key `objectOntology` is rejected before it is validated, with exit code 2 (the same rule as `validate`):
 
 ```text
 $ oont export summary notes.yaml
@@ -693,7 +694,7 @@ stateDiagram-v2
 - An arrow from `[*]` is a creation, an arrow to `[*]` a deletion. An action that does not change the state is an arrow back to the same state.
 - When a rule sets the state to a parameter (`status: $newStatus`), there is an arrow to each value of its `enum`.
 - `%% Not drawn (no allowedFrom)` names the actions that change the state without saying from which one. The command does not guess that they run in every state. `%% Not drawn (sets no state)` names actions that create the object without a state. These notes are comments, so read them in the text.
-- `%% No action leaves` names the states without an arrow to another one: end states, or something you forgot.
+- `%% No action leaves` names the states without an arrow to another one: end states, or something you forgot. When some actions are not drawn for lack of `allowedFrom`, it says `%% No drawn action leaves`: one of those may still leave the state.
 - Two or more properties become frames in one diagram.
 - When no `allowedFrom` names the property, nothing is written, also not with `-o`. A note goes to standard error, and the exit code is 0.
 
@@ -792,7 +793,7 @@ The exit code is 2, and nothing is written, when a name is unknown, no element n
 | 1 | `validate`, `trace` and `coverage`: there are errors (with `--strict`, errors or warnings). `commits`: a commit has an error. `check`: a check found problems. `impact`: something named with `--fail-on` applies. `questions`: an answer differs, a question cannot be asked or has no answer yet, or the ontology has errors. `export`: the file has errors, so nothing was written. |
 | 2 | The command could not run: a usage mistake (unknown command, option, format or export kind, missing arguments), a file that cannot be read or written, a file named on the command line that is not an Object Ontology, no Object Ontology files found in the given paths, (for `trace`, `coverage` and `questions`) a file that is not valid YAML or JSON, (for `questions`) an unknown or missing field in the file of questions, or (for `commits`, `impact`, `review-context` and `slice --changed`) no Git repository, a range or commit that Git cannot resolve, (for `impact`, `review-context` and `slice --changed`) a range that is not `<base>..<head>` or that has no common commit, (for `impact`) a version with errors, (for `slice`) a file with errors, an unknown name, or `-o` with the file itself, or (for `check`) no usable `oont.config.yaml`, or a check that could not run. |
 
-For exit code 2, `oont` prints the reason and the usage text to standard error. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
+For exit code 2, `oont` prints the reason and the usage text to standard error. When the output file cannot be written, it prints only the reason. `oont check` prints no usage text for a configuration that it cannot use, and says in its report which check could not run. An example:
 
 ```text
 $ oont validate notes.yaml
@@ -830,7 +831,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: npm install -g @yaggytter/object-ontology-cli@0.7
+      # In your own CI, pin the version that you use locally: @yaggytter/object-ontology-cli@<version>
+      - run: npm install -g @yaggytter/object-ontology-cli
       - name: Validate ontologies
         run: oont validate docs/ontology --strict
 ```
@@ -842,7 +844,7 @@ npm test
 oont check --commits "$BASE_SHA..$HEAD_SHA"
 ```
 
-For tools that read the results, use `--format json` and read `summary.errors` and `summary.warnings`.
+For tools that read the results, use `--format json`. `validate`, `trace` and `coverage` have the numbers in `summary.errors` and `summary.warnings`; `oont check` has the names of the checks in `summary.failed` and `summary.couldNotRun`, and the report of each command under `checks`.
 
 ## Use it from an AI agent
 

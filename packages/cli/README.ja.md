@@ -23,13 +23,14 @@ oont --help
 | --- | --- |
 | `oont validate <path>... [--strict]` | 形式、参照、要件 ID。 |
 | `oont trace <path>... --code <path>... [--strict]` | すべてのアクション型が、そのコードとテストの `// Ontology:` コメントで名指しされ、コメントで名指しした要素が実在する。 |
-| `oont coverage <path>... --code <path>... [--strict]` | 各 validation の要件が、アクション名と一緒にそのアクションのテストに書かれている。 |
+| `oont coverage <path>... --code <path>... [--strict]` | 各 validation が、そのアクションのテストに書かれている。`id` があればその名前（`reserveRoom/capacity`）で、なければ要件とアクション名で数える。`--results <file>`（JUnit XML）を付けると、合格したテストだけを数える。 |
 | `oont commits <range> --ontology <file> --code <path>...` | コードを変えたコミットの `Ontology:`・`Requirements:` トレーラーが、すでにオントロジーにあるものを指している。 |
 | `oont impact <base>..<head> --ontology <file>` | オントロジーの変更が響くアクション型、要件、コード、エージェントのツール。 |
 | `oont review-context <base>..<head> --ontology <file>` | 変更をオントロジーに照らしてレビューするための Markdown。 |
 | `oont questions <questions-file>...` | オントロジーへの問いの答えが、人が確かめた答えと同じか。 |
 | `oont slice <file> <name>... [-o <out>]` | 指定した要素に関係する部分だけのオントロジー。 |
-| `oont export tools\|summary\|turtle <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle。 |
+| `oont export tools\|summary\|turtle\|states\|cases <file> [-o <out>]` | エージェント用のツール定義、LLM 向けの要約、Turtle、状態遷移図（Mermaid）、テスト用の例の JSON。 |
+| `oont check [--commits <range>]` | `oont.config.yaml` に書いたとおりに、検査をまとめて回す。CI ではこの1つで足りる。 |
 
 終了コードは、エラーなしが 0、エラーあり（`--strict` なら警告も）が 1、実行できなかったときが 2 です。
 
@@ -37,8 +38,8 @@ oont --help
 # GitHub Actions
 - run: npm install -g @yaggytter/object-ontology-cli
 - run: oont validate --strict ontology
-- run: oont trace --strict ontology
-- run: oont coverage --strict ontology
+- run: oont trace --strict ontology --code src --code test
+- run: oont coverage --strict ontology --code src --code test
 ```
 
 ## 文書

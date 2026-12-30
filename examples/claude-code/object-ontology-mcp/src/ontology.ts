@@ -47,6 +47,8 @@ export interface Rule {
   op: RuleOp;
   objectType?: string;
   linkType?: string;
+  /** `createObject` only: the name by which later rules point to the new object. */
+  as?: string;
   object?: string;
   from?: string;
   to?: string;
@@ -129,6 +131,7 @@ function readAction(apiName: string, value: unknown): ActionType {
         op: rule.op as RuleOp,
         objectType: rule.objectType as string | undefined,
         linkType: rule.linkType as string | undefined,
+        as: rule.as as string | undefined,
         object: rule.object as string | undefined,
         from: rule.from as string | undefined,
         to: rule.to as string | undefined,

@@ -304,8 +304,8 @@ name: Meeting Room Booking
 ```
 
 - It applies to the whole file. `cel` is the only value.
-- Without it, the tools do not read the expressions, and nothing tells you so. `expr` is never required: when a condition cannot be written in CEL, write only its `description`.
-- An expression that is not valid, uses an unknown name or compares values that do not go together is an error, and an error blocks exports and edits from the diagram.
+- Without it, the tools do not read the expressions. Only an action type with [examples](#examples) gets an info about it (`example-not-evaluated`). `expr` is never required: when a condition cannot be written in CEL, write only its `description`.
+- An expression that is not valid, uses an unknown name or compares values that do not go together is an error, and an error blocks exports. You can still edit from the diagram.
 - The tools evaluate an expression only for the [examples](#examples). Without examples, nobody notices `attendees > room.capacity` where `<=` was meant.
 - The summary says `Expressions are written in CEL.`, Turtle has `oont:exprLanguage "cel"`, and the Actions panel marks the expressions with `CEL`.
 
@@ -597,10 +597,11 @@ Every diagnostic has a code. The CLI prints it in brackets, and the JSON output 
 | `requirement-duplicate-reference` | warning | The same ID appears twice in one reference list. Only one is kept. | `Requirement "REQ-001" is listed more than once.` |
 | `requirement-id-invalid` | error | An ID does not match the ID rule. No `requirement-undefined` is added for the same ID. | `Invalid requirement ID "REQ 2". Use letters, digits, "_", "-" or ".", starting with a letter.` |
 | `requirement-title-missing` | error | A registry entry in mapping form has no `title`. | `Requirement "REQ-001" needs a title.` |
+| `requirement-source-missing` | info | The file in `source` does not exist. URLs and absolute paths are not checked. | `The file "requirement.md" does not exist next to this ontology.` |
 
 ## Info
 
-Info is worth knowing but needs no fix. It never changes the exit code of `oont validate`, not even with `--strict`. The Problems panel shows it as information.
+Info is worth knowing but needs no fix. It never changes the exit code of `oont validate`, not even with `--strict`. The Problems panel shows it as information. These two are about `namespace`; [Diagnostics](diagnostics.md) lists the others.
 
 | Code | When | Example message |
 | --- | --- | --- |
@@ -619,9 +620,9 @@ Room:
 ```
 
 - Keys match `^x-[A-Za-z0-9][A-Za-z0-9_.-]*$`. Values can be any YAML value: a scalar, a list or a mapping.
-- Allowed in every mapping with fixed fields: the top level, object types, interfaces, link types, link sides (`from` / `to`), properties (mapping form), action types, parameters, rules, validations (mapping form) and registry entries (mapping form).
+- Allowed in every mapping with fixed fields: the top level, object types, interfaces, link types, link sides (`from` / `to`), properties (mapping form), action types, parameters, rules, validations (mapping form), `trigger`, `approval`, `examples` entries, `exampleDefaults` and registry entries (mapping form).
 - Not allowed as names inside `objectTypes:`, `properties:` and other mappings that list names, and not allowed in `objects:`.
-- They raise no diagnostics, are kept when you edit from the diagram, and are not written to the summary, the tool definitions or the RDF projection.
+- They raise no diagnostics (except [`extension-unreadable`](diagnostics.md#extension-unreadable), for a value with too many YAML aliases), are kept when you edit from the diagram, and are not written to the summary, the tool definitions or the RDF projection.
 - Use them sparingly. When an `x-` field proves useful, propose it as a regular field (`trigger` started as `x-trigger`); when nobody reads it any more, delete it.
 - Keep implementation details such as file paths out of the ontology. The code names the ontology in `// Ontology:` comments, which `oont trace` reads; see the [CLI reference](cli.md#oont-trace).
 - Before you delete a note about storage or the UI, move any behavior it states into a `description`. A storage note often hides a rule such as how records written before a change are read.

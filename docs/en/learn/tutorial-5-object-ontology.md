@@ -2,7 +2,7 @@
 
 The earlier tutorials worked with OWL and RDF, where everything is a triple. An **Object Ontology** describes the same kind of knowledge the way an application developer thinks about it: *things* with properties, *links* between them, and a short list of *actions* that are allowed to change them.
 
-We'll use **Corner Cafe Orders**, a tiny cafe with menu items, orders and ingredients. Run **ODD: Create Sample Ontology...** and pick **Corner Cafe Orders (Object Ontology)**. This creates `cafe-orders.oont.yaml`.
+We'll use **Corner Cafe Orders**, a tiny cafe with menu items, orders and ingredients. Run **ODD: Create Sample Ontology...** and pick **Corner Cafe Orders (Object Ontology)**. It opens as an untitled document. Save it as `cafe-orders.oont.yaml`.
 
 ## 1. Five ideas
 
@@ -86,7 +86,7 @@ Press `Cmd+Alt+O` / `Ctrl+Alt+O`. The Schema view draws:
 - **Link types** as arrows with a cardinality badge. `orderItems` and `itemIngredients` are both many-to-many, so each shows **N:N**. Other links show **1:N**, **N:1** or **1:1**.
 - **Interfaces** as hexagons with a double border. Implementing an interface draws a dashed blue arrow, and `extends` draws a purple one. The cafe has no interfaces; open **Delivery Operations (Object Ontology)** to see `Trackable`.
 
-The **RDF** toggle switches to the RDF projection of the same file. That projection is what SPARQL queries run against (step 7).
+The **RDF** toggle switches to the RDF projection of the same file. It starts by exploring the example objects; choose **All** to see the whole projection. That projection is what SPARQL queries run against (step 7).
 
 ## 4. Edit from the diagram
 
@@ -108,10 +108,10 @@ Renaming never changes the API name (the YAML key such as `MenuItem`). Rules, li
 Misspell a field. Change `description:` under `Ingredient` to `descripton:`. The Problems panel shows a warning on that key:
 
 ```text
-Unknown field "descripton" in object type Ingredient. Expected one of: displayName, pluralDisplayName, description, primaryKey, titleProperty, icon, color, implements, properties.
+Unknown field "descripton" in object type Ingredient. Expected one of: displayName, pluralDisplayName, description, primaryKey, titleProperty, icon, color, implements, properties, requirements, renamedFrom.
 ```
 
-Broken references are errors. Change `objectType: Order` in the `orderItems` link to `Orders`, and you get `Link orderItems refers to unknown object type "Orders".` Missing primary keys in example objects, duplicate keys and unknown parameters in rules are reported the same way, each at its exact position. The **Outline** view lists the types, interfaces, links and actions in the file.
+Broken references are errors. Change `objectType: Order` in the `orderItems` link to `Orders`, and you get `Link orderItems refers to unknown object type "Orders".` Missing primary keys in example objects, duplicate keys and unknown parameters in rules are reported the same way, each at its exact position. Click the code at the end of a problem, such as `field-unknown`, to open its explanation in the browser. The **Outline** view lists the types, interfaces, links and actions in the file.
 
 For completion while you type, `*.oont.json` uses the bundled JSON Schema directly. `*.oont.yaml` gets the same schema when the Red Hat YAML extension is installed.
 
@@ -125,9 +125,13 @@ Click **Actions** in the toolbar. A panel opens on the left with every action ty
 
 Mark order served has no side effects. Select **Restock ingredient** to see one.
 
-On the diagram, the object types the action touches get an orange outline. **Export as agent tools** at the bottom of the panel is the subject of [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md).
+On the diagram, the object types the action touches get an orange outline. **Export as agent tools** at the top of the panel is the subject of [Tutorial 6](../ai/tutorial-6-object-ontology-ai-agents.md).
 
 Press **Show only what belongs to it** under the selected action. The diagram now has only the types and links of this action, and the Inspector shows it on one page: what it does, what changes, when it is rejected, its requirements and examples. That page is for reading together with the people who know the business. **Back** undoes a step, and **Show all** in the toolbar draws everything again. In a diagram this small it changes little; with dozens of types it is the way to see one operation at a time.
+
+**ODD: Export State Diagram (Mermaid)...** draws how actions change a status, from [`allowedFrom`](../reference/object-ontology-format.md#allowed-states). The cafe sample has none; try it with **Meeting Room Booking (Object Ontology)**.
+
+An ontology with more than 30 object types that fall into two or more areas opens as a map of its areas. Click a box to see its types and links, press **Show all** to draw everything, and **Map** to go back.
 
 ## 7. Ask questions with SPARQL
 

@@ -17,7 +17,7 @@
   "No saved diagram layout for this file yet. Drag some nodes in the preview first.": "No saved diagram layout for this file yet. Drag some nodes in the preview first.",
   "Diagram layout exported to {0}.": "Diagram layout exported to {0}.",
   "Loading diagram...": "Loading diagram...",
-  "This file has a syntax error — showing the last valid diagram.": "This file has a syntax error — showing the last valid diagram.",
+  "This file has a syntax error — showing only what could be read.": "This file has a syntax error — showing only what could be read.",
   "This format is view-only in the diagram.": "This format is view-only in the diagram.",
   "Convert to Turtle to edit": "Convert to Turtle to edit",
   "Layout:": "Layout:",

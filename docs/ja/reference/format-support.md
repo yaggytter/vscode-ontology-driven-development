@@ -3,9 +3,9 @@
 | 形式 | 拡張子 | 図での表示 | SPARQL | 図からの編集 | 名前変更（F2） |
 | --- | --- | --- | --- | --- | --- |
 | Turtle | `.ttl`, `.turtle` | ✅ | ✅ | ✅ | ✅ |
-| TriG | `.trig` | ✅ | ✅ | — | — |
-| N-Triples | `.nt` | ✅ | ✅ | — | — |
-| Notation3 | `.n3` | ✅ | ✅ | — | — |
+| TriG | `.trig` | ✅ | ✅ | まず Turtle に変換（名前付きグラフがない場合だけ） | — |
+| N-Triples | `.nt` | ✅ | ✅ | まず Turtle に変換 | — |
+| Notation3 | `.n3` | ✅ | ✅ | まず Turtle に変換（ルールや式 `{ }` がない場合だけ） | — |
 | RDF/XML | `.rdf`, `.owl` | ✅ | ✅ | まず Turtle に変換 | — |
 | JSON-LD | `.jsonld` | ✅ | ✅ | まず Turtle に変換 | — |
 | Object Ontology（YAML） | `.oont.yaml`, `.oont.yml` | ✅ | ✅ | ✅ | — |
@@ -28,7 +28,7 @@ RDF/XML や JSON-LD で同じ保証を得るには、それぞれ専用の位置
 
 ## Turtle の中でも制限がある部分
 
-有効な Turtle ファイルであっても、すべての部分が図から編集できるわけではありません。ノードが**点線の枠**（編集可能）で表示されるのは、以下に該当しない場合だけです。
+有効な Turtle ファイルであっても、すべての部分が図から編集できるわけではありません。ノードを図から編集できるのは、以下に該当しない場合だけです。
 
 | 状況 | どうなるか |
 | --- | --- |
@@ -51,15 +51,15 @@ RDF/XML や JSON-LD で同じ保証を得るには、それぞれ専用の位置
 
 ## Object Ontology ファイル
 
-Object Ontology は、ファイル名が `.oont.yaml`、`.oont.yml`、`.oont.json` で終わる YAML（または JSON）のファイルです。VS Code の言語モードは通常の YAML / JSON のままなので、シンタックスハイライトなど YAML 用のツールはそのまま使えます。拡張機能はファイル名でこの形式を判別します。先頭のキーが `objectOntology` の無題の YAML ドキュメントも対象になるため、**サンプルオントロジーを作成...** で開いたサンプルは保存前から図で表示できます。一般の `.yaml`、`.json`、`.jsonld` のファイルを Object Ontology として扱うことはありません。
+Object Ontology は、ファイル名が `.oont.yaml`、`.oont.yml`、`.oont.json` で終わる YAML（または JSON）のファイルです。VS Code の言語モードは通常の YAML / JSON のままなので、シンタックスハイライトなど YAML 用のツールはそのまま使えます。拡張機能はファイル名でこの形式を判別します。先頭のキーが `objectOntology` の無題の YAML・JSON ドキュメントも対象になるため、**サンプルオントロジーを作成...** で開いたサンプルは保存前から図で表示できます。一般の `.yaml`、`.json`、`.jsonld` のファイルを Object Ontology として扱うことはありません。
 
-トップレベルのキーは、`objectOntology`（形式のバージョン。`1`）、`name`、`description`、`namespace`（RDF に変換するときの IRI。省略可）、`objectTypes`、`interfaces`、`linkTypes`、`actionTypes`、`objects`（サンプルデータ。省略可）、`requirements`（要件台帳。省略可）です。詳しい構造は同梱の JSON Schema（`schemas/object-ontology.schema.json`）で定義しています。`*.oont.json` には VS Code が自動で適用し、`*.oont.yaml` には Red Hat の YAML 拡張機能が適用します。各セクションの書き方は[はじめての Object Ontology](../learn/tutorial-5-object-ontology.md)で順に説明し、すべてのフィールドは [Object Ontology 形式リファレンス](object-ontology-format.md)にまとめています。
+トップレベルのキーは、`objectOntology`（形式のバージョン。`1`）、`name`、`description`、`namespace`（RDF に変換するときの IRI。省略可）、`exprLanguage`（省略可。`cel` と書くと式を検査）、`objectTypes`、`interfaces`、`linkTypes`、`actionTypes`、`objects`（サンプルデータ。省略可）、`requirements`（要件台帳。省略可）です。詳しい構造は同梱の JSON Schema（`schemas/object-ontology.schema.json`）で定義しています。`*.oont.json` には VS Code が自動で適用し、`*.oont.yaml` には Red Hat の YAML 拡張機能が適用します。各セクションの書き方は[はじめての Object Ontology](../learn/tutorial-5-object-ontology.md)で順に説明し、すべてのフィールドは [Object Ontology 形式リファレンス](object-ontology-format.md)にまとめています。
 
 ### 要件 ID と `x-` フィールド
 
 版 1 に任意で追加できるものが2つあります。既存のファイルを変える必要はありません。
 
-- **要件 ID**：トップレベルの `requirements:`（要件台帳。ID → 見出し）と、オブジェクト型・インターフェース・リンク型・アクション型・validation に書く `requirements: [ID, ...]`（要件参照）です。`requirement-undefined`（エラー）や `requirement-unreferenced`（警告）など、6つの診断で検査します。Inspector とアクションパネルには各要素の要件が表示されます。RDF に変換したモデルでは、要件が `oont:Requirement` のリソースになり、要素から `oont:satisfies` で参照されるので、SPARQL でたどれます。
+- **要件 ID**：トップレベルの `requirements:`（要件台帳。ID → 見出し）と、オブジェクト型・インターフェース・リンク型・アクション型・validation に書く `requirements: [ID, ...]`（要件参照）です。`requirement-undefined`（エラー）や `requirement-unreferenced`（警告）など、7つの診断で検査します。Inspector とアクションパネルには各要素の要件が表示されます。RDF に変換したモデルでは、要件が `oont:Requirement` のリソースになり、要素から `oont:satisfies` で参照されるので、SPARQL でたどれます。
 - **`x-` 拡張フィールド**：`x-` で始まるキーは、決まったフィールドを持つマッピングならどこにでも書けます。警告は出ず、図から編集しても消えず、エクスポートと RDF への変換には含まれません。
 
 [`oont` CLI](cli.md) は同じファイルを読み、VS Code の外で同じ診断を出します。複数のファイルの namespace が同じときの [`namespace-shared`](object-ontology-format.md#お知らせ) だけは、CLI だけが出します。

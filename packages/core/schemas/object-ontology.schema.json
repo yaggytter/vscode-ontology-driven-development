@@ -563,7 +563,8 @@
                 ]
               },
               "description": {
-                "type": "string"
+                "type": "string",
+                "pattern": "\\S"
               }
             },
             "patternProperties": {

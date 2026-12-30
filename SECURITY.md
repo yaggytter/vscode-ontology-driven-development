@@ -6,13 +6,13 @@ Ontology-Driven Development opens and transforms local ontology documents. We tr
 
 ## Supported versions
 
-Security fixes are provided for the latest Marketplace release. Please reproduce a report on the latest version before submitting it when possible.
+Security fixes are provided for the latest Marketplace release of the extension and the latest npm release of the `oont` CLI and the core library. Please reproduce a report on the latest version before submitting it when possible.
 
 ## Report a vulnerability privately
 
 Do not open a public issue for a suspected vulnerability. Use [GitHub Private Vulnerability Reporting](https://github.com/yaggytter/vscode-ontology-driven-development/security/advisories/new). Include:
 
-- affected version and VS Code version;
+- affected version of the extension or the CLI, and VS Code or Node.js version;
 - operating system and workspace trust state;
 - a minimal ontology or reproduction steps, with sensitive data removed;
 - expected and actual behavior;
@@ -27,6 +27,7 @@ We aim to acknowledge complete reports within five business days. Timelines for 
 - Ontology parsing and rendering run locally in the VS Code extension host and a content-security-policy-restricted webview.
 - Diagram edits are generated as candidates and re-parsed before they replace document text.
 - The extension has no telemetry endpoint, account system, or extension-owned cloud service.
-- RDF/XML and JSON-LD are view-only until converted into a new Turtle document.
+- Only Turtle and Object Ontology YAML can be edited from the diagram. Other formats are view-only. Converting one creates a new document and leaves the original file unchanged.
+- The `oont` CLI runs no commands from `oont.config.yaml` and makes no network requests.
 
 These safeguards reduce risk but do not replace source control and review. Treat ontologies from unknown sources as untrusted data and keep backups of important work.

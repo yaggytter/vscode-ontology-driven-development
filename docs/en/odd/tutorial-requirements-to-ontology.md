@@ -2,13 +2,13 @@
 
 This tutorial walks through one loop of [ontology-driven development](what-is-odd.md) with a small meeting room booking system. You will write requirements with IDs, turn them into an Object Ontology, tag every element with the requirements it realizes, let the tools point out what is missing, review the result in the diagram, and check it with the `oont` CLI.
 
-It takes about 30 minutes. You need VS Code with this extension. For step 7 you also need the CLI. It is not on npm yet, so run it from a clone of this repository as described in the [CLI reference](../reference/cli.md#install).
+It takes about 30 minutes. You need VS Code with this extension. From step 7 on you also need the `oont` CLI. Install it from npm as described in the [CLI reference](../reference/cli.md#install).
 
 The finished ontology is close to the bundled sample **Meeting Room Booking (Object Ontology)**, which you can open at any time with **ODD: Create Sample Ontology...** to compare.
 
 ## 0. Set up a folder
 
-Create a folder named `room-booking` and open it in VS Code. You will create two files in it:
+Create a folder named `room-booking` and open it in VS Code. You will create two files in it, and a third one in step 10:
 
 | File | Contents |
 | --- | --- |
@@ -280,6 +280,7 @@ Now work through the to-do list. Add these two actions at the end of the file, u
     description: Run by the system every minute.
     requirements: [REQ-006]
     trigger: { kind: schedule, description: Every minute. }
+    callers: [system]
     parameters:
       booking: { type: objectRef, objectType: Booking, required: true }
     rules:
@@ -288,7 +289,7 @@ Now work through the to-do list. Add these two actions at the end of the file, u
       - Notify the organizer that the booking was released.
 ```
 
-`trigger` says that the system runs this action, not a user: `kind: schedule` for set times or intervals, `kind: event` for when something happens. Action types without it are run by a user or an agent. See [Trigger](../reference/object-ontology-format.md#trigger).
+`trigger` says that the system runs this action, not a user: `kind: schedule` for set times or intervals, `kind: event` for when something happens. Action types without it are run by a user or an agent. See [Trigger](../reference/object-ontology-format.md#trigger). [`callers: [system]`](../reference/object-ontology-format.md#callers) keeps the action out of the tools for AI agents; `trigger` alone does not.
 
 Validate again:
 
@@ -474,7 +475,7 @@ stateDiagram-v2
   %% No action leaves: inUse, cancelled, released
 ```
 
-GitHub shows this text as a diagram inside a `mermaid` code block. Go through the last line with the business: is each of these really an end? Nothing says how a booking ends once the room is in use. If that matters, it is the next requirement.
+The info about missing examples still goes to standard error. GitHub shows this text as a diagram inside a `mermaid` code block. Go through the last line with the business: is each of these really an end? Nothing says how a booking ends once the room is in use. If that matters, it is the next requirement.
 
 ## 10. Ask the same questions after every change
 
@@ -534,7 +535,7 @@ The exit code is 1. Ask the business: may anybody end a booking of somebody else
 
 ## 11. Compare with the sample
 
-Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the same requirements and goes further: `suspendRoom` as its own action, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, `allowedFrom` on reserving too (the room must be active), an `x-retention` note, example objects, and three questions in [`room-booking.questions.yaml`](../../../packages/vscode/samples/room-booking.questions.yaml). Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
+Open **ODD: Create Sample Ontology...** → **Meeting Room Booking (Object Ontology)**. The sample covers the first seven requirements and goes further: `suspendRoom` as its own action, `from: actor` on the person who cancels, `reversible` and `approval`, a check that the end time is after the start time, `checkedInAt` on Booking, examples for every condition, `allowedFrom` on reserving too (the room must be active), an `x-retention` note, example objects, and three questions in [`room-booking.questions.yaml`](../../../packages/vscode/samples/room-booking.questions.yaml). Its `REQ-008` is a different one from yours (another admin approves suspending a room), and it has no `endBooking`. Its requirement titles are written in Japanese. Run the same checks on it after saving it as `room-booking-sample.oont.yaml`.
 
 ## What you did
 
