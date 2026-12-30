@@ -104,7 +104,7 @@ objectTypes:
 
   DiagramPreview:
     displayName: 図のプレビュー
-    description: 文書を図で表示する Webview パネル。Inspector、アクションパネル、SPARQL パネルを含む。 1つの文書に開くパネルは1つ。
+    description: 文書を図で表示する Webview パネル。Inspector、アクションパネル、SPARQL パネルを含む。 1つの文書に開くパネルは1つ。破線の枠は「編集できる」の意味には使わない。
     requirements: [REQ-010, REQ-011, REQ-012, REQ-015, REQ-016, REQ-031, NFR-002, NFR-003]
     primaryKey: previewId
     properties:
@@ -436,7 +436,7 @@ actionTypes:
 
   selectElement:
     displayName: 要素を選ぶ
-    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では、変更内容（set の値も）、trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description、作ったモノの名前（as）、式の言語（exprLanguage）、サーバーが操作する人で埋めるパラメーター（from が actor）、validation の短い名前（id）、通る例と断る例（examples）も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。前の名前（renamedFrom）があれば、それも表示する。実行できる状態（allowedFrom）があれば、それも表示する。
+    description: 図で要素を選び、Inspector とアクションパネルにその詳細と要件を表示する。アクション型では、変更内容（set の値も）、trigger と callers、元に戻せるか（reversible と reversedBy）、だれの承認が要るか（approval）、ルールの description、作ったモノの名前（as）、式の言語（exprLanguage）、サーバーが操作する人で埋めるパラメーター（from が actor）、validation の短い名前（id）、通る例と断る例（examples）も表示し、callers に agent を含まなければ、エージェント用のツール定義に出ないことを示す。パネルの説明では、エージェントが呼べるのは callers で許したアクションだけだと伝える。前の名前（renamedFrom）があれば、それも表示する。実行できる状態（allowedFrom）があれば、それも表示する。
     requirements: [REQ-011, REQ-012, REQ-017, REQ-007, REQ-008, REQ-009, REQ-044, REQ-045, REQ-070, REQ-074, REQ-076, REQ-077, REQ-079, REQ-080]
     parameters:
       preview: { type: objectRef, objectType: DiagramPreview, required: true }
@@ -470,8 +470,8 @@ actionTypes:
 
   editFromDiagram:
     displayName: 図から編集する
-    description: 図の操作から変更候補をメモリ上で作り、再パースして意図した変更だけが起きたと確かめてから、ソース文書に反映する。どれかの条件を満たさなければ拒否し、文書は変えない。Object Ontology では YAML の該当箇所だけを差し替えるので、コメントと x- フィールドは残る。例と式の食い違いでは拒否しない。テキストの直接編集と F2 の名前変更はこのアクションではない。
-    requirements: [REQ-020, REQ-021, REQ-022, REQ-004, REQ-078]
+    description: 図の操作から変更候補をメモリ上で作り、再パースして意図した変更だけが起きたと確かめてから、ソース文書に反映する。どれかの条件を満たさなければ拒否し、文書は変えない。Object Ontology では YAML の該当箇所だけを差し替えるので、コメントと x- フィールドは残る。例と式の食い違いでは拒否しない。拒否した理由は表示言語で示す。入力した名前から IRI や API 名を作るときは、単語の途中の大文字を残す。テキストの直接編集と F2 の名前変更はこのアクションではない。
+    requirements: [REQ-020, REQ-021, REQ-022, REQ-004, REQ-078, NFR-002]
     parameters:
       document: { type: objectRef, objectType: OntologyDocument, required: true }
       editId: { type: string, required: true }
@@ -525,6 +525,12 @@ actionTypes:
       - description: Semantic Web 形式では、変換元がエラーなくパースでき、1つ以上のトリプルを含むこと。
         requirements: [REQ-023]
         expr: "source.style != 'semanticWeb' || (parse(source).errors == [] && count(quads(source)) > 0)"
+      - description: Semantic Web 形式では、変換元のすべての文が Turtle で表せること。名前付きグラフ、Notation3 のルール・式・変数、IRI でない述語、リテラルの主語は表せない。
+        requirements: [REQ-023]
+        expr: "source.style != 'semanticWeb' || all(quads(source), q => isExpressibleInTurtle(q))"
+      - description: Semantic Web 形式では、変換した Turtle がエラーなく読み直せて、文の数が変換元と同じであること。
+        requirements: [REQ-023]
+        expr: "source.style != 'semanticWeb' || (parse(toTurtle(source)).errors == [] && count(quads(toTurtle(source))) == count(quads(source)))"
       - description: Object Ontology の JSON では、変換元が JSON としてパースできること。
         requirements: [REQ-023]
         expr: "source.format != 'objectOntologyJson' || isValidJson(source)"

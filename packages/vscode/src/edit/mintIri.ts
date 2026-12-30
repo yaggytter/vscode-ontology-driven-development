@@ -1,3 +1,5 @@
+import { joinWords } from "../util/nameWords";
+
 /** Namespace (up to and including the last `/` or `#`) of an IRI. */
 function namespaceOf(iri: string): string {
   const cut = Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/"));
@@ -37,19 +39,7 @@ export function inferNamespace(existingIris: string[], baseIRI: string): string 
  * simply the two conventional OWL styles.
  */
 export function slugify(name: string, style: "PascalCase" | "camelCase"): string {
-  const words = name
-    .trim()
-    .split(/[^A-Za-z0-9]+/)
-    .filter((w) => w.length > 0);
-  if (words.length === 0) {
-    return style === "PascalCase" ? "Thing" : "property";
-  }
-  const cased = words.map((w, i) => {
-    const lower = w.toLowerCase();
-    const capitalized = lower.charAt(0).toUpperCase() + lower.slice(1);
-    return style === "camelCase" && i === 0 ? lower : capitalized;
-  });
-  return cased.join("");
+  return joinWords(name, style) || (style === "PascalCase" ? "Thing" : "property");
 }
 
 /**

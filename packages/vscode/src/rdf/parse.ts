@@ -73,6 +73,11 @@ const OFFLINE_DOCUMENT_LOADER = {
   },
 };
 
+export interface ParseOptions {
+  /** Keeps JSON-LD statements whose predicate is a blank node. They are not valid RDF, and left out otherwise. */
+  keepNonIriPredicates?: boolean;
+}
+
 /**
  * Parses ontology source text into RDF/JS quads, dispatching to the right
  * library for the serialization. This is the single entry point both the
@@ -82,6 +87,7 @@ export async function parseOntology(
   text: string,
   format: OntologyFormat,
   baseIRI: string,
+  options: ParseOptions = {},
 ): Promise<ParsedOntology> {
   switch (format) {
     case "turtle":
@@ -92,7 +98,11 @@ export async function parseOntology(
     case "rdfxml":
       return parseWithStream(text, format, baseIRI, () => new RdfXmlParser({ baseIRI }));
     case "jsonld":
-      return parseWithStream(text, format, baseIRI, () => new JsonLdParser({ baseIRI, documentLoader: OFFLINE_DOCUMENT_LOADER }));
+      return parseWithStream(text, format, baseIRI, () => new JsonLdParser({
+        baseIRI,
+        documentLoader: OFFLINE_DOCUMENT_LOADER,
+        produceGeneralizedRdf: options.keepNonIriPredicates ?? false,
+      }));
   }
 }
 

@@ -25,6 +25,21 @@ describe("slugify", () => {
     expect(slugify("has topping", "camelCase")).toBe("hasTopping");
   });
 
+  it("REQ-021 editFromDiagram: keeps the capitals inside a word", () => {
+    expect(slugify("wateringFrequency", "camelCase")).toBe("wateringFrequency");
+    expect(slugify("OrderLine", "PascalCase")).toBe("OrderLine");
+    expect(slugify("hasURL", "camelCase")).toBe("hasURL");
+  });
+
+  it("REQ-021 editFromDiagram: lowercases only the abbreviation that a property name starts with", () => {
+    expect(slugify("URLValue", "camelCase")).toBe("urlValue");
+    expect(slugify("VATId", "camelCase")).toBe("vatId");
+    expect(slugify("IDNo", "camelCase")).toBe("idNo");
+    expect(slugify("IDs", "camelCase")).toBe("ids");
+    expect(slugify("URLsOf", "camelCase")).toBe("urlsOf");
+    expect(slugify("URLValue", "PascalCase")).toBe("URLValue");
+  });
+
   it("strips non-alphanumeric separators", () => {
     expect(slugify("Order-Line_Item!!", "PascalCase")).toBe("OrderLineItem");
   });

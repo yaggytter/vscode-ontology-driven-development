@@ -7,7 +7,7 @@
 | N-Triples | `.nt` | ✅ | ✅ | Convert to Turtle first | — |
 | Notation3 | `.n3` | ✅ | ✅ | Convert to Turtle first (only without rules or formulas) | — |
 | RDF/XML | `.rdf`, `.owl` | ✅ | ✅ | Convert to Turtle first | — |
-| JSON-LD | `.jsonld` | ✅ | ✅ | Convert to Turtle first | — |
+| JSON-LD | `.jsonld` | ✅ | ✅ | Convert to Turtle first (only without named graphs) | — |
 | Object Ontology (YAML) | `.oont.yaml`, `.oont.yml` | ✅ | ✅ | ✅ | — |
 | Object Ontology (JSON) | `.oont.json` | ✅ | ✅ | Convert to YAML first | — |
 

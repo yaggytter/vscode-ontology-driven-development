@@ -80,7 +80,7 @@ function labelFor(id: string): { name: string; description: string } | undefined
     case "oo-actions-by-type":
       return {
         name: vscode.l10n.t("3. What can be done to each type?"),
-        description: vscode.l10n.t("Action types per object type — the tool list an AI agent would be given."),
+        description: vscode.l10n.t("Action types per object type: what can create or change each type."),
       };
     case "oo-action-parameters":
       return {

@@ -1,18 +1,22 @@
 import * as vscode from "vscode";
-import * as N3 from "n3";
 import { detectFormatFromLanguageId, parseOntology } from "../rdf/parse";
-import { WELL_KNOWN_PREFIXES } from "@yaggytter/object-ontology-core";
+import { serializeToTurtle, turtleObstacle, type TurtleObstacle } from "./turtleObstacle";
 
-function serializeToTurtle(quads: N3.Quad[], prefixes: Record<string, string>): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const writer = new N3.Writer({ prefixes: { ...WELL_KNOWN_PREFIXES, ...prefixes } });
-    writer.addQuads(quads);
-    writer.end((error, result) => (error ? reject(error) : resolve(result)));
-  });
+function obstacleMessage(obstacle: TurtleObstacle): string {
+  switch (obstacle) {
+    case "namedGraph":
+      return vscode.l10n.t("This file was not converted: it has a named graph, which Turtle cannot express.");
+    case "formula":
+      return vscode.l10n.t("This file was not converted: it has a rule, a formula or a variable, which Turtle cannot express.");
+    case "subject":
+      return vscode.l10n.t("This file was not converted: it has a literal as a subject, which Turtle cannot express.");
+    case "predicate":
+      return vscode.l10n.t("This file was not converted: it has a predicate that is not an IRI, which Turtle cannot express.");
+  }
 }
 
 /**
- * Converts the active RDF/XML or JSON-LD document to Turtle and opens the
+ * Converts the active document (any other Semantic Web format) to Turtle and opens the
  * result as a new untitled document, so the user can continue editing (and
  * get diagram write-back) there. Never touches the original file — v1 keeps
  * write-back scoped to Turtle only (see DevPlan.md §2), so this is the
@@ -33,7 +37,7 @@ export async function convertActiveDocumentToTurtle(): Promise<void> {
   }
 
   const baseIRI = document.uri.toString();
-  const parsed = await parseOntology(document.getText(), format, baseIRI);
+  const parsed = await parseOntology(document.getText(), format, baseIRI, { keepNonIriPredicates: true });
   if (parsed.errors.length > 0) {
     void vscode.window.showErrorMessage(
       vscode.l10n.t("Could not convert: {0}", parsed.errors[0].message),
@@ -45,7 +49,19 @@ export async function convertActiveDocumentToTurtle(): Promise<void> {
     return;
   }
 
+  const obstacle = turtleObstacle(parsed.quads, format);
+  if (obstacle) {
+    void vscode.window.showErrorMessage(obstacleMessage(obstacle));
+    return;
+  }
+
   const turtle = await serializeToTurtle(parsed.quads, parsed.prefixes);
+  if (turtle === undefined) {
+    void vscode.window.showErrorMessage(
+      vscode.l10n.t("This file was not converted: the result could not be read back as the same statements."),
+    );
+    return;
+  }
   const converted = await vscode.workspace.openTextDocument({ language: "turtle", content: turtle });
   await vscode.window.showTextDocument(converted, vscode.ViewColumn.Beside);
   void vscode.window.showInformationMessage(

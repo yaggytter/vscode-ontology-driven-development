@@ -1,5 +1,6 @@
 import type { Quad } from "n3";
 import { parseOntology } from "../rdf/parse";
+import { t } from "../util/translate";
 
 export interface VerifyResult {
   ok: boolean;
@@ -21,7 +22,7 @@ export async function verifyProposedText(
 ): Promise<VerifyResult> {
   const parsed = await parseOntology(proposedText, "turtle", baseIRI);
   if (parsed.errors.length > 0) {
-    return { ok: false, reason: `edit would produce invalid Turtle: ${parsed.errors[0].message}` };
+    return { ok: false, reason: t("edit would produce invalid Turtle: {0}", parsed.errors[0].message) };
   }
   return expectation(parsed.quads);
 }

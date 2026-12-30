@@ -1,6 +1,7 @@
 import { RDFS_COMMENT } from "@yaggytter/object-ontology-core";
 import { quadMatches, verifyProposedText } from "./verify";
 import { computeEditablePredicateSubjects, planSetLiteralPredicate, type SetLiteralPlan } from "./setLiteralPredicate";
+import { t } from "../util/translate";
 
 export type CommentEditPlan = SetLiteralPlan;
 
@@ -30,7 +31,7 @@ export async function planAndVerifyCommentEdit(
     const found = quads.some((q) =>
       quadMatches(q, subjectIri, RDFS_COMMENT, newComment, plan.expectedLanguage, plan.expectedDatatype),
     );
-    return found ? { ok: true } : { ok: false, reason: "resulting document does not contain the expected rdfs:comment triple" };
+    return found ? { ok: true } : { ok: false, reason: t("resulting document does not contain the expected rdfs:comment triple") };
   });
   return { ...plan, verified: result.ok, verifyReason: result.reason };
 }

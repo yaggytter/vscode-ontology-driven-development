@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { setTranslator } from "./util/translate";
 import { ALL_ONTOLOGY_LANGUAGES, EDITABLE_LANGUAGES } from "./util/languages";
 import { detectDocumentObjectOntology } from "./objectOntology/detectDocument";
 
@@ -20,6 +21,7 @@ function updateObjectOntologyContext(editor: vscode.TextEditor | undefined): voi
 }
 
 export function activate(context: vscode.ExtensionContext): void {
+  setTranslator((message, ...args) => vscode.l10n.t(message, ...args));
   // Drives the `editorLangId in ontologyDrivenDevelopment.viewableLanguages` / `...editableLanguages`
   // `when`-clause guards used by package.json (commands, menus, keybinding).
   void vscode.commands.executeCommand("setContext", "ontologyDrivenDevelopment.viewableLanguages", ALL_ONTOLOGY_LANGUAGES);
