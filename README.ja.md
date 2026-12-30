@@ -201,7 +201,7 @@ Turtle と Object Ontology の YAML のファイルでは、図からクラス�
 
 ### 既存のオントロジーを取り込む
 
-RDF/XML、JSON-LD、TriG、N-Triples、Notation3 はそのまま表示できます。図から編集したい場合は、**ODD: 編集用に Turtle へ変換...** を実行してください。名前付きグラフのある TriG と、ルールのある Notation3 は Turtle では表せないため、変換した文書はエラーになります。JSON の Object Ontology には **ODD: Object Ontology の JSON を編集用に YAML へ変換...** を使います。変換結果は新しい文書として作成し、元ファイルを上書きしません。
+RDF/XML、JSON-LD、TriG、N-Triples、Notation3 はそのまま表示できます。図から編集したい場合は、**ODD: 編集用に Turtle へ変換...** を実行してください。TriG・JSON-LD の名前付きグラフと Notation3 のルールは Turtle では表せないため、それらのあるファイルは変換しません。JSON の Object Ontology には **ODD: Object Ontology の JSON を編集用に YAML へ変換...** を使います。変換結果は新しい文書として作成し、元ファイルを上書きしません。
 
 ## 対応形式
 

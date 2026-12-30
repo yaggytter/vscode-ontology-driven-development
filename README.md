@@ -200,7 +200,7 @@ Text editing remains first-class: Turtle also has outline, hover, completion, an
 
 ### Bring existing ontologies
 
-RDF/XML, JSON-LD, TriG, N-Triples and Notation3 are viewable directly. Use **ODD: Convert to Turtle for Editing...** when you want diagram write-back. TriG with named graphs and Notation3 with rules cannot be written as Turtle, so the converted file has errors. For an Object Ontology in JSON, use **ODD: Convert Object Ontology JSON to YAML for Editing...**. A conversion creates a new document and does not overwrite the source file.
+RDF/XML, JSON-LD, TriG, N-Triples and Notation3 are viewable directly. Use **ODD: Convert to Turtle for Editing...** when you want diagram write-back. Turtle cannot express the named graphs of TriG and JSON-LD or the rules of Notation3, so files that have them are not converted. For an Object Ontology in JSON, use **ODD: Convert Object Ontology JSON to YAML for Editing...**. A conversion creates a new document and does not overwrite the source file.
 
 ## Format support
 

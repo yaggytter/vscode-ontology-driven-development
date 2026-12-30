@@ -7,7 +7,7 @@
 | N-Triples | `.nt` | ✅ | ✅ | まず Turtle に変換 | — |
 | Notation3 | `.n3` | ✅ | ✅ | まず Turtle に変換（ルールや式 `{ }` がない場合だけ） | — |
 | RDF/XML | `.rdf`, `.owl` | ✅ | ✅ | まず Turtle に変換 | — |
-| JSON-LD | `.jsonld` | ✅ | ✅ | まず Turtle に変換 | — |
+| JSON-LD | `.jsonld` | ✅ | ✅ | まず Turtle に変換（名前付きグラフがない場合だけ） | — |
 | Object Ontology（YAML） | `.oont.yaml`, `.oont.yml` | ✅ | ✅ | ✅ | — |
 | Object Ontology（JSON） | `.oont.json` | ✅ | ✅ | まず YAML に変換 | — |
 
