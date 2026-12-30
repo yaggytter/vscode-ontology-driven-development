@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { analyzeImpact, buildReviewContext, type ReviewImpact } from "@yaggytter/object-ontology-core";
 import { EXIT_OK, parse, UsageError, type CliIo } from "./args";
-import { ABBREV_LENGTH, commitSubjectAndTrailers, fromRepoRoot, Git, listCommits, mergeBase, splitRange } from "./git";
+import { ABBREV_LENGTH, commitSubjectAndTrailers, Git, listCommits, mergeBase, repoPaths, splitRange } from "./git";
 import { impactSections } from "./impactText";
 import { readRange } from "./ontologyVersions";
 
@@ -46,13 +46,13 @@ export function reviewContextCommand(args: readonly string[], io: CliIo): number
   const range = positionals[0];
   const { base, head } = splitRange("review-context", range);
   const git = new Git(io.cwd);
-  const prefix = git.run(["rev-parse", "--show-prefix"]).trim();
+  const fromRoot = repoPaths(git);
   for (const revision of [base, head]) {
     git.run(["rev-parse", "--verify", "--end-of-options", `${revision}^{commit}`]);
   }
   const start = mergeBase(git, base, head);
-  const ontologyPath = fromRepoRoot(prefix, ontology);
-  const codePaths = ((values.code as string[] | undefined) ?? []).map((path) => fromRepoRoot(prefix, path));
+  const ontologyPath = fromRoot(ontology);
+  const codePaths = ((values.code as string[] | undefined) ?? []).map(fromRoot);
   const codeSpec = codePaths.length > 0 ? codePaths.map((p) => (p === "" ? ":/" : `:/${p}`)) : [":/", `:(top,exclude)${ontologyPath}`];
 
   const text = buildReviewContext({

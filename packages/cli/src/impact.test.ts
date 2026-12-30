@@ -232,6 +232,11 @@ describe("REQ-057 analyzeImpact: a Git range", () => {
     expect((await run(["v1..work", "--ontology", "app.oont.yaml"], join(repo, "ontology"))).out).toContain("added lost");
   });
 
+  it("REQ-057 analyzeImpact: takes an absolute path of --ontology, also from a directory below the root", async () => {
+    expect((await run(["v1..work", "--ontology", join(repo, FILE)], join(repo, "ontology"))).out).toContain("added lost");
+    expect(await run(["v1..work", "--ontology", join(root, "elsewhere.oont.yaml")])).toMatchObject({ code: 2, err: expect.stringContaining("is outside the Git repository") });
+  });
+
   it("REQ-057 analyzeImpact: everything is added when the file is new", async () => {
     const { code, out } = await run(["empty..v1", "--ontology", FILE, "--format", "json"]);
     expect(code).toBe(0);

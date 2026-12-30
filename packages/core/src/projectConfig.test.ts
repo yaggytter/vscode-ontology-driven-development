@@ -16,7 +16,7 @@ describe("oont.config.yaml", () => {
 tests: [test]
 results: [reports/junit.xml]
 strict: true
-exports: [{ kind: tools, ontology: ontology/a.oont.yaml, file: tools.json, actions: [reserve] }, { kind: cases, ontology: o, file: f }]
+exports: [{ kind: tools, ontology: ontology/a.oont.yaml, file: tools.json, actions: [reserve] }, { kind: cases, ontology: o, file: f }, { kind: states, ontology: o, file: s, type: Booking.status }]
 commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
 `;
     expect(fitsSchema(parse(text))).toBe(true);
@@ -31,6 +31,7 @@ commits: { ontology: ontology/a.oont.yaml, since: 3a91ff4 }
         exports: [
           { kind: "tools", ontology: "ontology/a.oont.yaml", file: "tools.json", actions: ["reserve"] },
           { kind: "cases", ontology: "o", file: "f" },
+          { kind: "states", ontology: "o", file: "s", type: "Booking.status" },
         ],
         commits: { ontology: "ontology/a.oont.yaml", since: "3a91ff4", code: ["src"] },
       },
